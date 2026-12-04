@@ -24,6 +24,8 @@ Repository-policy tests, structured-file parsing, local-link checks, required pa
 
 The workspace has no configured JDK/Android SDK on PATH; local Android compilation was not claimed. GitHub Actions defines a JDK 17/SDK 35 build and lint job plus the dependency-free repository checks. Consult the actual Actions run for results; this record does not predeclare CI success. No BLV evaluation, real perception benchmark or task acceptance test has run.
 
+The initial CI run passed repository checks but failed before compilation because the Android setup action default requested the obsolete `tools` SDK package. A follow-up foundation fix explicitly requests `platform-tools`; platform 35/build tools 35.0.0 remain explicit. This setup failure and correction do not establish or change any assistive capability.
+
 ## Remaining gates
 
 ARC-001 requires separate authorization and the owner decisions in its execution plan. Final models/runtime/device support, task/postcondition contracts, privacy/encryption/retention details, acceptance thresholds and project licensing remain unresolved. None is silently selected by this scaffold. Remote visibility and branch/commit equality must be verified after the authorized push.
