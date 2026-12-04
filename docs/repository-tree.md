@@ -23,6 +23,7 @@ Beside/
 │       │   │               └── android/
 │       │   │                   ├── CameraLifecycleTest.kt
 │       │   │                   ├── LayoutAccessibilityTest.kt
+│       │   │                   ├── MlKitRoiOcrTest.kt
 │       │   │                   ├── README.md
 │       │   │                   └── SessionScreenTest.kt
 │       │   ├── main/
@@ -37,6 +38,7 @@ Beside/
 │       │   │   │               │   ├── Package.kt
 │       │   │   │               │   └── README.md
 │       │   │   │               ├── camera/
+│       │   │   │               │   ├── MlKitRoiOcr.kt
 │       │   │   │               │   ├── Package.kt
 │       │   │   │               │   ├── README.md
 │       │   │   │               │   └── SessionCamera.kt
@@ -132,7 +134,9 @@ Beside/
 │   │   │               └── beside/
 │   │   │                   └── core/
 │   │   │                       └── ocr/
-│   │   │                           └── Package.kt
+│   │   │                           ├── Ocr.kt
+│   │   │                           ├── Package.kt
+│   │   │                           └── YuvRoi.kt
 │   │   └── README.md
 │   ├── privacy/
 │   │   ├── src/
@@ -205,6 +209,7 @@ Beside/
 │   │                       ├── CaptureQualityTest.kt
 │   │                       ├── DetectionTest.kt
 │   │                       ├── FrameOwnerTest.kt
+│   │                       ├── OcrTest.kt
 │   │                       ├── README.md
 │   │                       └── SessionBoundaryTest.kt
 │   ├── tasks/
@@ -270,6 +275,7 @@ Beside/
 │   │   ├── github-actions.json
 │   │   ├── models.json
 │   │   ├── modules.json
+│   │   ├── ocr-001-sdk.json
 │   │   ├── README.md
 │   │   └── tooling.json
 │   └── README.md
@@ -321,6 +327,7 @@ Beside/
 │   ├── det-001.md
 │   ├── development-increment.md
 │   ├── development.md
+│   ├── ocr-001.md
 │   ├── qlt-001.md
 │   ├── repository-setup.md
 │   └── repository-tree.md

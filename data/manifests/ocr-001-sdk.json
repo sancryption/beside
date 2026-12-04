@@ -1,0 +1,90 @@
+{
+  "schema_version": "ocr-sdk-0.1.0",
+  "direct_dependency": "com.google.mlkit:text-recognition:16.0.1",
+  "mode": "bundled Latin on-device",
+  "model_version": "NOT_EXPOSED_BY_PUBLIC_SDK",
+  "terms": "https://developers.google.com/ml-kit/terms",
+  "review_status": "Official SDK direction authorized; exact redistribution/transitive terms and runtime privacy inspection pending. No independent model extraction or model hash claimed.",
+  "aar_checksums": [
+    {
+      "coordinate": "com.google.android.datatransport:transport-api:2.2.1",
+      "filename": "transport-api-2.2.1.aar",
+      "sha256": "e62f73ba1c7f5d15f5d86d8e9a298c42ccd0648e7ce60b9e312f2ecd123b5ed0"
+    },
+    {
+      "coordinate": "com.google.android.datatransport:transport-backend-cct:2.3.3",
+      "filename": "transport-backend-cct-2.3.3.aar",
+      "sha256": "b22a14d560a590dc875e902424b29a13a02d1faf297b7c39a9007967ffadccbd"
+    },
+    {
+      "coordinate": "com.google.android.datatransport:transport-runtime:2.2.6",
+      "filename": "transport-runtime-2.2.6.aar",
+      "sha256": "d83ad23c134429691161c92476a3c83df236cd1f8badbfd4f00723b4eccd741c"
+    },
+    {
+      "coordinate": "com.google.android.gms:play-services-base:18.5.0",
+      "filename": "play-services-base-18.5.0.aar",
+      "sha256": "59a5c0c2da12311d75d965ce1f419498536b1a167fb28ff7dfc2dfd9cefa4157"
+    },
+    {
+      "coordinate": "com.google.android.gms:play-services-basement:18.4.0",
+      "filename": "play-services-basement-18.4.0.aar",
+      "sha256": "ce5c936fd66814b3602f5c6a5e929911ff973d4b05f6de9996da596bef97cad2"
+    },
+    {
+      "coordinate": "com.google.android.gms:play-services-mlkit-text-recognition-common:19.1.0",
+      "filename": "play-services-mlkit-text-recognition-common-19.1.0.aar",
+      "sha256": "3be02b3c3c829476100f01d0ab79f0b4a923da23909d3ac63e486d1a63381c58"
+    },
+    {
+      "coordinate": "com.google.android.gms:play-services-mlkit-text-recognition:19.0.1",
+      "filename": "play-services-mlkit-text-recognition-19.0.1.aar",
+      "sha256": "6b504dc053758407a507883fa9495bcb4c1c2bae8069012ff3a8f70f93bc89d4"
+    },
+    {
+      "coordinate": "com.google.android.gms:play-services-tasks:18.2.0",
+      "filename": "play-services-tasks-18.2.0.aar",
+      "sha256": "7f2aaa8f502068eaf54356ca92aec04271d6e7c416c52c45c0d23440fcbd1654"
+    },
+    {
+      "coordinate": "com.google.android.odml:image:1.0.0-beta1",
+      "filename": "image-1.0.0-beta1.aar",
+      "sha256": "2e71aa31f83a9415277f119de67195726f07d1760e9542c111778c320e3aa1f2"
+    },
+    {
+      "coordinate": "com.google.firebase:firebase-components:16.1.0",
+      "filename": "firebase-components-16.1.0.aar",
+      "sha256": "82e91aa5ed186eedaf1f2210f5d241ba6e4456cf0c32949d5cdbe152b0e2e88b"
+    },
+    {
+      "coordinate": "com.google.firebase:firebase-encoders-json:17.1.0",
+      "filename": "firebase-encoders-json-17.1.0.aar",
+      "sha256": "8295c755bcadc87a2aaee5b9e568f27fd138fd45ff1159a8ee747cf4c3a38d85"
+    },
+    {
+      "coordinate": "com.google.mlkit:common:18.11.0",
+      "filename": "common-18.11.0.aar",
+      "sha256": "66408a08dbb2465687ff5dd0c8f6410b56549ce3ecf449d9096f3712282131d0"
+    },
+    {
+      "coordinate": "com.google.mlkit:text-recognition-bundled-common:17.0.0",
+      "filename": "text-recognition-bundled-common-17.0.0.aar",
+      "sha256": "fb1d4e26d69125659b6f5a94f03cce145544b0116807d04333335a9775636e05"
+    },
+    {
+      "coordinate": "com.google.mlkit:text-recognition:16.0.1",
+      "filename": "text-recognition-16.0.1.aar",
+      "sha256": "da753265d02479a8cfe4dbf891ba7d189248e7c8430b6f72bd4d532c757a69b3"
+    },
+    {
+      "coordinate": "com.google.mlkit:vision-common:17.3.0",
+      "filename": "vision-common-17.3.0.aar",
+      "sha256": "c0085ca5fba00f11529c0a83b12851ea6c599bbcc8affd927e914b29a743459f"
+    },
+    {
+      "coordinate": "com.google.mlkit:vision-interfaces:16.3.0",
+      "filename": "vision-interfaces-16.3.0.aar",
+      "sha256": "8f0192a26d01b728a01a15a620d829fff7095822822694438a93127c04cb16fb"
+    }
+  ]
+}

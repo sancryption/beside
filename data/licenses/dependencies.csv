@@ -16,3 +16,4 @@ Uvicorn,0.34.2,optional declaration only,BSD-3-Clause,pending exact resolved tre
 ONNX Runtime,1.23.2,isolated host DET-001 experiment only,MIT declared upstream,pending exact distribution and transitive review
 NumPy,2.2.6,isolated host DET-001 experiment only,BSD-3-Clause declared upstream,pending exact distribution review
 OpenCV Python headless,4.12.0.88,isolated host DET-001 experiment only,multiple bundled terms,pending exact wheel and transitive review
+ML Kit bundled Latin text recognition,16.0.1,local on-demand OCR,Google ML Kit and Google APIs terms,pending exact SDK model and transitive distribution review
