@@ -1,0 +1,3 @@
+id,claim,status,evidence,limitation
+GOV-001,Architecture C is the governing design,OWNER_APPROVED,AGENTS.md,Governance approval is not empirical validation
+HYP-001,EWGTL improves bounded task assistance,PROPOSED,Pending matched evaluation,No implementation measurements

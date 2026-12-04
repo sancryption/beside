@@ -1,0 +1,11 @@
+artifact,declared_version,role,license_or_terms,review_status
+Gradle Wrapper,8.11.1,vendored build bootstrap,Apache-2.0,upstream license and checksum recorded
+Android Gradle Plugin,8.9.2,declared build plugin,Apache-2.0,pending exact resolved tree review
+Kotlin,2.2.20,declared language and Compose compiler,Apache-2.0,pending exact resolved tree review
+AndroidX Activity,1.10.1,declared application UI,Apache-2.0,pending exact resolved tree review
+Compose BOM,2025.05.01,declared UI alignment,Apache-2.0,pending exact resolved tree review
+JUnit,4.13.2,declared JVM test library,EPL-1.0,pending exact resolved tree review
+setuptools,80.9.0,declared optional backend build,MIT,pending exact resolved tree review
+FastAPI,0.115.12,optional declaration only,MIT,pending exact resolved tree review
+Pydantic,2.11.4,optional declaration only,MIT,pending exact resolved tree review
+Uvicorn,0.34.2,optional declaration only,BSD-3-Clause,pending exact resolved tree review

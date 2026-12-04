@@ -1,0 +1,48 @@
+# Initial engineering backlog
+
+Status: planning only; no item is implemented or accepted. IDs and dependencies follow Architecture C pp. 23–29. All future execution requires the relevant stage authorization. ARC-001 is planned here, not executed.
+
+## Priority proposal
+
+The source calls this a P0/P1 backlog without assigning each row. Proposed P0 is the local accessible EWGTL, safety, evaluation foundations, and required acceptance evidence. Proposed P1 is optional cloud assistance; it may be removed before weakening the core loop. ETH-001 is a mandatory conditional gate before participant research, regardless of scheduling priority. Priority allocation is a proposal for ARC-001 review, not an architectural change or validated estimate.
+
+| ID | Proposed priority | Deliverable | Dependency / entry condition | Acceptance evidence |
+| --- | --- | --- | --- | --- |
+| ARC-001 | P0 | Task bounds, canonical contracts, ADRs, hazard policy, traceability | Approved master architecture; explicit authorization to execute plan | Reviewed contract baseline; consequential decisions approved; deferred items have blocking gates |
+| SAF-001 | P0 | Prohibited-task policy and communication authorization | ARC-001 | Defined prohibited-task suite passes 100%; fail-closed and bypass tests |
+| FE-001 | P0 | TalkBack-first accessible session shell | ARC-001 | Core session/consent/correction/deletion flow executable nonvisually |
+| CAM-001 | P0 | Session-owned CameraX stream | ARC-001 | Start/pause/resume/stop, permission loss, frame release, stale-frame-drop evidence |
+| QLT-001 | P0 | Capture-quality evaluator and coaching candidates | CAM-001 | Fixed blur/exposure/occlusion/framing fixture metrics; thresholds/config recorded |
+| DET-001 | P0 | Detector adapter and candidate benchmarks | CAM-001; agreed feasibility protocol | Per-class precision/recall, latency, memory/thermal table on candidate handset; no premature final selection |
+| OCR-001 | P0 | On-demand ROI OCR | CAM-001 | Label accuracy across angle/blur/lighting; identity ambiguity fixtures |
+| TRK-001 | P0 | Session tracking and identity lifecycle | DET-001 | ID switches, lost-track behavior, expiry, reassociation, occlusion/swap metrics |
+| SPA-001 | P0 | Supported image/table relations | DET-001; geometry contract | Fixed relation benchmark; unsupported transforms/containment claims rejected |
+| EVI-001 | P0 | Canonical evidence ledger | ARC-001 | Provenance, immutability, expiry, contradiction links, deletion-policy compatibility |
+| WM-001 | P0 | Derived object registry/world state | EVI-001, TRK-001, SPA-001 | Staleness/contradiction/visibility fixtures and update latency |
+| GOAL-001 | P0 | GoalSpec compiler/validator | ARC-001; early task/predicate design | Both demo goals compile to explicit evidence/completion predicates; invalid goals rejected |
+| SCH-001 | P0 | Goal-conditioned perception scheduler | GOAL-001, WM-001 | Replay shows redundant-job suppression, budget/cancellation behavior, compute and task-outcome metrics |
+| TSK-001 | P0 | Deterministic task FSM | WM-001, SAF-001 | Preconditions, transitions, timeouts, failure/recovery paths and retries pass |
+| VER-001 | P0 | Postcondition verification and reacquisition | TSK-001, SCH-001 | All known false-success fixtures rejected; UNKNOWN and diversity rules exercised |
+| PRO-001 | P0 | Bounded active-task intervention | VER-001 | Relevance/cooldown/deduplication tests; missed/unnecessary intervention rates |
+| CLD-001 | P1 | Optional selected-frame gateway/adapter | SAF-001; consent/privacy/API contracts | Payload/TTL/auth/timeout/late-response/privacy tests; offline core unaffected |
+| AUD-001 | P0 | Android ASR/TTS and barge-in | FE-001 | Every speech state cancellable; device/language/network behavior recorded |
+| INT-001 | P0 | Complete accessible local EWGTL | Required local P0 runtime items; optional cloud only if approved | Both task families end to end with traceable outputs, disturbances and offline operation |
+| EVAL-001 | P0 | Matched baselines, ablations, reproducible experiments | Early manifest/replay design after ARC-001; full experiments after INT-001 | Fixed repeatable manifests; matched-information and active-acquisition studies; distributions/uncertainty |
+| ETH-001 | Conditional mandatory | Participant protocol and governance | SAF-001; applicable review before any participant work | Accessible consent, compensation, low-risk procedures, required ethics approval |
+| DEMO-001 | P0 | Reproducible disturbance demonstration | EVAL-001; runtime and applicable governance gates | UNKNOWN/reacquisition, recovery, verified completion, offline degradation, randomized placement; no timeline scripts |
+
+## Sequencing and parallel work
+
+Preserve the source integration path: ARC → CAM/SAF/EVI → DET → TRK/SPA → WM → GOAL → SCH → TSK → VER → PRO → INT → EVAL → DEMO. GOAL-001 has ARC-001 as its formal dependency, so goal contracts are designed early; the path describes integrated delivery rather than a ban on early goal work. EVAL-001 similarly has early fixture/manifest/replay work and later full-system experimental runs. This scheduling interpretation is proposed for ARC-001 review and does not change module dependencies.
+
+Accessibility/audio, OCR, evaluation tooling, and optional backend contract work may proceed independently once their interfaces and stage authorization are in place. Do not wait until the live UI is complete to establish replay or matched baselines. SAF-001's prohibited-task suite must be frozen before any VLM is connected. Verification precedes proactivity; world-state semantics precede guidance.
+
+## Feasibility and measurement work within the backlog
+
+Before a final stack decision, measure CameraX backpressure/throughput; quality and sufficiency classification; detector latency/recall; tracker switches under motion/occlusion; OCR; relation accuracy; scheduler reduction; world-update latency; optional cloud round-trip distribution; memory, energy, thermal throttling, and 30-minute stability. Define the selected-phone protocol and acceptance thresholds before claiming results. Model source, weights, datasets, dependencies, SDK terms, and provider data practices each need separate provenance/license entries.
+
+Use approximately 30–100 consent-safe tabletop episodes for initial feasibility, subject to an approved collection protocol. No collection or ML work is authorized now. No foundation-model training. Fine-tuning requires fixed-evaluation evidence and separate authorization.
+
+## Backlog reporting
+
+Each item needs an owner or explicitly unassigned role, linked contracts/FR-C IDs/ADRs, scenario fixtures, acceptance evidence, assumptions, risk, and dependency status. No dates, staffing, story-point estimates, or completed checks are invented here. No whole-source P0/P1 assignment is claimed. Optional scope is cut before safety, accessibility, tracking, freshness, or verification.

@@ -1,0 +1,29 @@
+{
+  "actions": [
+    {
+      "action": "actions/checkout",
+      "ref": "v4",
+      "commit": "11d5960a326750d5838078e36cf38b85af677262"
+    },
+    {
+      "action": "actions/setup-python",
+      "ref": "v5",
+      "commit": "a26af69be951a213d495a4c3e4e4022e16d87065"
+    },
+    {
+      "action": "actions/setup-java",
+      "ref": "v4",
+      "commit": "cf277c60eb25467037889841efdb72551f06f6c3"
+    },
+    {
+      "action": "android-actions/setup-android",
+      "ref": "v3",
+      "commit": "9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407"
+    },
+    {
+      "action": "gradle/actions/setup-gradle",
+      "ref": "v4",
+      "commit": "ed408507eac070d1f99cc633dbcf757c94c7933a"
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+id,topic,primary_area,implementation,acceptance_evidence
+FR-C01,Accessible interaction,apps/android,NOT_STARTED,PENDING_ARC_001
+FR-C02,Explicit session controls,apps/android,NOT_STARTED,PENDING_ARC_001
+FR-C03,Session camera sampling,apps/android,NOT_STARTED,PENDING_ARC_001
+FR-C04,Capture quality and sufficiency,core/quality,NOT_STARTED,PENDING_ARC_001
+FR-C05,Local detection tracking and OCR,core/detection,NOT_STARTED,PENDING_ARC_001
+FR-C06,Normalized evidence,core/evidence,NOT_STARTED,PENDING_ARC_001
+FR-C07,Session identity and history,core/tracking,NOT_STARTED,PENDING_ARC_001
+FR-C08,Explicit epistemic and temporal state,core/world_model,NOT_STARTED,PENDING_ARC_001
+FR-C09,Supported coordinate relations,core/spatial,NOT_STARTED,PENDING_ARC_001
+FR-C10,Goal evidence and completion predicates,core/goals,NOT_STARTED,PENDING_ARC_001
+FR-C11,Selective perception scheduling,core/scheduler,NOT_STARTED,PENDING_ARC_001
+FR-C12,Optional selected-frame semantics,services/backend,NOT_STARTED,PENDING_ARC_001
+FR-C13,Deterministic task states,core/tasks,NOT_STARTED,PENDING_ARC_001
+FR-C14,Post-instruction re-observation,core/verification,NOT_STARTED,PENDING_ARC_001
+FR-C15,Bounded recovery,core/recovery,NOT_STARTED,PENDING_ARC_001
+FR-C16,Bounded proactive intervention,core/intervention,NOT_STARTED,PENDING_ARC_001
+FR-C17,Immediate interruption and cancellation,apps/android,NOT_STARTED,PENDING_ARC_001
+FR-C18,Correction deletion and consent,core/privacy,NOT_STARTED,PENDING_ARC_001
+FR-C19,Explicit resource/model/network degradation,core/tasks,NOT_STARTED,PENDING_ARC_001
+FR-C20,Prohibited-task rejection,core/safety,NOT_STARTED,PENDING_ARC_001

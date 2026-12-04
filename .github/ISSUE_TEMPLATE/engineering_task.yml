@@ -1,0 +1,19 @@
+name: Engineering task
+description: Propose scoped work within the current authorization.
+body:
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope, backlog ID and dependencies
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance evidence and limitations
+    validations:
+      required: true
+  - type: textarea
+    id: decisions
+    attributes:
+      label: Owner decisions and safety/privacy/accessibility effects

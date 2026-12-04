@@ -1,0 +1,22 @@
+name: Bug report
+description: Report a reproducible engineering defect without sensitive artifacts.
+body:
+  - type: markdown
+    attributes:
+      value: Do not attach architecture originals, secrets, raw recordings or private OCR. Security incidents go privately to the owner.
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Sanitized reproduction and environment
+    validations:
+      required: true
+  - type: input
+    id: requirement
+    attributes:
+      label: Related backlog or requirement ID

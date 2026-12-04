@@ -1,0 +1,82 @@
+# Local configuration and credentials (keep sanitized examples reviewable)
+.env
+.env.*
+!.env.example
+!.env.*.example
+local.properties
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+.aws/
+.ssh/
+
+# IDE, OS, and local agent state; AGENTS.md remains tracked
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+Desktop.ini
+.codex/
+.agents/
+
+# Build outputs, caches, and isolated environments
+.gradle/
+.kotlin/
+**/build/
+out/
+dist/
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+*.log
+tmp/
+temp/
+
+# Runtime state, recordings, and downloaded artifacts
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+data/raw/
+data/private/
+data/recordings/
+data/downloads/
+research/recordings/
+ml/weights/
+ml/artifacts/
+evaluation/runs/
+*.onnx
+*.tflite
+*.pt
+*.pth
+*.safetensors
+
+# Keep manifests, licenses, and consent-safe text fixtures trackable.
+# Ignore rules are not a privacy/security control; inspect staged files before commits.
+
+# Confidential source documents and binary media do not belong in this repository.
+*.pdf
+*.docx
+*.pptx
+*.zip
+*.mp4
+*.mov
+*.wav
+*.mp3
+*Architecture*C*
+*architecture*c*.pdf
+confidential/
+private/
+.tools/
