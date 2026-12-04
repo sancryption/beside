@@ -1,6 +1,7 @@
 package com.beside.android.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -60,7 +61,7 @@ fun BesideIris(state: IrisState, modifier: Modifier=Modifier, motionEnabled: Boo
     LaunchedEffect(motionEnabled,foreground,target) {
         if(!motionEnabled || !foreground) { strength.floatValue=0f;return@LaunchedEffect }
         var last=0L
-        while(target!=0f || strength.floatValue>.001f) withFrameNanos { time ->
+        while(target!=0f || strength.floatValue>.001f) withInfiniteAnimationFrameNanos { time ->
             if(last!=0L) {
                 val dt=((time-last)/1_000_000_000f).coerceAtMost(.05f)
                 strength.floatValue+=(target-strength.floatValue)*(dt*3f).coerceAtMost(1f)

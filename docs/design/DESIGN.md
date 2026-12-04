@@ -10,7 +10,7 @@ Beside is a voice-first assistive mobile application. It should feel like a real
 
 ## 2. Visual principles
 
-- Warm, flat ivory surfaces; near-black typography; muted grey-green accents.
+- Neutral, flat off-white surfaces; near-black typography; muted grey-green accents.
 - Optical and organic detail concentrated in the iris, not scattered across the interface.
 - Generous negative space, precise alignment and clear visual hierarchy.
 - Thin outlines, simple line icons and restrained use of circular controls.
@@ -19,11 +19,11 @@ Beside is a voice-first assistive mobile application. It should feel like a real
 
 ## 3. Colour tokens — locked palette
 
-Keep the original colour combination. Do not introduce additional brand hues or replace the existing palette with a more saturated one.
+Keep this newly approved colour combination. Do not introduce additional brand hues or replace the existing palette with a more saturated one.
 
 | Token | Hex | Application |
 |---|---|---|
-| `background` | `#F4F3F1` | Main flat warm ivory surface |
+| `background` | `#F4F3F1` | Main flat neutral off-white surface |
 | `foreground` | `#171917` | Wordmark, primary text, primary control |
 | `text-secondary` | `#555B53` | Secondary text and readable control labels |
 | `iris-base` | `#171B19` | Dark charcoal-green iris disc |
@@ -77,7 +77,7 @@ From top to bottom:
 - Icon-to-label spacing: 8dp.
 - Keep the interaction cluster and bottom controls visually separate.
 
-Use the original reference as a proportional guide. These measurements are implementation suggestions, not pixel-exact values recovered from the screenshot.
+Use the updated main-screen reference as a proportional guide. These measurements are implementation suggestions, not pixel-exact values recovered from the screenshot.
 
 ## 6. Signature element — the Beside iris
 

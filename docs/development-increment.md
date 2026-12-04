@@ -1,5 +1,7 @@
 # Native capture increment — 2026-12-04
 
+Visual continuation — 2026-12-04: the historical capture baseline below describes the prior lowercase/540-fibre design. The owner has now approved the supplied symbol/capitalized wordmark and finer internally animated iris; see [updated design](design/DESIGN.md) and [UI refinement](ui-refinement.md). Historical measurements and pending acceptance checks below are preserved, not transferred to the new rendering.
+
 Continuation: PR #13 passed both remote CI jobs and was merged at `8760d5e` following owner baseline approval and a specific exception for its absent recorded GitHub review. This is a development baseline, not a production release or full acceptance. The earlier validation records below remain historical. The owner released [QLT-001](qlt-001.md) from integrated main; visual refinement is deferred and DESIGN.md is preserved. Further PRs retain normal review/CI requirements.
 
 Owner-reported physical-device evidence: Beside was installed on the owner's Android phone and successfully launched; the UI worked in a manual smoke test. This confirms launch/UI smoke only. Camera, TalkBack, instrumentation, animation performance and full device acceptance remain NOT_RUN/unverified. Earlier statements below about unavailable launch evidence describe the original engineering validation session, before this owner confirmation. No ARC-001 decision is closed by this smoke test.
