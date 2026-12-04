@@ -9,9 +9,7 @@ adb shell settings put system font_scale 1.0
 adb shell wm size 1080x1920
 adb shell wm density 420
 adb logcat -c
-./gradlew --no-daemon --max-workers=2 :apps:android:connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=com.beside.android.SessionScreenTest,com.beside.android.IrisRenderingTest,com.beside.android.VisualValidationTest'
-adb pull /sdcard/Android/data/com.beside.android/files/ui-validation/main-screen.png "$output/main-screen-instrumented.png"
-adb logcat -d -s System.out:I '*:S' | awk '/UI_FRAMES|IRIS_PIXELS/ {print}' > "$output/measurements.txt"
+./gradlew --no-daemon --max-workers=2 :apps:android:installDebug :apps:android:installDebugAndroidTest
 adb shell am force-stop com.beside.android
 adb shell am start -W -n com.beside.android/.MainActivity
 sleep 2
@@ -21,12 +19,22 @@ adb shell screenrecord --time-limit 6 /sdcard/beside-iris.mp4
 adb pull /sdcard/beside-iris.mp4 "$output/iris-animation.mp4"
 adb shell rm /sdcard/beside-iris.mp4
 adb shell dumpsys gfxinfo com.beside.android > "$output/gfxinfo.txt"
+# Separate bounded processes identify the failing check and preserve captures on timeout.
+for spec in 'VisualValidationTest:1:90' 'IrisRenderingTest:1:90' 'SessionScreenTest:4:240'; do
+  IFS=: read -r test_class count seconds <<< "$spec"
+  if ! timeout "$seconds" adb shell am instrument -w -e timeout_msec 60000 -e class "com.beside.android.$test_class" com.beside.android.test/androidx.test.runner.AndroidJUnitRunner > "$output/$test_class.txt"; then
+    cat "$output/$test_class.txt"; exit 1
+  fi
+  if ! rg -q "OK \\($count tests?\\)" "$output/$test_class.txt"; then cat "$output/$test_class.txt"; exit 1; fi
+  cat "$output/$test_class.txt"
+done
+adb pull /sdcard/Android/data/com.beside.android/files/ui-validation/main-screen.png "$output/main-screen-instrumented.png"
 # Compact display and enlarged fonts: actual native layout, with existing controls exercised again.
 adb shell settings put system font_scale 1.6
 adb shell wm size 720x1280
 adb shell wm density 320
 adb shell am force-stop com.beside.android
-adb shell am instrument -w -e class com.beside.android.SessionScreenTest com.beside.android.test/androidx.test.runner.AndroidJUnitRunner > "$output/large-font-tests.txt"
+timeout 240s adb shell am instrument -w -e timeout_msec 60000 -e class com.beside.android.SessionScreenTest com.beside.android.test/androidx.test.runner.AndroidJUnitRunner > "$output/large-font-tests.txt"
 if ! rg -q 'OK \(4 tests\)' "$output/large-font-tests.txt"; then cat "$output/large-font-tests.txt"; exit 1; fi
 adb shell am start -W -n com.beside.android/.MainActivity
 sleep 2
