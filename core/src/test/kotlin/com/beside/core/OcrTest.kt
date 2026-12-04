@@ -90,6 +90,18 @@ class OcrTest {
         assertEquals(OcrComparison.INCOMPARABLE,OcrCandidateMapper.compare(a,foreign,"candidate-a"))
     }
 
+    @Test fun reusedCandidateIdsAcrossCapturesAreIncomparableEvenWithSameToken() {
+        val a = result()
+        for (text in listOf("BOX B", "BOX A")) {
+            val other = observation.copy(observationId="obs-2", captureTimestampNs=1000000)
+            val b = result(request().copy(observation=other,
+                objects=listOf(objectA.copy(observationId="obs-2"))), listOf(line(text)))
+            assertEquals(OcrComparison.INCOMPARABLE, OcrCandidateMapper.compare(a,b,"candidate-a"))
+        }
+        val reusedObservationName = result(request().copy(observation=observation.copy(captureTimestampNs=1000000)))
+        assertEquals(OcrComparison.INCOMPARABLE, OcrCandidateMapper.compare(a,reusedObservationName,"candidate-a"))
+    }
+
     @Test fun malformedAndUnboundedTextOrScoresFailClosed() {
         for (raw in listOf(RawOcrLine("x",null,Float.NaN),RawOcrLine("x",null,1.1f),line("a\nsecret"),line("x".repeat(513)))) {
             assertEquals(OcrResult.Rejected(OcrFailure.INVALID_OUTPUT),OcrCandidateMapper.map(request(),listOf(raw),1))

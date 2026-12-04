@@ -181,7 +181,9 @@ object OcrCandidateMapper {
 
     /** Explicit comparison only; no history cache, voting, correction or identity merge. */
     fun compare(a: OcrResult.Candidates, b: OcrResult.Candidates, candidateId: String): OcrComparison {
-        if (a.request.observation.token != b.request.observation.token) return OcrComparison.INCOMPARABLE
+        // Candidate IDs are observation-local. Matching session/generation is no continuity evidence.
+        // Cross-observation comparison awaits an explicit supported association contract.
+        if (a.request.observation != b.request.observation) return OcrComparison.INCOMPARABLE
         val left = a.lines.filter { candidateId in it.candidateObjectIds }.map { it.text }.toSet()
         val right = b.lines.filter { candidateId in it.candidateObjectIds }.map { it.text }.toSet()
         return when {

@@ -69,6 +69,21 @@ class MlKitRoiOcrTest {
         } finally { adapter.close();bitmap.recycle() }
     }
 
+    @Test fun callbackDoesNotHoldAdapterLockWhileOwnerClosesFromAnotherThread() {
+        val adapter=MlKitRoiOcr({true});val bitmap=source(true)
+        val done=CountDownLatch(1);val closed=CountDownLatch(1)
+        val unlocked=AtomicReference(false)
+        try {
+            assertNull(adapter.submitBitmap(request(40),bitmap) {
+                Thread { adapter.close();closed.countDown() }.start()
+                unlocked.set(closed.await(3,TimeUnit.SECONDS))
+                done.countDown()
+            })
+            assertTrue(done.await(25,TimeUnit.SECONDS))
+            assertTrue("Callback must not own adapter monitor",unlocked.get())
+        } finally { adapter.close();bitmap.recycle() }
+    }
+
     @Test fun cancelBeforeMainThreadDeliveryDiscardsResult() {
         val adapter=MlKitRoiOcr({true});val bitmap=source();val done=CountDownLatch(1)
         val result=AtomicReference<OcrResult>()

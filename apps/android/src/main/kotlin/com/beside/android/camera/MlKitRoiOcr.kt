@@ -132,7 +132,8 @@ class MlKitRoiOcr(
         main.post { deliver(run, result) }
     }
 
-    @Synchronized private fun deliver(run: Run, result: OcrResult) {
+    private fun deliver(run: Run, result: OcrResult) {
+        val delivery = synchronized(this) {
         val callback = run.callback ?: return
         run.callback = null
         run.timeout?.let { main.removeCallbacks(it) }
@@ -142,7 +143,11 @@ class MlKitRoiOcr(
             nowNs() >= run.request.deadlineElapsedNs -> OcrResult.Rejected(OcrFailure.EXPIRED)
             else -> result
         }
-        callback(guarded) // Owner must recheck at state admission; no text is automatically communicated.
+            callback to guarded
+        }
+        // Caller code may wait for another thread which closes/cancels this adapter.
+        // Claim exactly once under the lock, then invoke without owning the adapter monitor.
+        delivery.first(delivery.second) // Owner must recheck at state admission.
     }
 
     @Synchronized fun cancel(requestId: String) {
