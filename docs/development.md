@@ -1,6 +1,6 @@
 # Development setup and validation limits
 
-FE-001, CAM-001, foundational SAF-001 and QLT-001 development is released; ARC-001 remains open. See [capture baseline](development-increment.md) and [quality scope and validation](qlt-001.md). Python still contains namespace packages only. There is no semantic endpoint, detector, tracker, ledger, scheduler, verifier or physical guidance.
+FE-001, CAM-001, foundational SAF-001, QLT-001 and DET-001 candidate development is released; ARC-001 remains open. See [capture baseline](development-increment.md) and [quality scope and validation](qlt-001.md). The backend still contains namespace packages only. DET-001 adds native candidate tensor decoding and isolated host ONNX experiments; Android model loading/camera inference is pending. There is no semantic endpoint, tracker, ledger, scheduler, verifier or physical guidance. See [DET-001 scope and validation](det-001.md).
 
 ## Toolchain defaults
 

@@ -1,0 +1,4 @@
+# Experimental host only; none of these packages enter the Android runtime.
+onnxruntime==1.23.2
+numpy==2.2.6
+opencv-python-headless==4.12.0.88

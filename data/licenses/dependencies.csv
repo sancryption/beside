@@ -13,3 +13,6 @@ setuptools,80.9.0,declared optional backend build,MIT,pending exact resolved tre
 FastAPI,0.115.12,optional declaration only,MIT,pending exact resolved tree review
 Pydantic,2.11.4,optional declaration only,MIT,pending exact resolved tree review
 Uvicorn,0.34.2,optional declaration only,BSD-3-Clause,pending exact resolved tree review
+ONNX Runtime,1.23.2,isolated host DET-001 experiment only,MIT declared upstream,pending exact distribution and transitive review
+NumPy,2.2.6,isolated host DET-001 experiment only,BSD-3-Clause declared upstream,pending exact distribution review
+OpenCV Python headless,4.12.0.88,isolated host DET-001 experiment only,multiple bundled terms,pending exact wheel and transitive review
