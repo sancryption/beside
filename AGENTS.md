@@ -1,5 +1,11 @@
 # Beside engineering instructions
 
+## DET-001 owner continuation release — 2026-12-04
+
+The owner explicitly released DET-001: object detection adapter, model feasibility investigation and candidate benchmarking on `feature/det-001` from updated main. This supersedes earlier downstream restrictions for this bounded task only. PR #14 was still open when checked; it passed Foundation CI at `f43ee81`, was reviewed without substantive findings and merged at `6cba9feb77b65ea2eb37dd23dc827e9d52d638c8` under the owner's explicit existing-baseline review exception. Main was clean and synchronized before branching. This exception does not authorize automatic merge of the new DET-001 PR.
+
+Investigate YOLOX-Nano and NanoDet-Plus as candidates, with real adapter functionality and reproducible experimental benchmarks; no final detector/runtime selection, canonical schema freeze, new media collection, downstream task release or physical guidance is implied. Production runtime adoption remains a consequential owner decision after handset evidence. Keep QLT-001 calibration, camera, instrumentation, TalkBack, performance and full device acceptance pending. Preserve DESIGN.md and the iris. See `docs/det-001.md` for implementation boundaries, measurements and pending gates. All 22 original task IDs remain unchanged.
+
 ## Owner continuation release — 2026-12-04
 
 The owner approved PR #13 as a development baseline and authorized its merge after passing CI. The owner explicitly approved this PR's exception to the absent recorded GitHub review; it was merged at `8760d5ec832cf13db4c1f46b0ba303b7f45bfba5`. This is not a standing review exception. Subsequent PRs still require review and CI and must not be automatically merged.

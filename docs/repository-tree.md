@@ -91,6 +91,7 @@ Beside/
 │   │   │               └── beside/
 │   │   │                   └── core/
 │   │   │                       └── detection/
+│   │   │                           ├── Detection.kt
 │   │   │                           └── Package.kt
 │   │   └── README.md
 │   ├── evidence/
@@ -202,6 +203,7 @@ Beside/
 │   │               └── beside/
 │   │                   └── core/
 │   │                       ├── CaptureQualityTest.kt
+│   │                       ├── DetectionTest.kt
 │   │                       ├── FrameOwnerTest.kt
 │   │                       ├── README.md
 │   │                       └── SessionBoundaryTest.kt
@@ -264,6 +266,7 @@ Beside/
 │   │   └── README.md
 │   ├── manifests/
 │   │   ├── datasets.json
+│   │   ├── det-001-candidates.json
 │   │   ├── github-actions.json
 │   │   ├── models.json
 │   │   ├── modules.json
@@ -315,6 +318,7 @@ Beside/
 │   │   ├── README.md
 │   │   ├── requirements.csv
 │   │   └── requirements.md
+│   ├── det-001.md
 │   ├── development-increment.md
 │   ├── development.md
 │   ├── qlt-001.md
@@ -326,6 +330,7 @@ Beside/
 │   ├── baselines/
 │   │   └── README.md
 │   ├── fixtures/
+│   │   ├── detection-export-v0.1.tsv
 │   │   ├── quality-v0.1.md
 │   │   └── README.md
 │   ├── metrics/
@@ -342,6 +347,7 @@ Beside/
 │   └── libs.versions.toml
 ├── ml/
 │   ├── benchmarks/
+│   │   ├── det-host-requirements.txt
 │   │   └── README.md
 │   ├── conversion/
 │   │   └── README.md
@@ -361,9 +367,11 @@ Beside/
 │   │   └── README.md
 │   └── README.md
 ├── scripts/
+│   ├── benchmark_detection.py
 │   ├── check.ps1
 │   ├── check.sh
 │   ├── check_repository.py
+│   ├── detection_metrics.py
 │   ├── README.md
 │   ├── repository_tree.py
 │   ├── schema-validation-requirements.txt
@@ -394,6 +402,8 @@ Beside/
 │   │   └── README.md
 │   ├── contract/
 │   │   └── README.md
+│   ├── detection/
+│   │   └── test_host_adapter.py
 │   ├── integration/
 │   │   └── README.md
 │   ├── replay/
@@ -402,6 +412,7 @@ Beside/
 │   │   └── README.md
 │   ├── unit/
 │   │   ├── README.md
+│   │   ├── test_detection_metrics.py
 │   │   └── test_repository_policy.py
 │   └── README.md
 ├── .editorconfig

@@ -1,6 +1,6 @@
 # Initial engineering backlog
 
-Status: ARC-001 ACTIVE; third package accepted as working baseline with explicit partial dependency release for FE-001, CAM-001 and foundational SAF-001. PR #13 is integrated as an owner-approved development baseline; these tasks remain IN_PROGRESS, not fully accepted. The owner additionally released QLT-001 on `feature/qlt-001`; its initial bounded measurements/candidates are IN_PROGRESS with empirical calibration and acceptance pending. All other tasks remain unreleased. IDs and dependency order below are preserved from Architecture C pp. 23–29. See [capture baseline](../development-increment.md) and [QLT-001 scope and validation](../qlt-001.md).
+Status: ARC-001 ACTIVE; third package accepted as working baseline with explicit partial dependency release for FE-001, CAM-001 and foundational SAF-001. PR #13 is integrated as an owner-approved development baseline; these tasks remain IN_PROGRESS, not fully accepted. The owner additionally released QLT-001 on `feature/qlt-001`; its initial bounded measurements/candidates are IN_PROGRESS with empirical calibration and acceptance pending. DET-001 is now released and IN_PROGRESS on `feature/det-001` for candidate adapter, feasibility and benchmarking; final stack selection and handset acceptance remain pending. Other tasks remain unreleased. See [DET-001](../det-001.md). IDs and dependency order below are preserved from Architecture C pp. 23–29. See [capture baseline](../development-increment.md) and [QLT-001 scope and validation](../qlt-001.md).
 
 ## Priority proposal
 
@@ -41,7 +41,7 @@ Accessibility/audio, OCR, evaluation tooling, and optional backend contract work
 
 Before a final stack decision, measure CameraX backpressure/throughput; quality and sufficiency classification; detector latency/recall; tracker switches under motion/occlusion; OCR; relation accuracy; scheduler reduction; world-update latency; optional cloud round-trip distribution; memory, energy, thermal throttling, and 30-minute stability. Define the selected-phone protocol and acceptance thresholds before claiming results. Model source, weights, datasets, dependencies, SDK terms, and provider data practices each need separate provenance/license entries.
 
-Use approximately 30–100 consent-safe tabletop episodes for initial feasibility, subject to an approved collection protocol. No collection or ML work is authorized now. No foundation-model training. Fine-tuning requires fixed-evaluation evidence and separate authorization.
+Use approximately 30–100 consent-safe tabletop episodes for initial feasibility, subject to an approved collection protocol. DET-001 candidate feasibility/benchmarking is authorized; new photographic or participant collection still requires an agreed protocol. No foundation-model training. Fine-tuning requires fixed-evaluation evidence and separate authorization.
 
 ## Backlog reporting
 
