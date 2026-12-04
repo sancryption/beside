@@ -193,4 +193,11 @@ class OcrTest {
         }
         assertEquals(OcrFailure.RESOURCE_LIMIT,f.begin(request().copy(requestId="too-many")))
     }
+
+    @Test fun deadlineCrossedDuringCandidateMappingCannotReturnSuccessfulBatch() {
+        var clock=0L
+        val f=OcrJobFence({clock++},{true})
+        assertNull(f.begin(request().copy(deadlineElapsedNs=5)))
+        assertEquals(OcrResult.Rejected(OcrFailure.EXPIRED),f.complete("request-1",listOf(line())))
+    }
 }

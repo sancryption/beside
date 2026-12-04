@@ -143,7 +143,10 @@ class OcrJobFence(private val nowNs: () -> Long, private val admits: (CaptureTok
         active = null
         if (rejection != null) return OcrResult.Rejected(rejection)
         if (failed || raw == null) return OcrResult.Rejected(OcrFailure.SDK_UNAVAILABLE)
-        return OcrCandidateMapper.map(request, raw, nowNs())
+        val mapped = OcrCandidateMapper.map(request, raw, nowNs())
+        val finished = nowNs()
+        invalid(request)?.let { return OcrResult.Rejected(it) }
+        return if (mapped is OcrResult.Candidates) OcrResult.Candidates(request, finished, mapped.lines, mapped.uncertainty) else mapped
     }
 }
 

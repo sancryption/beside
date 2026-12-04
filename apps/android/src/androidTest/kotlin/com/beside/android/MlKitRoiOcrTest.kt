@@ -45,7 +45,7 @@ class MlKitRoiOcrTest {
     @Test fun bundledLatinOcrReadsOnlyRoiAndMeasuresActualInference() {
         val adapter=MlKitRoiOcr({it==token});val bitmap=source()
         val durations=mutableListOf<Long>()
-        var coldNs=0L
+        var firstRequestNs=0L
         try {
             repeat(11) { index ->
                 val r=infer(adapter,request(index),bitmap) as OcrResult.Candidates
@@ -53,11 +53,11 @@ class MlKitRoiOcrTest {
                 assertTrue(r.lines.all { it.box != null && it.box!!.bottom <= .75 })
                 assertTrue(r.lines.all { OcrUncertainty.IDENTITY_UNVERIFIED in it.uncertainty })
                 val elapsed=r.finishedElapsedNs-r.request.observation.receivedElapsedNs
-                if (index>0) durations.add(elapsed) else coldNs=elapsed
+                if (index>0) durations.add(elapsed) else firstRequestNs=elapsed
             }
             // Scalar-only feasibility output. One warmup and ten timed calls; no phone acceptance claim.
             val sorted=durations.sorted()
-            println("OCR_FEASIBILITY fixture=procedural-label-v1 sdk=16.0.1 count=10 cold_ns=$coldNs p50_ns=${sorted[4]} p95_ns=${sorted[9]} samples_ns=${durations.joinToString(",")}")
+            println("OCR_FEASIBILITY fixture=procedural-label-v1 sdk=16.0.1 count=10 first_request_ns=$firstRequestNs p50_ns=${sorted[4]} p95_ns=${sorted[9]} samples_ns=${durations.joinToString(",")}")
         } finally { adapter.close();bitmap.recycle() }
     }
 

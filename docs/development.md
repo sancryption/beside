@@ -8,7 +8,7 @@ Use JDK 17, Gradle Wrapper 8.11.1, AGP 8.9.2, Kotlin/Compose compiler 2.2.20, SD
 
 References: [AGP compatibility](https://developer.android.com/build/releases/agp-8-9-0-release-notes), [Kotlin Gradle compatibility](https://kotlinlang.org/docs/gradle-configure-project.html), [Compose plugin](https://developer.android.com/develop/ui/compose/compiler), [Gradle Wrapper verification](https://docs.gradle.org/current/userguide/gradle_wrapper.html). Pinning an older compatible release is not a claim it is the latest or free of vulnerabilities; dependency updates need review.
 
-The namespace/application ID `com.beside.android`, minSdk 26 and SDK 35 are scaffold defaults only. Verify device compatibility and current release policy before distribution. No inference runtime, final model, cloud provider, storage encryption mechanism, release signing or project license is selected.
+The namespace/application ID `com.beside.android`, minSdk 26 and SDK 35 are scaffold defaults only. Verify device compatibility and current release policy before distribution. No benchmark-selected detector runtime/final detector, cloud provider, storage encryption mechanism, release signing or project license is selected. OCR uses the authorized bundled ML Kit Latin direction; this is not OCR accuracy or language/device acceptance.
 
 ## Commands
 

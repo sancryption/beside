@@ -1,0 +1,71 @@
+{
+  "schema_version": "ocr-emulator-feasibility-0.1.0",
+  "code_revision": "ebd1dc2e9e36e6481e31615ca7414bdc8557a638",
+  "tested_merge_revision": "fdfc2e07f510b1a519e2eb542a55165fbc635bba",
+  "workflow_run": 47374171523,
+  "job_id": 145184732863,
+  "source_url": "https://github.com/sancryption/beside/actions/runs/47374171523/job/145184732863",
+  "environment": {
+    "kind": "GitHub-hosted Android emulator, not handset",
+    "api": 35,
+    "android": "15",
+    "abi": "x86_64",
+    "model": "sdk_gphone64_x86_64",
+    "system_image": "google_apis",
+    "cores": 2,
+    "ram_mb": 2048,
+    "graphics": "swiftshader_indirect",
+    "cameras": "disabled",
+    "host_image": "Ubuntu 26.04.1"
+  },
+  "sdk": "com.google.mlkit:text-recognition:16.0.1 bundled Latin",
+  "fixture": "procedural-label-v1; one generated label plus out-of-ROI distractor, no captured media",
+  "instrumentation": {
+    "tests": 3,
+    "failures": 0,
+    "skips": 0,
+    "checks": [
+      "eleven label ROI calls returning expected raw text and IMAGE boxes",
+      "blank crop returns NO_TEXT uncertainty",
+      "cancel before main-thread delivery returns CANCELLED"
+    ]
+  },
+  "measurement": {
+    "boundary": "process receipt before crop through SDK completion and raw line extraction; timestamp precedes pure candidate association mapping and final callback dispatch in this recorded revision",
+    "first_request_ns": 2067117740,
+    "first_request_limit": "first call in this adapter; process-cold state not established; original emitted field was cold_ns and has been renamed for future runs",
+    "warmup_calls": 1,
+    "timed_calls": 10,
+    "samples_ns": [
+      1570213623,
+      1559421559,
+      1636620843,
+      1727557629,
+      1887735650,
+      1603630181,
+      1562599714,
+      1860427848,
+      1820296249,
+      1822738394
+    ],
+    "p50_ns": 1636620843,
+    "p95_ns": 1887735650,
+    "percentile": "nearest rank",
+    "later_boundary_correction": "Subsequent implementation timestamps after candidate mapping and rechecks expiry; future CI scalar runs use that corrected boundary."
+  },
+  "target": {
+    "requested_ocr_p95_ms": 1500,
+    "status": "EXCEEDED_ON_THIS_EMULATOR; handset gate NOT_RUN"
+  },
+  "permissions": [
+    "android.permission.CAMERA",
+    "com.beside.android.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+  ],
+  "limitations": [
+    "one distinct generated label, not a photographic accuracy dataset",
+    "no physical object identity/attachment verified",
+    "no handset, camera, TalkBack, thermal, battery, resource or full privacy acceptance",
+    "process-cold benchmark and representative fixed fixtures pending",
+    "QLT-001 and DET-001 remain IN_PROGRESS with all pending gates preserved"
+  ]
+}

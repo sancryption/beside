@@ -12,7 +12,7 @@ The initial scope is low-risk, reversible tabletop tasks: packing specified item
 
 Bounded native development is active for FE-001, CAM-001, foundational SAF-001, QLT-001, DET-001 candidate feasibility and OCR-001 local ROI candidates. The application contains the Beside interface, procedural iris, session controls, local CameraX acquisition and experimental scalar capture-quality measurements/candidates. Runtime/device acceptance and quality calibration are pending; no assistive task execution or physical guidance is implemented. ARC-001 remains open. Architecture C capabilities, efficacy and performance targets remain unverified.
 
-The production boundary is native Android/Kotlin with local core intelligence and optional, consented selected-frame cloud semantics. Final models and inference runtime remain unselected.
+The production boundary is native Android/Kotlin with local core intelligence and optional, consented selected-frame cloud semantics. Final detector and benchmark-dependent inference runtime remain unselected; OCR uses the approved ML Kit direction with an initial bundled Latin adapter.
 
 ## Engineering documents
 

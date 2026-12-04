@@ -371,6 +371,7 @@ Beside/
 │   │   │   ├── requirements-resolved-windows.txt
 │   │   │   └── yolox-nano.json
 │   │   ├── experiment-template.md
+│   │   ├── ocr-001-emulator-2026-12-04.json
 │   │   └── README.md
 │   ├── literature/
 │   │   └── README.md
