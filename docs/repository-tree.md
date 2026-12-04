@@ -385,6 +385,7 @@ Beside/
 │   ├── detection_metrics.py
 │   ├── README.md
 │   ├── repository_tree.py
+│   ├── run_ocr_feasibility.sh
 │   ├── schema-validation-requirements.txt
 │   └── validate_contract_schemas.py
 ├── services/

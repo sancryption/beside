@@ -17,3 +17,4 @@ ONNX Runtime,1.23.2,isolated host DET-001 experiment only,MIT declared upstream,
 NumPy,2.2.6,isolated host DET-001 experiment only,BSD-3-Clause declared upstream,pending exact distribution review
 OpenCV Python headless,4.12.0.88,isolated host DET-001 experiment only,multiple bundled terms,pending exact wheel and transitive review
 ML Kit bundled Latin text recognition,16.0.1,local on-demand OCR,Google ML Kit and Google APIs terms,pending exact SDK model and transitive distribution review
+ReactiveCircus Android Emulator Runner,a421e43855164a8197daf9d8d40fe71c6996bb0d,ephemeral synthetic OCR CI only,Apache-2.0 declared upstream,action pinned; Android SDK/system-image terms apply; no distribution claim
