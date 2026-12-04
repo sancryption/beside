@@ -359,6 +359,10 @@ Beside/
 │   │   ├── claims.csv
 │   │   └── README.md
 │   ├── experiments/
+│   │   ├── det-001-host-2026-12-04/
+│   │   │   ├── nanodet-plus-m-320.json
+│   │   │   ├── requirements-resolved-windows.txt
+│   │   │   └── yolox-nano.json
 │   │   ├── experiment-template.md
 │   │   └── README.md
 │   ├── literature/
