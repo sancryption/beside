@@ -2,4 +2,4 @@
 
 Reserved package: `com.beside.android.session`.
 
-Future responsibility: permissions, consent and platform lifecycle adapters. No feature behavior is implemented. Core contracts and authorized communication boundaries remain governed by AGENTS.md; ARC-001 must precede assistance implementation.
+The released capture shell currently wires permission, consent and foreground lifecycle in `MainActivity`, with deterministic state in `core/safety/SessionBoundary`. This package remains reserved for later adapter extraction; no domain task orchestrator is implemented. ARC-001 remains open.
