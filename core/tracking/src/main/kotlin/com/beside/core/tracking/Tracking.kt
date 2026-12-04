@@ -3,6 +3,7 @@ package com.beside.core.tracking
 import com.beside.core.detection.*
 import com.beside.core.ocr.*
 import com.beside.core.safety.CaptureToken
+import java.util.UUID
 import kotlin.math.*
 
 /** Explicit experiment configuration, never calibrated confidence or canonical world-state policy. */
@@ -30,7 +31,7 @@ enum class TrackLifecycle { TENTATIVE, CONFIRMED, LOST, EXPIRED }
 enum class TrackVisibility { VISIBLE, NOT_VISIBLE, UNKNOWN }
 enum class TrackUncertainty { IDENTITY_UNVERIFIED, ASSOCIATION_AMBIGUOUS, SUSPECTED_SWITCH, CAMERA_MOVED, GAP, PREDICTED_OUT_OF_FRAME, DUPLICATE_LABEL, CONFLICTING_LABEL }
 enum class TrackingFailure { CANCELLED, EXPIRED, STALE, CLOCK_DOMAIN, INVALID_INPUT, RESOURCE_LIMIT }
-data class TrackId(val token: CaptureToken, val sequence: Long)
+data class TrackId(val token: CaptureToken, val sequence: Long, val trackerNamespace: String)
 data class ObservationLink(val observationId: String, val candidateId: String)
 
 class TrackingCandidate(val candidateId: String, val classIndex: Int, val scoreRaw: Float,
@@ -87,7 +88,9 @@ object TrackingInputs {
  * conservative constant-velocity implementation, not a port or claimed reproduction of ByteTrack.
  */
 class SessionCandidateTracker(private val token: CaptureToken, private val policy: TrackingPolicy,
-    private val nowNs: () -> Long, private val admits: (CaptureToken) -> Boolean) : AutoCloseable {
+    private val nowNs: () -> Long, private val admits: (CaptureToken) -> Boolean,
+    private val trackerNamespace: String = UUID.randomUUID().toString()) : AutoCloseable {
+    init { require(trackerNamespace.isNotBlank() && trackerNamespace.length <= 128) }
     private data class Track(val id: TrackId, val classIndex: Int, val labels: Set<String>,
         val box: ImageBox, val vx: Double, val vy: Double, val seen: Long, val hits: Int,
         val state: TrackLifecycle, val supports: List<ObservationLink>, val flags: Set<TrackUncertainty>)
@@ -226,7 +229,7 @@ class SessionCandidateTracker(private val token: CaptureToken, private val polic
                 if(expired<0) return TrackingResult.Rejected(TrackingFailure.RESOURCE_LIMIT)
                 work.removeAt(expired)
             }
-            val c=candidates[ci];val id=TrackId(token,++nextSequence)
+            val c=candidates[ci];val id=TrackId(token,++nextSequence,trackerNamespace)
             val flags=mutableSetOf(TrackUncertainty.IDENTITY_UNVERIFIED)
             if(ci in uncertainCandidates) flags.addAll(setOf(TrackUncertainty.ASSOCIATION_AMBIGUOUS,TrackUncertainty.SUSPECTED_SWITCH))
             if(frame.cameraMoved) flags.add(TrackUncertainty.CAMERA_MOVED)

@@ -13,7 +13,7 @@ class TrackingTest {
     private var now=1L
     private var allowed=true
     private val policy=TrackingPolicy(.15f,.6f,.2,.0,.06,2,500_000_000,1_500_000_000,100_000_000,128,64,10000)
-    private fun tracker(p: TrackingPolicy=policy)=SessionCandidateTracker(token,p,{now},{allowed})
+    private fun tracker(p: TrackingPolicy=policy)=SessionCandidateTracker(token,p,{now},{allowed},"deterministic-fixture")
     private fun c(id: String,x: Double,y: Double=.3,score: Float=.9f,labels: Set<String> = emptySet(),cls: Int=0)=
         TrackingCandidate(id,cls,score,ImageBox(x,y,x+.08,y+.08),labels)
     private fun frame(t: Long, vararg cs: TrackingCandidate)=TrackingFrame(
@@ -154,7 +154,7 @@ class TrackingTest {
         rejected(t,frame(0,c("a",.1,score=Float.NaN)),TrackingFailure.INVALID_INPUT)
         rejected(t,frame(0,c("a",.1),c("a",.3)),TrackingFailure.INVALID_INPUT)
         val f=frame(0,c("a",.1))
-        rejected(t,f.copy(reassociation=listOf(ReassociationSupport(TrackId(token,9),"a","old","observation-0",listOf("e")))),TrackingFailure.INVALID_INPUT)
+        rejected(t,f.copy(reassociation=listOf(ReassociationSupport(TrackId(token,9,"foreign"),"a","old","observation-0",listOf("e")))),TrackingFailure.INVALID_INPUT)
         result(t,f);rejected(t,frame(1),TrackingFailure.RESOURCE_LIMIT)
     }
     @Test fun detectorOcrIntegrationRequiresExactCaptureAndKeepsLabelsPrivate() {
@@ -190,6 +190,11 @@ class TrackingTest {
         assertNotEquals(id(a,"a"),id(b,"a"))
         val other=SessionCandidateTracker(token.copy(generation=2),policy,{1},{true})
         rejected(other,frame(0),TrackingFailure.CANCELLED)
+    }
+    @Test fun independentInstancesCannotReuseTrackIdsWithinTheSameCaptureToken() {
+        val a=SessionCandidateTracker(token,policy,{1},{true})
+        val b=SessionCandidateTracker(token,policy,{1},{true})
+        assertNotEquals(id(result(a,frame(0,c("a",.1))),"a"),id(result(b,frame(0,c("a",.1))),"a"))
     }
     @Test fun deterministicReplayAndReproducibleSyntheticTrackingExperiment() {
         fun replay(): List<List<Pair<TrackId,TrackLifecycle>>> {

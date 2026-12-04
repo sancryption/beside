@@ -38,5 +38,24 @@
     "Single separated synthetic fixture; not photographic or occlusion accuracy",
     "Full detector/tracker p95 <=400 ms target and handset stability/calibration remain pending",
     "Adversarial correctness cases are deterministic unit fixtures, not representative measured accuracy"
-  ]
+  ],
+  "followup_validation": {
+    "base_revision": "e17a432ec4f7d0da762aff12b58e1a759969cbee",
+    "change": "Independent-instance ID namespace plus collision regression; deterministic namespace injection for replay",
+    "tracking_tests": 24,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "source_sha256": {
+      "core/tracking/src/main/kotlin/com/beside/core/tracking/Tracking.kt": "71ab1fe3e1f10bee65b68f0a8f495094b52bc8ca9470455437cff01c66f5f10f",
+      "core/src/test/kotlin/com/beside/core/TrackingTest.kt": "f914b92d431629647f2c06d5d69e314fd0ec13ddd0c1809909a8fe7a8935867c"
+    },
+    "latency_ns": {
+      "p50": 324200,
+      "p95": 949600,
+      "max": 5711900
+    },
+    "id_changes": 0,
+    "lost_track_events": 0
+  }
 }
