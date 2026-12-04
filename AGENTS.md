@@ -1,5 +1,11 @@
 # Beside engineering instructions
 
+## UI refinement owner continuation — 2026-12-04
+
+The owner explicitly authorized PR #16 merge after recorded review and successful Foundation CI 47379730145 (all four jobs). It merged at `bf36bcb11dd78bdeb2534247c9e460887fc37d2f`; OCR-001 remains IN_PROGRESS, with the measured 1922.70 ms emulator p95 missed provisional target and all pending acceptance checks preserved. Main was clean and synchronized before the two released workstreams.
+
+The owner released TRK-001 on `feature/trk-001` and visual refinement on separate `feature/ui-refinement`, with separate commits and PRs. The new supplied logo, main screen and iris supersede conflicting old visual direction. Native UI refinement must preserve CameraX, session/permission/cancellation/safety boundaries, truthful states, accessibility, font scaling and reduced motion. No fake audio/recognition states, new intelligence authority or downstream release. The tracking implementation remains in its separate PR. Public visibility is explicitly required. New PRs require review and CI and must not be automatically merged. ARC/QLT/DET/OCR acceptance gaps remain open.
+
 ## OCR-001 owner continuation release — 2026-12-04
 
 The owner explicitly authorized review and merge of PR #15 as an incremental development baseline after correctness/regression/confidentiality/dependency review and successful CI. Review found no substantive issues within its declared scope; Foundation run 47368439626 passed all three jobs. PR #15 was merged at `53aa62271b61d8df6feac16c96b801a7a7f80c43`. DET-001 remains IN_PROGRESS, not complete or accepted. Handset inference, accuracy/calibration, camera-worker integration, model/runtime selection and all other pending requirements in `docs/det-001.md` remain open.

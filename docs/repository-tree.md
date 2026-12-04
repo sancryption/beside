@@ -10,7 +10,8 @@ Beside/
 │   │   ├── config.yml
 │   │   └── engineering_task.yml
 │   ├── workflows/
-│   │   └── foundation.yml
+│   │   ├── foundation.yml
+│   │   └── ui-validation.yml
 │   ├── dependabot.yml
 │   └── pull_request_template.md
 ├── apps/
@@ -22,10 +23,12 @@ Beside/
 │       │   │           └── beside/
 │       │   │               └── android/
 │       │   │                   ├── CameraLifecycleTest.kt
+│       │   │                   ├── IrisRenderingTest.kt
 │       │   │                   ├── LayoutAccessibilityTest.kt
 │       │   │                   ├── MlKitRoiOcrTest.kt
 │       │   │                   ├── README.md
-│       │   │                   └── SessionScreenTest.kt
+│       │   │                   ├── SessionScreenTest.kt
+│       │   │                   └── VisualValidationTest.kt
 │       │   ├── main/
 │       │   │   ├── kotlin/
 │       │   │   │   └── com/
@@ -55,8 +58,11 @@ Beside/
 │       │   │   │               └── MainActivity.kt
 │       │   │   ├── res/
 │       │   │   │   ├── drawable/
+│       │   │   │   │   ├── beside_symbol.xml
 │       │   │   │   │   └── ic_launcher_foreground.xml
 │       │   │   │   ├── mipmap-anydpi-v26/
+│       │   │   │   │   └── ic_launcher.xml
+│       │   │   │   ├── mipmap-anydpi-v33/
 │       │   │   │   │   └── ic_launcher.xml
 │       │   │   │   ├── values/
 │       │   │   │   │   ├── colors.xml
@@ -270,6 +276,7 @@ Beside/
 │   │   ├── gradle-LICENSE.txt
 │   │   └── README.md
 │   ├── manifests/
+│   │   ├── brand-symbol.json
 │   │   ├── datasets.json
 │   │   ├── det-001-candidates.json
 │   │   ├── github-actions.json
@@ -330,7 +337,8 @@ Beside/
 │   ├── ocr-001.md
 │   ├── qlt-001.md
 │   ├── repository-setup.md
-│   └── repository-tree.md
+│   ├── repository-tree.md
+│   └── ui-refinement.md
 ├── evaluation/
 │   ├── ablations/
 │   │   └── README.md
@@ -387,8 +395,10 @@ Beside/
 │   ├── README.md
 │   ├── repository_tree.py
 │   ├── run_ocr_feasibility.sh
+│   ├── run_ui_validation.sh
 │   ├── schema-validation-requirements.txt
-│   └── validate_contract_schemas.py
+│   ├── validate_contract_schemas.py
+│   └── vectorize_brand_symbol.py
 ├── services/
 │   └── backend/
 │       ├── src/

@@ -1,6 +1,7 @@
 package com.beside.android.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -15,12 +16,15 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.beside.core.safety.*
+import com.beside.android.R
 
 enum class ControlIcon { CAMERA, START, PAUSE, END, MENU }
 
@@ -37,23 +41,35 @@ fun BesideScreen(
     val cameraLabel = if (snapshot.cameraConfirmed) "Preview" else "Camera"
     BoxWithConstraints(Modifier.fillMaxSize().background(BesideColors.Background).safeDrawingPadding()) {
         val contentHeight = maxHeight
-        val irisWidth = (maxWidth * .68f).coerceAtMost(350.dp)
+        val irisWidth = minOf(maxWidth * .68f, contentHeight * .42f).coerceAtMost(350.dp)
+        val largeType = LocalDensity.current.fontScale > 1.5f || maxWidth < 320.dp
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
             .heightIn(min = contentHeight).padding(horizontal = 26.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("beside.", fontSize = 34.sp, fontWeight = FontWeight.Bold,
-                    letterSpacing = (-1.5).sp, color = BesideColors.Foreground,
-                    modifier = Modifier.semantics { heading() })
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    Image(painterResource(R.drawable.beside_symbol), null, Modifier.size(49.dp,50.dp))
+                    if(!largeType) {
+                        Spacer(Modifier.width(11.dp))
+                        Box(Modifier.width(1.dp).height(42.dp).background(BesideColors.Foreground))
+                        Spacer(Modifier.width(12.dp))
+                        Text("Beside.", fontSize = 32.sp, fontWeight = FontWeight.Bold,
+                            letterSpacing = (-1.4).sp, color = BesideColors.Foreground,
+                            modifier = Modifier.semantics { heading() })
+                    }
+                }
                 IconButton(onClick = onMenu, modifier = Modifier.size(48.dp)
                     .border(1.dp, BesideColors.Secondary, CircleShape).semantics { contentDescription = "Menu" }) {
                     LineIcon(ControlIcon.MENU, BesideColors.Foreground)
                 }
             }
-            Spacer(Modifier.height(22.dp))
+            if(largeType) Text("Beside.", fontSize=32.sp, fontWeight=FontWeight.Bold,
+                letterSpacing=(-1.4).sp,color=BesideColors.Foreground,
+                modifier=Modifier.fillMaxWidth().semantics { heading() })
+            Spacer(Modifier.height(20.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(7.dp).background(if (fault) BesideColors.Muted else BesideColors.Available, CircleShape))
+                Box(Modifier.size(8.dp).background(if (fault) BesideColors.Muted else BesideColors.Available, CircleShape))
                 Spacer(Modifier.width(9.dp))
                 Text(when {
                     fault -> "UNAVAILABLE"
@@ -62,14 +78,14 @@ fun BesideScreen(
                     else -> "AVAILABLE"
                 }, color = BesideColors.Secondary, fontSize = 12.sp, letterSpacing = 2.sp)
             }
-            Spacer(Modifier.height((contentHeight * .09f).coerceIn(24.dp, 76.dp)))
+            Spacer(Modifier.height((contentHeight * .07f).coerceIn(24.dp, 66.dp)))
             BesideIris(when {
                 fault -> IrisState.UNAVAILABLE
                 paused -> IrisState.PAUSED
                 snapshot.cameraConfirmed -> IrisState.VISUAL_ASSISTANCE
                 else -> IrisState.IDLE
             }, Modifier.size(irisWidth), motionEnabled, foreground)
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(5.dp))
             Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
                 horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(status, fontSize = 27.sp, fontWeight = FontWeight.Medium,
@@ -79,7 +95,7 @@ fun BesideScreen(
             }
             Spacer(Modifier.height(22.dp))
             // Static ornament, not a fabricated microphone amplitude signal.
-            Canvas(Modifier.size(144.dp, 20.dp).clearAndSetSemantics { }) {
+            Canvas(Modifier.size(154.dp, 20.dp).clearAndSetSemantics { }) {
                 for (i in 0..28) {
                     val h = (3 + (i * 7 % 13)).dp.toPx()
                     val x = i * size.width / 28
@@ -87,7 +103,7 @@ fun BesideScreen(
                         Offset(x, center.y + h / 2), 1.4.dp.toPx(), StrokeCap.Round)
                 }
             }
-            Spacer(Modifier.height((contentHeight * .07f).coerceIn(28.dp, 64.dp)))
+            Spacer(Modifier.height((contentHeight * .055f).coerceIn(28.dp, 52.dp)))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Top) {
                 CircleControl(cameraLabel, ControlIcon.CAMERA, false, !inactive && !paused && !fault, onCamera, Modifier.weight(1f))
                 CircleControl(primaryLabel, if (inactive || paused || fault) ControlIcon.START else ControlIcon.PAUSE,
@@ -104,7 +120,7 @@ private fun CircleControl(label: String, icon: ControlIcon, primary: Boolean, en
     action: () -> Unit, modifier: Modifier) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Button(onClick = action, enabled = enabled, shape = CircleShape,
-            modifier = Modifier.size(if (primary) 74.dp else 64.dp).semantics { contentDescription = label },
+            modifier = Modifier.size(if (primary) 78.dp else 66.dp).semantics { contentDescription = label },
             contentPadding = PaddingValues(0.dp),
             border = if (primary) null else androidx.compose.foundation.BorderStroke(1.dp, BesideColors.Secondary),
             colors = ButtonDefaults.buttonColors(

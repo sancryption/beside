@@ -17,6 +17,8 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.view.PreviewView
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -101,7 +103,7 @@ class MainActivity : ComponentActivity() {
                 if (preview && snapshot.cameraConfirmed) Dialog(onDismissRequest = { preview = false }) {
                     DisposableEffect(Unit) { onDispose { camera.showPreview(null) } }
                     Surface(color = BesideColors.Background) {
-                        Column(Modifier.padding(20.dp).semantics { paneTitle = "Camera preview" }) {
+                        Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp).semantics { paneTitle = "Camera preview" }) {
                             Text("Camera active", modifier = Modifier.semantics { heading() })
                             Text("Live preview. No scene interpretation is available.")
                             AndroidView(factory = { context -> PreviewView(context).also { view ->
