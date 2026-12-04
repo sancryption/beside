@@ -85,7 +85,9 @@ class MainActivity : ComponentActivity() {
                     onEnd = ::endSession, onMenu = { menu = true })
                 if (cameraConsent) AlertDialog(onDismissRequest = { cameraConsent = false },
                     title = { Text("Use your camera?") },
-                    text = { Text("Capture and measure basic image quality locally for this session, for up to 10 minutes. Frames are released after analysis. No images are saved or uploaded. Recognition and physical guidance are not available. You can pause or end at any time.") },
+                    text = { Column(Modifier.verticalScroll(rememberScrollState())) {
+                        Text("Capture and measure basic image quality locally for this session, for up to 10 minutes. Frames are released after analysis. No images are saved or uploaded. Recognition and physical guidance are not available. You can pause or end at any time.")
+                    } },
                     confirmButton = { TextButton(onClick = {
                         cameraConsent = false
                         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
@@ -118,7 +120,7 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 if (menu) AlertDialog(onDismissRequest = { menu = false }, title = { Text("Session options") },
-                    text = { Column {
+                    text = { Column(Modifier.verticalScroll(rememberScrollState())) {
                         Row(Modifier.fillMaxWidth().toggleable(reduceMotion, role = Role.Checkbox,
                             onValueChange = { reduceMotion = it })) {
                             Checkbox(reduceMotion, null)

@@ -49,6 +49,7 @@ class VisualValidationTest {
             instrumentation.runOnMainSync { window.removeOnFrameMetricsAvailableListener(listener);activity?.finish() }
         }
         val sorted=synchronized(timings) { timings.drop(20).filter { it>0 }.sorted() }
+        println("UI_FRAME_COUNT captured=${timings.size} measured=${sorted.size}")
         assertTrue("Expected real animated window frames",sorted.size>=30)
         println("UI_FRAMES samples=${sorted.size} warmup_dropped=20 total_p50_ns=${sorted[(sorted.size-1)/2]} total_p95_ns=${sorted[((sorted.size*.95).toInt()).coerceAtMost(sorted.lastIndex)]} over_16_67_ms=${sorted.count { it>16670000 }} emulator_only=true")
     }

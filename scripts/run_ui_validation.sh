@@ -3,7 +3,7 @@
 set -euo pipefail
 output="${RUNNER_TEMP:?}/ui-validation"
 mkdir -p "$output"
-trap 'adb exec-out screencap -p > "$output/final-state.png"; adb logcat -d -s System.out:I "*:S" | awk "/UI_FRAMES|IRIS_PIXELS/ {print}" > "$output/measurements.txt"' EXIT
+trap 'adb exec-out screencap -p > "$output/final-state.png"; adb logcat -d -s System.out:I "*:S" | awk "/UI_FRAME|IRIS_PIXELS/ {print}" > "$output/measurements.txt"' EXIT
 adb shell settings put global animator_duration_scale 1
 adb shell settings put system font_scale 1.0
 adb shell wm size 1080x1920
@@ -36,6 +36,7 @@ adb shell wm density 320
 adb shell am force-stop com.beside.android
 timeout 240s adb shell am instrument -w -e timeout_msec 60000 -e class com.beside.android.SessionScreenTest com.beside.android.test/androidx.test.runner.AndroidJUnitRunner > "$output/large-font-tests.txt"
 if ! grep -Eq 'OK \(4 tests\)' "$output/large-font-tests.txt"; then cat "$output/large-font-tests.txt"; exit 1; fi
+adb pull /sdcard/Android/data/com.beside.android/files/ui-validation "$output/instrumented"
 adb shell am start -W -n com.beside.android/.MainActivity
 sleep 2
 adb exec-out screencap -p > "$output/compact-large-font.png"

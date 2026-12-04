@@ -24,6 +24,7 @@ class SessionScreenTest {
     @Test fun decliningConsentDoesNotStartCamera() {
         compose.onNodeWithContentDescription("Start").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Camera").performScrollTo().performClick()
+        saveActualUi("consent")
         compose.onNodeWithText("Not now").performClick()
         compose.onNodeWithText("CAMERA ACTIVE").assertDoesNotExist()
         compose.onNodeWithContentDescription("End").performScrollTo().performClick()
@@ -32,6 +33,7 @@ class SessionScreenTest {
     @Test fun reducedMotionOptionIsReachable() {
         compose.onNodeWithContentDescription("Menu").performClick()
         compose.onNode(isToggleable()).performClick().assertIsOn()
+        saveActualUi("settings")
         compose.onNodeWithText("Close").performClick()
         compose.onNodeWithContentDescription("Start").performScrollTo().assertIsDisplayed()
     }
@@ -49,5 +51,16 @@ class SessionScreenTest {
         compose.onNodeWithText("Take your time.").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("CAMERA ACTIVE").assertDoesNotExist()
         compose.onNodeWithContentDescription("End").performScrollTo().performClick()
+    }
+    private fun saveActualUi(name:String) {
+        compose.waitForIdle()
+        val instrumentation=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+        val context=instrumentation.targetContext
+        val scale=if(context.resources.configuration.fontScale>1.1f) "large-font" else "default"
+        val directory=java.io.File(context.getExternalFilesDir(null),"ui-validation").apply { mkdirs() }
+        val bitmap=checkNotNull(instrumentation.uiAutomation.takeScreenshot())
+        try { java.io.File(directory,"$name-$scale.png").outputStream().use {
+            check(bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG,100,it))
+        } } finally { bitmap.recycle() }
     }
 }

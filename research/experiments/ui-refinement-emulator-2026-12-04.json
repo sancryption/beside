@@ -29,6 +29,25 @@
         "gfxinfo.txt"
       ],
       "notes": "Native captures, not generated mockups. No physical scene/raw camera media. Earlier combined runs were cancelled after hangs; second completed 5/6 tests without failure before the final measurement test stalled."
+    },
+    {
+      "revision": "b501a4dc327e84f05ca5daa3d72a036d0221b6a2",
+      "run_url": "https://github.com/sancryption/beside/actions/runs/47390182698",
+      "artifact_id": 15870542435,
+      "artifact_sha256": "b6cacf2cc182cda194a26a53a98f414835079cc8589e74af1a822e1855d28827",
+      "result": "FAILED",
+      "failures": [
+        "Minimum real-time animation frame count not reached",
+        "Full per-frame fibre tessellation remained too expensive on software emulator"
+      ],
+      "gfxinfo_histogram": {
+        "frames": 64,
+        "janky_frames": 64,
+        "p50_ms": 250,
+        "p95_ms": 400,
+        "boundary": "dumpsys gfxinfo after reset during six-second native screenrecord; coarse histogram bins"
+      },
+      "visual_inspection": "Actual capture confirms control-label alignment/clipping fix and more irregular thread curvature. Genuine Start and native Android bars intentionally differ from reference listening/iOS state."
     }
   ],
   "pending": [

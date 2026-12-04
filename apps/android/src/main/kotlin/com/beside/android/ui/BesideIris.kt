@@ -5,10 +5,14 @@ import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.IntSize
 import kotlin.math.*
 import kotlin.random.Random
 
@@ -47,6 +51,9 @@ private class IrisGeometry {
     }
     // Batch subpaths by tone/brightness/width: 24 draws instead of 1600 separate GPU commands.
     val paths=Array(24) { Path() }
+    val movingPaths=Array(4) { Path() }
+    var staticImage:ImageBitmap?=null
+    var cacheSide=0
     val disc=Path()
 }
 
@@ -83,15 +90,43 @@ fun BesideIris(state: IrisState, modifier: Modifier=Modifier, motionEnabled: Boo
         val p=phase.floatValue
         val motion=strength.floatValue
         drawCircle(BesideColors.Border,radius*1.085f,style=Stroke(.65f))
-        drawCircle(BesideColors.IrisBase,radius)
+        // Rasterize the resting underweave once, capped at 4 MiB. Only actual internal paths
+        // animate over it; this image is never rotated, pulsed or displaced.
+        val side=size.minDimension.roundToInt().coerceIn(1,1024)
+        if(geometry.staticImage==null || geometry.cacheSide!=side) {
+            val image=ImageBitmap(side,side)
+            val cr=side*.44f
+            val cc=side*.5f
+            geometry.paths.forEach { it.reset() }
+            geometry.fibres.forEachIndexed { index,fibre ->
+                if(index%25!=0) {
+                    val path=geometry.paths[fibre.bucket]
+                    for(i in fibre.baseX.indices) {
+                        val x=cc+cr*fibre.baseX[i];val y=cc+cr*fibre.baseY[i]
+                        if(i==0) path.moveTo(x,y) else path.lineTo(x,y)
+                    }
+                }
+            }
+            CanvasDrawScope().draw(this,layoutDirection,androidx.compose.ui.graphics.Canvas(image),Size(side.toFloat(),side.toFloat())) {
+                drawCircle(BesideColors.IrisBase,cr)
+                geometry.paths.forEachIndexed { bucket,path ->
+                    val colour=when(bucket/8) { 0 -> BesideColors.FibreLight;1 -> BesideColors.FibreMid;else -> BesideColors.FibreDark }
+                    drawPath(path,colour,alpha=.16f+((bucket/2)%4)*.10f,
+                        style=Stroke(cr*if(bucket%2==0) .0008f else .0012f))
+                }
+            }
+            geometry.staticImage=image;geometry.cacheSide=side
+        }
+        drawImage(checkNotNull(geometry.staticImage),dstSize=IntSize(size.width.roundToInt(),size.height.roundToInt()))
         geometry.disc.reset()
         geometry.disc.addOval(androidx.compose.ui.geometry.Rect(center-Offset(radius,radius),center+Offset(radius,radius)))
         clipPath(geometry.disc) {
-            geometry.paths.forEach { it.reset() }
-            geometry.fibres.forEach { fibre ->
+            geometry.movingPaths.forEach { it.reset() }
+            geometry.fibres.forEachIndexed { index,fibre ->
+                if(index%25!=0) return@forEachIndexed
                 val tension=sin(p+fibre.phase)
                 val coherent=sin(p+fibre.angle*5f)
-                val path=geometry.paths[fibre.bucket]
+                val path=geometry.movingPaths[(fibre.bucket/2)%4]
                 for(i in fibre.radii.indices) {
                     // Tangential motion changes individual threads, without moving the disc or image.
                     val d=motion*(fibre.sway[i]*coherent+fibre.tension[i]*tension)
@@ -102,15 +137,10 @@ fun BesideIris(state: IrisState, modifier: Modifier=Modifier, motionEnabled: Boo
                     if(i==0) path.moveTo(x,y) else path.lineTo(x,y)
                 }
             }
-            geometry.paths.forEachIndexed { bucket,path ->
-                val colour=when(bucket/8) {
-                    0 -> BesideColors.FibreLight
-                    1 -> BesideColors.FibreMid
-                    else -> BesideColors.FibreDark
-                }
-                val light=.16f+((bucket/2)%4)*.10f
-                drawPath(path,colour,alpha=(light+motion*sin(p+bucket*.7f)*.045f).coerceIn(0f,1f),
-                    style=Stroke(radius*if(bucket%2==0) .0008f else .0012f))
+            geometry.movingPaths.forEachIndexed { bucket,path ->
+                val light=.16f+bucket*.10f
+                drawPath(path,BesideColors.FibreMid,alpha=(light+motion*sin(p+bucket*.7f)*.045f).coerceIn(0f,1f),
+                    style=Stroke(radius*.0011f))
             }
         }
         drawCircle(BesideColors.IrisBase,radius*.998f,style=Stroke(radius*.008f))
