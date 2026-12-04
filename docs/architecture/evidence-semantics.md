@@ -1,0 +1,59 @@
+# Evidence, identity, freshness and audit coherence
+
+Status: [PROPOSED] contracts under ARC-D03/D04/D05/D08. Approved containment direction preserved. No calibrated values or implementation claims.
+
+## Immutable evidence and current interpretation
+
+Normalizer validates candidates, source/context/time/frame/value and appends immutable EvidenceRecord with its admission-time assessment. Perception never writes ObjectState. WorldModel derives predicate assessments at a requested monotonic time and world revision, with source evidence, invalidation events and policy refs; it does not mutate historical EvidenceRecord freshness or epistemic fields. OBSERVED_CURRENT at admission can therefore be currently stale/contradicted/expired. API consumers must use current assessment, never a ledger field alone. Policy assessment outputs are proposed world-owned views; ObjectState is not a replacement for the ledger.
+
+Support and contradiction are many-to-many evidence links, scoped by subject/predicate/time/frame. Preserve competing labels and alternate identities. Later high scores do not silently overwrite contradiction; reviewed resolution must identify why prior evidence is no longer applicable or why new evidence discriminates it. User corrections enter via validated user evidence with human provenance, not world writes and not automatic visual verification. Cyclic/future/dangling links and foreign-session references are rejected at admission; simultaneous contradictory records can be linked by a subsequent validated relation/assessment, not mutation of the first record.
+
+Append-only during a live session is compatible with deletion: erase governed ledger/state/buffers/indexes and invalidate downstream certificates as required; do not leave derived personal text as an undeleted cache. Exact retention, backups/key destruction/crash cleanup remain ARC-D10 blockers. No database persistence/telemetry implementation is authorized by this proposal.
+
+## Freshness representation and sufficiency
+
+Record captures observed time, admission snapshot, expiry and clock domain. Current assessment separates policy CURRENT/STALE/INVALIDATED/EXPIRED/UNKNOWN, score if configured, source-reliability reference, quality, identity support and contradictions. Expires-at must be >= observed-at in the same domain; at expiry evidence is unusable as current support; historical capture-time use remains possible under the historical-use policy and continuity requirements. Future capture times beyond established local ordering are rejected rather than clamped; delayed evidence retains original capture time. No server/client monotonic comparisons. Restart invalidates old domain for action use.
+
+The inherited exponential decay remains an unvalidated policy candidate; do not choose lambdas/reliability/thresholds here. Policies must define units, predicate/risk class, calibration provenance, expiry, invalidation and mandatory support. No resolved policy -> UNKNOWN, not arbitrary freshness default. Raw model confidence is never substituted for calibrated reliability, quality or sufficiency.
+
+Guidance requires every mandatory predicate currently supported with valid required transforms, supported identity, no unresolved severe contradiction and permission/safety authorization. In this proposal, unresolved contradiction on any mandatory predicate blocks guidance until severity policy is approved; this is conservative, not a new calibrated severity scale. Reacquire, clarify, recover or abstain explicitly. Expiry invalidates future use but does not falsify a historical observation.
+
+## Identity lifecycle and reassociation
+
+Proposed transitions: new candidate -> TENTATIVE; consistent qualified association -> CONFIRMED; lost qualified observation -> LOST; bounded identity lifetime exhausted -> EXPIRED. TENTATIVE may become LOST/EXPIRED; LOST may become CONFIRMED only on sufficient association, otherwise EXPIRED. CONFIRMED updates do not create permanent physical identity. Thresholds/timeouts/features remain uncalibrated and must be pinned before implementation acceptance. Tracker emits candidates; Normalizer admits observations and WorldModel derives canonical track state.
+
+Association preserves one-to-one assignment and hard gates for impossible motion/incompatible qualified attributes. Suspected switch makes identity AMBIGUOUS, blocks identity-dependent actions, and triggers track splitting/reacquisition. Occlusion/out-of-frame does not mean removal. Expired track IDs are never resurrected; a reappearing candidate gets a new object ID. Strong unique text may support an explicit evidence-linked same-physical-object reassociation hypothesis to an older object, but no ID merge/history rewrite occurs automatically. Owner approved the new-ID/no-automatic-merge direction; exact reassociation operational gates remain open under D04. Duplicate/detached labels, unreadable text and OCR agreement unbound to an object cannot establish unique identity. No cross-session re-identification.
+
+## Verification certificates and final-audit coherence
+
+A certificate is a verifier evaluation with result, instruction causation, evidence/observation/transform dependencies, world revision, clock/scene context, policy and expiry. It is not a timeless fact or task commit. TaskEngine rechecks current dependencies before committing; user output rechecks again before speech. New post-instruction observations, informative changed view and all approved prerequisites remain mandatory. Certificate expiry is the earliest applicable CURRENT dependency/policy expiry, never extended by another model assertion. HISTORICAL_CAPTURE/TRANSFORM_AT_CAPTURE dependencies retain validity-at-capture semantics: their current TTL expiring does not erase history, but cannot supply fresh final coverage without independently current continuity and final evidence. Dependency role is explicit in schema 0.2.
+
+Final goal audit uses an explicit audit barrier after the final placement instruction/action evidence. It requires fresh final evidence positively covering identities, visibility and current placement consistency of all required items/containers. It may combine a final overview or bounded sweep with still-valid changed-view placement certificates; no mandatory repeat of every oblique view solely because another item was placed. Sweep fragments must share supported identities/container associations and verified continuity across their observation intervals. No unsupported transform or hidden interval can be bridged by 'nothing changed' inference. If continuity or the relevant physical support cannot be observed, acquire the missing evidence or return UNKNOWN. Exact coverage/coherence tests remain D02/D08 specifications, not an invented time window.
+
+| Event | Dependency invalidation and required work |
+| --- | --- |
+| Camera movement | Preserve immutable capture-time geometry and calibration provenance. Invalidate use of the old camera-to-scene mapping for current action; revalidate physical identity/continuity and any new-view mapping. Old views remain usable as historical changed-view evidence when their dependencies and continuity support that use |
+| Target or container movement / visible manipulation | Invalidate that placement's current containment and affected relative relations; reacquire post-movement prerequisites |
+| Occlusion, off-camera interval or possible swap affecting item | Mark identity/placement continuity uncertain; revalidate identity and containment; no old certificate reuse through hidden interval |
+| Contradictory label, geometry or support evidence | Block affected predicate/certificate; preserve conflict and reacquire discriminating evidence |
+| Another item placed without occluding/moving prior item | No automatic global reset; fresh final coverage still required to positively establish unaffected dependencies |
+| Transform calibration/reference/table movement | Revalidate current TABLE mappings/dependencies including other items using the transform; retain historical fit/validity-at-capture. A table-attached frame can remain the same frame while its camera mapping changes |
+| Expiry, context/goal mapping change, resource loss preventing observation | Re-evaluate affected dependencies; stale/unsupported predicates cannot complete goal |
+| Pause/resume | Cancel pending output/jobs; reuse only currently valid facts after new acquisition; no immediate completion from old certificates |
+| Stop, deletion, permission/consent loss | Cancel outputs/admission; invalidate governed work and certificates; no late revival |
+
+Selective invalidation follows explicit evidence/transform/object/region dependencies, not optimistic scope guesses. If affected scope cannot be localized, invalidate the whole relevant scene. A world revision change alone is not proof of invalidity, but evaluation must establish whether dependencies changed. This balances fresh final evidence with avoiding redundant user inspection; it does not loosen changed-view verification.
+
+## Planned semantic checks
+
+Validate capture before instruction versus after; coherent final audit versus stale earlier item; unrelated placement with fresh overview versus occluding/moving placement; camera motion and invalid TABLE calibration; positive wrong-tray versus missing detection; user correction versus visual verification; duplicate label/off-camera swap/expiry; deletion removes derivations; no expiry extension or unknown-policy pass. See [contract tests](contract-test-plan.md). No such tests have run.
+
+## Third-package correction: three different validity questions
+
+Historical capture geometry: a bbox, rim cue or calibration was measured in a named observation/frame at capture time. Subsequent camera movement does not make that historical measurement false or erase it. Preserve immutable record, original calibration interval and provenance. Discovery of bad calibration or wrong association may undermine the record's historical interpretation; record a contradiction/reassessment rather than rewrite it.
+
+Current actionable geometry: applying old image coordinates or old camera->TABLE mapping to the current scene requires revalidation/recalculation after motion. A current view gets its own frame and transform. A transform's historical validity interval is not a perpetual capability for new images.
+
+Physical continuity: connecting an earlier placement/view to a later one requires positive supported identity/scene continuity and absence of unresolved hidden intervention. Camera motion alone is not object motion or identity loss. Informative changed-view verification normally REQUIRES camera movement, and must be able to combine historical views; use current associations/continuity evidence and each view's own valid-at-capture geometry. No metric depth, general reconstruction or automatic continuity guarantee follows. If continuity cannot be supported, UNKNOWN/reacquire. Fresh final coverage remains mandatory.
+
+Candidate values, UNKNOWN and support: raw adapters can return candidate label/class/geometry values with provenance and no admission guarantee. Normalizer may admit qualified observations/inferences; an UNKNOWN EvidenceRecord has `value=null`, explicitly meaning no asserted value for that subject/predicate (for example unreadable label), and never 'false'. Guessed alternatives stay in candidate output or typed semantic candidates, not inside UNKNOWN evidence. Inferred advisory evidence uses INFERRED plus a typed value and cannot waive a mandatory observed predicate. A WorldPredicateAssessment has null value for UNKNOWN/EXPIRED or unresolved contradiction; resolved candidate lists remain separate. OBSERVED_CURRENT or INFERRED is not sufficient by enum alone: actionable support requires policy, identity, quality, freshness, geometry and contradiction checks. See schema 0.2.0-draft.

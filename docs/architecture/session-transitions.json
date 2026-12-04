@@ -1,0 +1,1205 @@
+{
+  "status": "PROPOSED_SPECIFICATION_NOT_RUNTIME",
+  "schema_version": "0.2.0-draft",
+  "states": [
+    "Inactive",
+    "Activating",
+    "GoalResolution",
+    "Clarification",
+    "EvidenceAcquisition",
+    "CameraCoaching",
+    "DecisionReady",
+    "Guidance",
+    "ReObservation",
+    "Verification",
+    "StepComplete",
+    "Recovery",
+    "Unknown",
+    "Abstain",
+    "Suspended",
+    "Completed",
+    "Terminating"
+  ],
+  "triggers": [
+    "ACTIVATION_FAILED",
+    "ACTIVATION_READY",
+    "AMBIGUOUS_GOAL",
+    "BUDGET_EXHAUSTED",
+    "CAPTURE_INADEQUATE",
+    "CLARIFICATION_UPDATED",
+    "CLEANUP_COMPLETE",
+    "CLEANUP_TIMEOUT",
+    "COACHING_FAILED",
+    "COACHING_OBSERVED",
+    "CONTRADICTED",
+    "DECLINE",
+    "DELETE",
+    "DELIVERY_COMPLETED",
+    "DELIVERY_UNCERTAIN",
+    "DEPENDENCIES_INVALID",
+    "DISPATCH_COMMITTED",
+    "END",
+    "EVIDENCE_READY",
+    "FATAL_FAILURE",
+    "FINAL_AUDIT_NEEDED",
+    "FINAL_AUDIT_VALID",
+    "GOAL_EDIT",
+    "GOAL_VALIDATED",
+    "MANDATORY_RESOURCE_LOST",
+    "NEEDS_CLARIFICATION",
+    "NEEDS_MORE_EVIDENCE",
+    "NEXT_STEP",
+    "PAUSE",
+    "POST_EVIDENCE_READY",
+    "PROHIBITED",
+    "RECOVERY_UNAVAILABLE",
+    "RECOVER_CLARIFY",
+    "RECOVER_REACQUIRE",
+    "RECOVER_REOBSERVE",
+    "REJECT_SCOPE",
+    "RESUME",
+    "RESUME_READY",
+    "SAFETY_DENIED",
+    "START",
+    "STOP",
+    "TASK_CANCEL",
+    "UNOBSERVABLE",
+    "USER_CLARIFY",
+    "USER_REACQUIRE",
+    "USER_REOBSERVE",
+    "VERIFIED"
+  ],
+  "priority": [
+    "STOP_DELETE_FATAL",
+    "HARD_PERMISSION_RESOURCE_LOSS",
+    "PAUSE",
+    "RELEVANT_INVALIDATION",
+    "CONTROL_EDIT",
+    "NORMAL_RESULT"
+  ],
+  "transitions": [
+    {
+      "from": "Inactive",
+      "trigger": "START",
+      "to": "Activating",
+      "guard": "Explicit user start; new namespace/session allocated; no unresolved cleanup",
+      "effect": "Create fresh session; no capture until permissions/consent and budget resolve"
+    },
+    {
+      "from": "Inactive",
+      "trigger": "DELETE",
+      "to": "Inactive",
+      "guard": "Explicit deletion request",
+      "effect": "Delete governed retained state under privacy contract; no capture"
+    },
+    {
+      "from": "Activating",
+      "trigger": "STOP",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "Activating",
+      "trigger": "DELETE",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "Activating",
+      "trigger": "FATAL_FAILURE",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "Activating",
+      "trigger": "PAUSE",
+      "to": "Suspended",
+      "guard": "Explicit pause",
+      "effect": "Hard cancellation boundary; retain only governed structured state; checkpoint intent not pending output"
+    },
+    {
+      "from": "Activating",
+      "trigger": "MANDATORY_RESOURCE_LOST",
+      "to": "Suspended",
+      "guard": "Required consent/permission/sensor unavailable; no valid local substitute",
+      "effect": "Cancel affected session activity and output; explicit resume required"
+    },
+    {
+      "from": "GoalResolution",
+      "trigger": "STOP",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "GoalResolution",
+      "trigger": "DELETE",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "GoalResolution",
+      "trigger": "FATAL_FAILURE",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "GoalResolution",
+      "trigger": "PAUSE",
+      "to": "Suspended",
+      "guard": "Explicit pause",
+      "effect": "Hard cancellation boundary; retain only governed structured state; checkpoint intent not pending output"
+    },
+    {
+      "from": "GoalResolution",
+      "trigger": "MANDATORY_RESOURCE_LOST",
+      "to": "Suspended",
+      "guard": "Required consent/permission/sensor unavailable; no valid local substitute",
+      "effect": "Cancel affected session activity and output; explicit resume required"
+    },
+    {
+      "from": "GoalResolution",
+      "trigger": "GOAL_EDIT",
+      "to": "GoalResolution",
+      "guard": "Validated user edit request within task envelope",
+      "effect": "Increment goal revision, retire old task/capabilities; keep independent session evidence/work subject to revalidation"
+    },
+    {
+      "from": "GoalResolution",
+      "trigger": "TASK_CANCEL",
+      "to": "Unknown",
+      "guard": "Explicit cancel-task request while preserving session",
+      "effect": "Cancel task generation and output; no automatic next action; keep only authorized bounded clarification scope"
+    },
+    {
+      "from": "Clarification",
+      "trigger": "STOP",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "Clarification",
+      "trigger": "DELETE",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "Clarification",
+      "trigger": "FATAL_FAILURE",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "Clarification",
+      "trigger": "PAUSE",
+      "to": "Suspended",
+      "guard": "Explicit pause",
+      "effect": "Hard cancellation boundary; retain only governed structured state; checkpoint intent not pending output"
+    },
+    {
+      "from": "Clarification",
+      "trigger": "MANDATORY_RESOURCE_LOST",
+      "to": "Suspended",
+      "guard": "Required consent/permission/sensor unavailable; no valid local substitute",
+      "effect": "Cancel affected session activity and output; explicit resume required"
+    },
+    {
+      "from": "Clarification",
+      "trigger": "GOAL_EDIT",
+      "to": "GoalResolution",
+      "guard": "Validated user edit request within task envelope",
+      "effect": "Increment goal revision, retire old task/capabilities; keep independent session evidence/work subject to revalidation"
+    },
+    {
+      "from": "Clarification",
+      "trigger": "TASK_CANCEL",
+      "to": "Unknown",
+      "guard": "Explicit cancel-task request while preserving session",
+      "effect": "Cancel task generation and output; no automatic next action; keep only authorized bounded clarification scope"
+    },
+    {
+      "from": "EvidenceAcquisition",
+      "trigger": "STOP",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "EvidenceAcquisition",
+      "trigger": "DELETE",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "EvidenceAcquisition",
+      "trigger": "FATAL_FAILURE",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "EvidenceAcquisition",
+      "trigger": "PAUSE",
+      "to": "Suspended",
+      "guard": "Explicit pause",
+      "effect": "Hard cancellation boundary; retain only governed structured state; checkpoint intent not pending output"
+    },
+    {
+      "from": "EvidenceAcquisition",
+      "trigger": "MANDATORY_RESOURCE_LOST",
+      "to": "Suspended",
+      "guard": "Required consent/permission/sensor unavailable; no valid local substitute",
+      "effect": "Cancel affected session activity and output; explicit resume required"
+    },
+    {
+      "from": "EvidenceAcquisition",
+      "trigger": "GOAL_EDIT",
+      "to": "GoalResolution",
+      "guard": "Validated user edit request within task envelope",
+      "effect": "Increment goal revision, retire old task/capabilities; keep independent session evidence/work subject to revalidation"
+    },
+    {
+      "from": "EvidenceAcquisition",
+      "trigger": "TASK_CANCEL",
+      "to": "Unknown",
+      "guard": "Explicit cancel-task request while preserving session",
+      "effect": "Cancel task generation and output; no automatic next action; keep only authorized bounded clarification scope"
+    },
+    {
+      "from": "CameraCoaching",
+      "trigger": "STOP",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "CameraCoaching",
+      "trigger": "DELETE",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "CameraCoaching",
+      "trigger": "FATAL_FAILURE",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "CameraCoaching",
+      "trigger": "PAUSE",
+      "to": "Suspended",
+      "guard": "Explicit pause",
+      "effect": "Hard cancellation boundary; retain only governed structured state; checkpoint intent not pending output"
+    },
+    {
+      "from": "CameraCoaching",
+      "trigger": "MANDATORY_RESOURCE_LOST",
+      "to": "Suspended",
+      "guard": "Required consent/permission/sensor unavailable; no valid local substitute",
+      "effect": "Cancel affected session activity and output; explicit resume required"
+    },
+    {
+      "from": "CameraCoaching",
+      "trigger": "GOAL_EDIT",
+      "to": "GoalResolution",
+      "guard": "Validated user edit request within task envelope",
+      "effect": "Increment goal revision, retire old task/capabilities; keep independent session evidence/work subject to revalidation"
+    },
+    {
+      "from": "CameraCoaching",
+      "trigger": "TASK_CANCEL",
+      "to": "Unknown",
+      "guard": "Explicit cancel-task request while preserving session",
+      "effect": "Cancel task generation and output; no automatic next action; keep only authorized bounded clarification scope"
+    },
+    {
+      "from": "DecisionReady",
+      "trigger": "STOP",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "DecisionReady",
+      "trigger": "DELETE",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "DecisionReady",
+      "trigger": "FATAL_FAILURE",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "DecisionReady",
+      "trigger": "PAUSE",
+      "to": "Suspended",
+      "guard": "Explicit pause",
+      "effect": "Hard cancellation boundary; retain only governed structured state; checkpoint intent not pending output"
+    },
+    {
+      "from": "DecisionReady",
+      "trigger": "MANDATORY_RESOURCE_LOST",
+      "to": "Suspended",
+      "guard": "Required consent/permission/sensor unavailable; no valid local substitute",
+      "effect": "Cancel affected session activity and output; explicit resume required"
+    },
+    {
+      "from": "DecisionReady",
+      "trigger": "GOAL_EDIT",
+      "to": "GoalResolution",
+      "guard": "Validated user edit request within task envelope",
+      "effect": "Increment goal revision, retire old task/capabilities; keep independent session evidence/work subject to revalidation"
+    },
+    {
+      "from": "DecisionReady",
+      "trigger": "TASK_CANCEL",
+      "to": "Unknown",
+      "guard": "Explicit cancel-task request while preserving session",
+      "effect": "Cancel task generation and output; no automatic next action; keep only authorized bounded clarification scope"
+    },
+    {
+      "from": "Guidance",
+      "trigger": "STOP",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "Guidance",
+      "trigger": "DELETE",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "Guidance",
+      "trigger": "FATAL_FAILURE",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "Guidance",
+      "trigger": "PAUSE",
+      "to": "Suspended",
+      "guard": "Explicit pause",
+      "effect": "Hard cancellation boundary; retain only governed structured state; checkpoint intent not pending output"
+    },
+    {
+      "from": "Guidance",
+      "trigger": "MANDATORY_RESOURCE_LOST",
+      "to": "Suspended",
+      "guard": "Required consent/permission/sensor unavailable; no valid local substitute",
+      "effect": "Cancel affected session activity and output; explicit resume required"
+    },
+    {
+      "from": "Guidance",
+      "trigger": "GOAL_EDIT",
+      "to": "GoalResolution",
+      "guard": "Validated user edit request within task envelope",
+      "effect": "Increment goal revision, retire old task/capabilities; keep independent session evidence/work subject to revalidation"
+    },
+    {
+      "from": "Guidance",
+      "trigger": "TASK_CANCEL",
+      "to": "Unknown",
+      "guard": "Explicit cancel-task request while preserving session",
+      "effect": "Cancel task generation and output; no automatic next action; keep only authorized bounded clarification scope"
+    },
+    {
+      "from": "ReObservation",
+      "trigger": "STOP",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "ReObservation",
+      "trigger": "DELETE",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "ReObservation",
+      "trigger": "FATAL_FAILURE",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "ReObservation",
+      "trigger": "PAUSE",
+      "to": "Suspended",
+      "guard": "Explicit pause",
+      "effect": "Hard cancellation boundary; retain only governed structured state; checkpoint intent not pending output"
+    },
+    {
+      "from": "ReObservation",
+      "trigger": "MANDATORY_RESOURCE_LOST",
+      "to": "Suspended",
+      "guard": "Required consent/permission/sensor unavailable; no valid local substitute",
+      "effect": "Cancel affected session activity and output; explicit resume required"
+    },
+    {
+      "from": "ReObservation",
+      "trigger": "GOAL_EDIT",
+      "to": "GoalResolution",
+      "guard": "Validated user edit request within task envelope",
+      "effect": "Increment goal revision, retire old task/capabilities; keep independent session evidence/work subject to revalidation"
+    },
+    {
+      "from": "ReObservation",
+      "trigger": "TASK_CANCEL",
+      "to": "Unknown",
+      "guard": "Explicit cancel-task request while preserving session",
+      "effect": "Cancel task generation and output; no automatic next action; keep only authorized bounded clarification scope"
+    },
+    {
+      "from": "Verification",
+      "trigger": "STOP",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "Verification",
+      "trigger": "DELETE",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "Verification",
+      "trigger": "FATAL_FAILURE",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "Verification",
+      "trigger": "PAUSE",
+      "to": "Suspended",
+      "guard": "Explicit pause",
+      "effect": "Hard cancellation boundary; retain only governed structured state; checkpoint intent not pending output"
+    },
+    {
+      "from": "Verification",
+      "trigger": "MANDATORY_RESOURCE_LOST",
+      "to": "Suspended",
+      "guard": "Required consent/permission/sensor unavailable; no valid local substitute",
+      "effect": "Cancel affected session activity and output; explicit resume required"
+    },
+    {
+      "from": "Verification",
+      "trigger": "GOAL_EDIT",
+      "to": "GoalResolution",
+      "guard": "Validated user edit request within task envelope",
+      "effect": "Increment goal revision, retire old task/capabilities; keep independent session evidence/work subject to revalidation"
+    },
+    {
+      "from": "Verification",
+      "trigger": "TASK_CANCEL",
+      "to": "Unknown",
+      "guard": "Explicit cancel-task request while preserving session",
+      "effect": "Cancel task generation and output; no automatic next action; keep only authorized bounded clarification scope"
+    },
+    {
+      "from": "StepComplete",
+      "trigger": "STOP",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "StepComplete",
+      "trigger": "DELETE",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "StepComplete",
+      "trigger": "FATAL_FAILURE",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "StepComplete",
+      "trigger": "PAUSE",
+      "to": "Suspended",
+      "guard": "Explicit pause",
+      "effect": "Hard cancellation boundary; retain only governed structured state; checkpoint intent not pending output"
+    },
+    {
+      "from": "StepComplete",
+      "trigger": "MANDATORY_RESOURCE_LOST",
+      "to": "Suspended",
+      "guard": "Required consent/permission/sensor unavailable; no valid local substitute",
+      "effect": "Cancel affected session activity and output; explicit resume required"
+    },
+    {
+      "from": "StepComplete",
+      "trigger": "GOAL_EDIT",
+      "to": "GoalResolution",
+      "guard": "Validated user edit request within task envelope",
+      "effect": "Increment goal revision, retire old task/capabilities; keep independent session evidence/work subject to revalidation"
+    },
+    {
+      "from": "StepComplete",
+      "trigger": "TASK_CANCEL",
+      "to": "Unknown",
+      "guard": "Explicit cancel-task request while preserving session",
+      "effect": "Cancel task generation and output; no automatic next action; keep only authorized bounded clarification scope"
+    },
+    {
+      "from": "Recovery",
+      "trigger": "STOP",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "Recovery",
+      "trigger": "DELETE",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "Recovery",
+      "trigger": "FATAL_FAILURE",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "Recovery",
+      "trigger": "PAUSE",
+      "to": "Suspended",
+      "guard": "Explicit pause",
+      "effect": "Hard cancellation boundary; retain only governed structured state; checkpoint intent not pending output"
+    },
+    {
+      "from": "Recovery",
+      "trigger": "MANDATORY_RESOURCE_LOST",
+      "to": "Suspended",
+      "guard": "Required consent/permission/sensor unavailable; no valid local substitute",
+      "effect": "Cancel affected session activity and output; explicit resume required"
+    },
+    {
+      "from": "Recovery",
+      "trigger": "GOAL_EDIT",
+      "to": "GoalResolution",
+      "guard": "Validated user edit request within task envelope",
+      "effect": "Increment goal revision, retire old task/capabilities; keep independent session evidence/work subject to revalidation"
+    },
+    {
+      "from": "Recovery",
+      "trigger": "TASK_CANCEL",
+      "to": "Unknown",
+      "guard": "Explicit cancel-task request while preserving session",
+      "effect": "Cancel task generation and output; no automatic next action; keep only authorized bounded clarification scope"
+    },
+    {
+      "from": "Unknown",
+      "trigger": "STOP",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "Unknown",
+      "trigger": "DELETE",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "Unknown",
+      "trigger": "FATAL_FAILURE",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "Unknown",
+      "trigger": "PAUSE",
+      "to": "Suspended",
+      "guard": "Explicit pause",
+      "effect": "Hard cancellation boundary; retain only governed structured state; checkpoint intent not pending output"
+    },
+    {
+      "from": "Unknown",
+      "trigger": "MANDATORY_RESOURCE_LOST",
+      "to": "Suspended",
+      "guard": "Required consent/permission/sensor unavailable; no valid local substitute",
+      "effect": "Cancel affected session activity and output; explicit resume required"
+    },
+    {
+      "from": "Unknown",
+      "trigger": "GOAL_EDIT",
+      "to": "GoalResolution",
+      "guard": "Validated user edit request within task envelope",
+      "effect": "Increment goal revision, retire old task/capabilities; keep independent session evidence/work subject to revalidation"
+    },
+    {
+      "from": "Unknown",
+      "trigger": "TASK_CANCEL",
+      "to": "Unknown",
+      "guard": "Explicit cancel-task request while preserving session",
+      "effect": "Cancel task generation and output; no automatic next action; keep only authorized bounded clarification scope"
+    },
+    {
+      "from": "Abstain",
+      "trigger": "STOP",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "Abstain",
+      "trigger": "DELETE",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "Abstain",
+      "trigger": "FATAL_FAILURE",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "Suspended",
+      "trigger": "STOP",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "Suspended",
+      "trigger": "DELETE",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "Suspended",
+      "trigger": "FATAL_FAILURE",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "Completed",
+      "trigger": "STOP",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "Completed",
+      "trigger": "DELETE",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "Completed",
+      "trigger": "FATAL_FAILURE",
+      "to": "Terminating",
+      "guard": "Matching current session; control precedence",
+      "effect": "Revoke hard session epoch and output/work capabilities; stop capture; begin cleanup; DELETE requests governed deletion"
+    },
+    {
+      "from": "Activating",
+      "trigger": "ACTIVATION_READY",
+      "to": "GoalResolution",
+      "guard": "Permissions/consent, privacy-reviewed namespace and finite scope budget valid; no valid resume goal (pending intent resolves through clarification)",
+      "effect": "Open bounded clarification acquisition scope"
+    },
+    {
+      "from": "Activating",
+      "trigger": "RESUME_READY",
+      "to": "EvidenceAcquisition",
+      "guard": "Suspension checkpoint has still-valid goal; current permissions/consent/policies valid",
+      "effect": "Rebind/revalidate current goal; reacquire only missing predicates; no queued speech replay"
+    },
+    {
+      "from": "Activating",
+      "trigger": "ACTIVATION_FAILED",
+      "to": "Suspended",
+      "guard": "Recoverable permission/resource/setup failure",
+      "effect": "No capture/output work; explain through authorized accessible control feedback"
+    },
+    {
+      "from": "Activating",
+      "trigger": "REJECT_SCOPE",
+      "to": "Abstain",
+      "guard": "Prohibited or unsupported task envelope",
+      "effect": "No task execution; cancel acquisition and offer gated abstention"
+    },
+    {
+      "from": "GoalResolution",
+      "trigger": "NEEDS_CLARIFICATION",
+      "to": "Clarification",
+      "guard": "Ambiguous entities/mapping/intent",
+      "effect": "Request bounded relevant inventory or accessible question"
+    },
+    {
+      "from": "GoalResolution",
+      "trigger": "GOAL_VALIDATED",
+      "to": "EvidenceAcquisition",
+      "guard": "GoalManager schema/policy/bindings valid; required policies available",
+      "effect": "Commit GoalActivated and binding snapshot; reuse qualifying preactivation evidence"
+    },
+    {
+      "from": "GoalResolution",
+      "trigger": "REJECT_SCOPE",
+      "to": "Abstain",
+      "guard": "Prohibited scope or exhausted clarification budget",
+      "effect": "Cancel acquisition; gated explanation"
+    },
+    {
+      "from": "Clarification",
+      "trigger": "CLARIFICATION_UPDATED",
+      "to": "GoalResolution",
+      "guard": "Validated user/evidence clarification event; remaining budget",
+      "effect": "Re-evaluate goal without rewriting records"
+    },
+    {
+      "from": "Clarification",
+      "trigger": "CAPTURE_INADEQUATE",
+      "to": "CameraCoaching",
+      "guard": "Scoped acquisition allowed; coaching budget available",
+      "effect": "Set return checkpoint=Clarification; request gated coaching"
+    },
+    {
+      "from": "Clarification",
+      "trigger": "BUDGET_EXHAUSTED",
+      "to": "Abstain",
+      "guard": "Finite clarification budget/deadline exhausted",
+      "effect": "No guessed goal activation"
+    },
+    {
+      "from": "EvidenceAcquisition",
+      "trigger": "CAPTURE_INADEQUATE",
+      "to": "CameraCoaching",
+      "guard": "Usable scope/goal but inadequate view; budget available",
+      "effect": "Set return checkpoint=EvidenceAcquisition; gated coaching"
+    },
+    {
+      "from": "EvidenceAcquisition",
+      "trigger": "EVIDENCE_READY",
+      "to": "DecisionReady",
+      "guard": "Current mandatory predicates and required policy/transform support sufficient",
+      "effect": "Prepare decision snapshot only; no direct output"
+    },
+    {
+      "from": "EvidenceAcquisition",
+      "trigger": "AMBIGUOUS_GOAL",
+      "to": "Clarification",
+      "guard": "Identity/role/mapping ambiguity affects goal",
+      "effect": "Revoke dependent action capabilities; bounded clarification"
+    },
+    {
+      "from": "EvidenceAcquisition",
+      "trigger": "BUDGET_EXHAUSTED",
+      "to": "Unknown",
+      "guard": "Missing mandatory evidence at deadline/attempt limit",
+      "effect": "No success; offer bounded alternatives/abstention"
+    },
+    {
+      "from": "CameraCoaching",
+      "trigger": "COACHING_OBSERVED",
+      "to": "Clarification",
+      "guard": "Checkpoint=Clarification and new usable capture",
+      "effect": "Reassess clarification; no action guidance"
+    },
+    {
+      "from": "CameraCoaching",
+      "trigger": "COACHING_OBSERVED",
+      "to": "EvidenceAcquisition",
+      "guard": "Checkpoint=EvidenceAcquisition and new usable capture",
+      "effect": "Reassess goal evidence"
+    },
+    {
+      "from": "CameraCoaching",
+      "trigger": "COACHING_FAILED",
+      "to": "Recovery",
+      "guard": "Bounded failed coaching; recovery budget available",
+      "effect": "Classify capture failure; choose approved recovery"
+    },
+    {
+      "from": "CameraCoaching",
+      "trigger": "BUDGET_EXHAUSTED",
+      "to": "Unknown",
+      "guard": "Capture/coaching budget exhausted",
+      "effect": "Stop repeated coaching; UNKNOWN"
+    },
+    {
+      "from": "DecisionReady",
+      "trigger": "DISPATCH_COMMITTED",
+      "to": "Guidance",
+      "guard": "Atomic gate+dispatch arbiter accepts instruction ticket with current dependencies",
+      "effect": "Mark dispatch pending; no delivered/action/completion assertion"
+    },
+    {
+      "from": "DecisionReady",
+      "trigger": "DEPENDENCIES_INVALID",
+      "to": "EvidenceAcquisition",
+      "guard": "Relevant predicate/binding/permission expired or changed",
+      "effect": "Revoke proposal and reacquire only affected requirements"
+    },
+    {
+      "from": "DecisionReady",
+      "trigger": "SAFETY_DENIED",
+      "to": "Abstain",
+      "guard": "Gate prohibits candidate/action",
+      "effect": "No output bypass"
+    },
+    {
+      "from": "DecisionReady",
+      "trigger": "NEEDS_CLARIFICATION",
+      "to": "Clarification",
+      "guard": "Gate/goal validation needs user choice",
+      "effect": "Revoke candidate; bounded question"
+    },
+    {
+      "from": "Guidance",
+      "trigger": "DELIVERY_COMPLETED",
+      "to": "ReObservation",
+      "guard": "Matching uncancelled instruction ticket has COMPLETED acknowledgment",
+      "effect": "Set instruction-complete barrier; request new observations"
+    },
+    {
+      "from": "Guidance",
+      "trigger": "DELIVERY_UNCERTAIN",
+      "to": "Unknown",
+      "guard": "Interrupted/failed/unknown delivery or missing ack at deadline",
+      "effect": "Treat possible user action as unknown; do not blindly repeat instruction"
+    },
+    {
+      "from": "Guidance",
+      "trigger": "DEPENDENCIES_INVALID",
+      "to": "Recovery",
+      "guard": "Relevant evidence/identity/geometry invalidates during output",
+      "effect": "Interrupt ticket; assess partial delivery/action; reacquire before new guidance"
+    },
+    {
+      "from": "ReObservation",
+      "trigger": "POST_EVIDENCE_READY",
+      "to": "Verification",
+      "guard": "Required new captures after instruction-complete barrier available",
+      "effect": "Dispatch the existing correlated VerificationRequest created at completed delivery; no second request and no task advance"
+    },
+    {
+      "from": "ReObservation",
+      "trigger": "CAPTURE_INADEQUATE",
+      "to": "Recovery",
+      "guard": "Missing/poor post-action view; remaining recovery budget",
+      "effect": "Recover capture then reobserve, never speech-based success"
+    },
+    {
+      "from": "ReObservation",
+      "trigger": "BUDGET_EXHAUSTED",
+      "to": "Unknown",
+      "guard": "No adequate post-action evidence within finite budget",
+      "effect": "No completion"
+    },
+    {
+      "from": "Verification",
+      "trigger": "VERIFIED",
+      "to": "StepComplete",
+      "guard": "Verifier result current under dependency revalidation and TaskEngine commit guards",
+      "effect": "Commit step exactly once and record certificate dependency refs"
+    },
+    {
+      "from": "Verification",
+      "trigger": "CONTRADICTED",
+      "to": "Recovery",
+      "guard": "Positive qualified contradiction; recovery permitted",
+      "effect": "Preserve conflict; class-specific recovery"
+    },
+    {
+      "from": "Verification",
+      "trigger": "NEEDS_MORE_EVIDENCE",
+      "to": "ReObservation",
+      "guard": "Missing observable prerequisite; remaining acquisition budget",
+      "effect": "Request only missing evidence including changed view as needed"
+    },
+    {
+      "from": "Verification",
+      "trigger": "UNOBSERVABLE",
+      "to": "Unknown",
+      "guard": "No observable completion/identity support",
+      "effect": "No completion; explain missing evidence if authorized"
+    },
+    {
+      "from": "Verification",
+      "trigger": "DEPENDENCIES_INVALID",
+      "to": "ReObservation",
+      "guard": "Result currentness/continuity insufficient after relevant change",
+      "effect": "Keep historical evaluation; recompute/reobserve affected prerequisites"
+    },
+    {
+      "from": "Verification",
+      "trigger": "BUDGET_EXHAUSTED",
+      "to": "Unknown",
+      "guard": "Verification budget/deadline reached",
+      "effect": "No inferred success"
+    },
+    {
+      "from": "StepComplete",
+      "trigger": "NEXT_STEP",
+      "to": "EvidenceAcquisition",
+      "guard": "TaskEngine validates next step; finite budgets remain",
+      "effect": "Increment task revision; keep reusable independent facts"
+    },
+    {
+      "from": "StepComplete",
+      "trigger": "FINAL_AUDIT_NEEDED",
+      "to": "ReObservation",
+      "guard": "No unverified steps; final fresh coverage missing",
+      "effect": "Set verification purpose=FINAL_AUDIT; acquire required coverage"
+    },
+    {
+      "from": "StepComplete",
+      "trigger": "FINAL_AUDIT_VALID",
+      "to": "Completed",
+      "guard": "Final audit barrier/fresh coverage/dependencies sufficient and TaskEngine atomic goal commit",
+      "effect": "Stop continuous capture; revoke action tickets; dispose transient media; authorized completion feedback only"
+    },
+    {
+      "from": "Recovery",
+      "trigger": "RECOVER_REACQUIRE",
+      "to": "EvidenceAcquisition",
+      "guard": "Validated active goal; pre-action recovery selected by approved failure map; budget reserved",
+      "effect": "Reacquire affected predicates"
+    },
+    {
+      "from": "Recovery",
+      "trigger": "RECOVER_REOBSERVE",
+      "to": "ReObservation",
+      "guard": "Valid instruction-complete barrier; instruction may have been acted on; budget reserved",
+      "effect": "Inspect current consequence; never assume no action"
+    },
+    {
+      "from": "Recovery",
+      "trigger": "RECOVER_CLARIFY",
+      "to": "Clarification",
+      "guard": "User decision/role ambiguity; scope and budget valid",
+      "effect": "Ask gated clarification"
+    },
+    {
+      "from": "Recovery",
+      "trigger": "RECOVERY_UNAVAILABLE",
+      "to": "Unknown",
+      "guard": "No supported bounded recovery, user declines or budget exhausted",
+      "effect": "Stop recovery loop"
+    },
+    {
+      "from": "Recovery",
+      "trigger": "PROHIBITED",
+      "to": "Abstain",
+      "guard": "Recovery would leave approved envelope",
+      "effect": "Fail closed"
+    },
+    {
+      "from": "Unknown",
+      "trigger": "USER_REACQUIRE",
+      "to": "EvidenceAcquisition",
+      "guard": "Explicit request, valid current goal and finite remaining budget",
+      "effect": "Acquire affected evidence; do not reset budget"
+    },
+    {
+      "from": "Unknown",
+      "trigger": "USER_REOBSERVE",
+      "to": "ReObservation",
+      "guard": "Explicit request and valid instruction-complete barrier with finite budget",
+      "effect": "Inspect unknown consequence without repeating instruction"
+    },
+    {
+      "from": "Unknown",
+      "trigger": "USER_CLARIFY",
+      "to": "Clarification",
+      "guard": "Explicit user input; valid bounded clarification scope/budget",
+      "effect": "Validate correction/choice as event"
+    },
+    {
+      "from": "Unknown",
+      "trigger": "DECLINE",
+      "to": "Abstain",
+      "guard": "User declines or no remaining recovery budget",
+      "effect": "Cancel task acquisition; gated abstention"
+    },
+    {
+      "from": "Suspended",
+      "trigger": "RESUME",
+      "to": "Activating",
+      "guard": "Explicit user resume; no termination/cleanup fault",
+      "effect": "New acquisition/output capabilities in current hard epoch; inspect checkpoint, permissions and policies"
+    },
+    {
+      "from": "Suspended",
+      "trigger": "GOAL_EDIT",
+      "to": "Suspended",
+      "guard": "Validated edit while suspended",
+      "effect": "Revise stored intent; no capture; activation validates on resume"
+    },
+    {
+      "from": "Completed",
+      "trigger": "END",
+      "to": "Terminating",
+      "guard": "User ends or terminal acknowledgment/cleanup trigger",
+      "effect": "Dispose remaining session resources; no task revival"
+    },
+    {
+      "from": "Abstain",
+      "trigger": "END",
+      "to": "Terminating",
+      "guard": "User ends or terminal acknowledgment/cleanup trigger",
+      "effect": "Dispose remaining session resources; no task revival"
+    },
+    {
+      "from": "Terminating",
+      "trigger": "CLEANUP_COMPLETE",
+      "to": "Inactive",
+      "guard": "All owned handles/queues/jobs released or safely detached with zero raw readers; deletion obligations satisfied",
+      "effect": "Session cannot be resumed; new START allocates new ID"
+    },
+    {
+      "from": "Terminating",
+      "trigger": "CLEANUP_TIMEOUT",
+      "to": "Terminating",
+      "guard": "Reviewed cleanup deadline reached; resources still owned/in flight",
+      "effect": "Latched cleanup fault; capture remains disabled; refuse new session; report accessible failure, no unsafe forced free"
+    },
+    {
+      "from": "Inactive",
+      "trigger": "STOP",
+      "to": "Inactive",
+      "guard": "Idempotent duplicate; identity/context valid",
+      "effect": "No new work, budget reset or completion; DELETE may expand governed cleanup obligations"
+    },
+    {
+      "from": "Inactive",
+      "trigger": "PAUSE",
+      "to": "Inactive",
+      "guard": "Idempotent duplicate; identity/context valid",
+      "effect": "No new work, budget reset or completion; DELETE may expand governed cleanup obligations"
+    },
+    {
+      "from": "Inactive",
+      "trigger": "TASK_CANCEL",
+      "to": "Inactive",
+      "guard": "Idempotent duplicate; identity/context valid",
+      "effect": "No new work, budget reset or completion; DELETE may expand governed cleanup obligations"
+    },
+    {
+      "from": "Terminating",
+      "trigger": "STOP",
+      "to": "Terminating",
+      "guard": "Idempotent duplicate; identity/context valid",
+      "effect": "No new work, budget reset or completion; DELETE may expand governed cleanup obligations"
+    },
+    {
+      "from": "Terminating",
+      "trigger": "DELETE",
+      "to": "Terminating",
+      "guard": "Idempotent duplicate; identity/context valid",
+      "effect": "No new work, budget reset or completion; DELETE may expand governed cleanup obligations"
+    },
+    {
+      "from": "Terminating",
+      "trigger": "FATAL_FAILURE",
+      "to": "Terminating",
+      "guard": "Idempotent duplicate; identity/context valid",
+      "effect": "No new work, budget reset or completion; DELETE may expand governed cleanup obligations"
+    },
+    {
+      "from": "Suspended",
+      "trigger": "PAUSE",
+      "to": "Suspended",
+      "guard": "Idempotent duplicate; identity/context valid",
+      "effect": "No new work, budget reset or completion; DELETE may expand governed cleanup obligations"
+    },
+    {
+      "from": "Activating",
+      "trigger": "BUDGET_EXHAUSTED",
+      "to": "Suspended",
+      "guard": "Applicable reviewed finite deadline/attempt budget exhausted; no reset by duplicate/edit/pause",
+      "effect": "Cancel affected work/output; preserve unknown user action after any possible delivery; no automatic retry or completion"
+    },
+    {
+      "from": "GoalResolution",
+      "trigger": "BUDGET_EXHAUSTED",
+      "to": "Abstain",
+      "guard": "Applicable reviewed finite deadline/attempt budget exhausted; no reset by duplicate/edit/pause",
+      "effect": "Cancel affected work/output; preserve unknown user action after any possible delivery; no automatic retry or completion"
+    },
+    {
+      "from": "DecisionReady",
+      "trigger": "BUDGET_EXHAUSTED",
+      "to": "Unknown",
+      "guard": "Applicable reviewed finite deadline/attempt budget exhausted; no reset by duplicate/edit/pause",
+      "effect": "Cancel affected work/output; preserve unknown user action after any possible delivery; no automatic retry or completion"
+    },
+    {
+      "from": "Guidance",
+      "trigger": "BUDGET_EXHAUSTED",
+      "to": "Unknown",
+      "guard": "Applicable reviewed finite deadline/attempt budget exhausted; no reset by duplicate/edit/pause",
+      "effect": "Cancel affected work/output; preserve unknown user action after any possible delivery; no automatic retry or completion"
+    },
+    {
+      "from": "StepComplete",
+      "trigger": "BUDGET_EXHAUSTED",
+      "to": "Unknown",
+      "guard": "Applicable reviewed finite deadline/attempt budget exhausted; no reset by duplicate/edit/pause",
+      "effect": "Cancel affected work/output; preserve unknown user action after any possible delivery; no automatic retry or completion"
+    },
+    {
+      "from": "Recovery",
+      "trigger": "BUDGET_EXHAUSTED",
+      "to": "Unknown",
+      "guard": "Applicable reviewed finite deadline/attempt budget exhausted; no reset by duplicate/edit/pause",
+      "effect": "Cancel affected work/output; preserve unknown user action after any possible delivery; no automatic retry or completion"
+    },
+    {
+      "from": "Unknown",
+      "trigger": "BUDGET_EXHAUSTED",
+      "to": "Abstain",
+      "guard": "Applicable reviewed finite deadline/attempt budget exhausted; no reset by duplicate/edit/pause",
+      "effect": "Cancel affected work/output; preserve unknown user action after any possible delivery; no automatic retry or completion"
+    },
+    {
+      "from": "Suspended",
+      "trigger": "BUDGET_EXHAUSTED",
+      "to": "Abstain",
+      "guard": "Applicable reviewed finite deadline/attempt budget exhausted; no reset by duplicate/edit/pause",
+      "effect": "Cancel affected work/output; preserve unknown user action after any possible delivery; no automatic retry or completion"
+    }
+  ],
+  "default_for_every_unlisted_state_trigger_pair": "Reject INVALID_TRANSITION; unchanged state, no output/work/commit. Unknown external event triggers rejected. Valid nontransition evidence events may update owning state only under admission rules.",
+  "duplicate_guard_rule": "Same state/trigger with multiple rows requires disjoint guards; checkpoint selects exact target. False guard never implies success; respond typed failure/reacquire without hidden transition.",
+  "notes": "Lifecycle triggers are logical validated owner/interface results, not additions to 20 canonical event names or engineering task IDs."
+}

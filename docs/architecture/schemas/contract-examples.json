@@ -1,0 +1,321 @@
+{
+  "notice": "Synthetic structure examples only. Times are arbitrary syntax examples, not TTL/calibration choices; policy IDs are unresolved so none is actionable. Goal/step are partial illustrations, not complete family acceptance fixtures.",
+  "records": [
+    {
+      "schema_version": "0.1.0-draft",
+      "evidence_id": "ev_label1",
+      "context": {
+        "session_id": "ses_installx_1",
+        "session_epoch": 1,
+        "clock_domain_id": "clock_process1",
+        "goal_revision": null,
+        "task_revision": null
+      },
+      "session_id": "ses_installx_1",
+      "observation_id": "obs_1",
+      "observed_at_mono_ns": "1000000000",
+      "wall_time_utc": "2026-12-04T10:00:00Z",
+      "source": {
+        "type": "ocr",
+        "provider": "local",
+        "model_id": "illustrative_ocr",
+        "model_version": "example_only",
+        "adapter_version": "example_only"
+      },
+      "subject_id": "obj_1",
+      "predicate": "label_text",
+      "value": {
+        "kind": "text",
+        "text": "NOTEBOOK R1"
+      },
+      "coordinate_frame": null,
+      "observation_quality": {
+        "status": "USABLE",
+        "score_raw": null,
+        "policy_id": "policy_quality_example",
+        "failure_codes": []
+      },
+      "confidence_raw": null,
+      "freshness": {
+        "assessed_at_mono_ns": "1000000000",
+        "policy_id": "policy_freshness_example",
+        "status": "UNKNOWN",
+        "score": null,
+        "source_reliability_ref": null,
+        "invalidation_event_ids": []
+      },
+      "epistemic_status": "UNKNOWN",
+      "supporting_evidence_ids": [],
+      "contradicts_evidence_ids": [],
+      "expires_at_mono_ns": "1000000000",
+      "privacy_class": "session"
+    },
+    {
+      "schema_version": "0.1.0-draft",
+      "context": {
+        "session_id": "ses_installx_1",
+        "session_epoch": 1,
+        "clock_domain_id": "clock_process1",
+        "goal_revision": null,
+        "task_revision": null
+      },
+      "object_id": "obj_1",
+      "world_revision": 1,
+      "track_state": "TENTATIVE",
+      "semantic_candidates": [],
+      "attributes": [],
+      "latest_bbox": null,
+      "latest_bbox_frame": null,
+      "visibility": "UNKNOWN",
+      "relations": [],
+      "identity_quality": {
+        "status": "UNKNOWN",
+        "score_raw": null,
+        "policy_id": "policy_identity_example",
+        "evidence_ids": []
+      },
+      "last_seen_mono_ns": null,
+      "evidence_ids": []
+    },
+    {
+      "schema_version": "0.1.0-draft",
+      "context": {
+        "session_id": "ses_installx_1",
+        "session_epoch": 1,
+        "clock_domain_id": "clock_process1",
+        "goal_revision": 1,
+        "task_revision": 1
+      },
+      "goal_id": "goal_pack",
+      "revision": 1,
+      "description": "Illustrative pack one step binding, not a complete PACK-A goal",
+      "family": "PACK_A",
+      "relevant_entities": [
+        {
+          "role": "target",
+          "binding": "obj_1",
+          "expected_class": "notebook",
+          "expected_label": "NOTEBOOK R1"
+        },
+        {
+          "role": "destination",
+          "binding": "obj_boxb",
+          "expected_class": "container",
+          "expected_label": "BOX B"
+        }
+      ],
+      "evidence_requirements": [
+        {
+          "requirement_id": "req_label",
+          "subject_role": "target",
+          "predicate": "label_text",
+          "expected": {
+            "kind": "text",
+            "text": "NOTEBOOK R1"
+          },
+          "object_role": null,
+          "frame_kind": null,
+          "policy_id": "policy_identity_example",
+          "mandatory": true
+        }
+      ],
+      "completion_predicates": [
+        {
+          "requirement_id": "req_contains",
+          "subject_role": "destination",
+          "predicate": "contains",
+          "expected": {
+            "kind": "containment",
+            "object_id": "obj_1",
+            "holds": true
+          },
+          "object_role": "target",
+          "frame_kind": null,
+          "policy_id": "policy_containment_example",
+          "mandatory": true
+        }
+      ],
+      "forbidden_actions": [
+        "UNOBSERVED_COMPLETION",
+        "STALE_IDENTITY"
+      ],
+      "policy_id": "policy_goal_example"
+    },
+    {
+      "schema_version": "0.1.0-draft",
+      "context": {
+        "session_id": "ses_installx_1",
+        "session_epoch": 1,
+        "clock_domain_id": "clock_process1",
+        "goal_revision": 1,
+        "task_revision": 1
+      },
+      "task_id": "task_pack",
+      "step_id": "place_notebook",
+      "preconditions": [
+        {
+          "requirement_id": "req_label",
+          "subject_role": "target",
+          "predicate": "label_text",
+          "expected": {
+            "kind": "text",
+            "text": "NOTEBOOK R1"
+          },
+          "object_role": null,
+          "frame_kind": null,
+          "policy_id": "policy_identity_example",
+          "mandatory": true
+        }
+      ],
+      "evidence_requirements": [
+        {
+          "requirement_id": "req_label",
+          "subject_role": "target",
+          "predicate": "label_text",
+          "expected": {
+            "kind": "text",
+            "text": "NOTEBOOK R1"
+          },
+          "object_role": null,
+          "frame_kind": null,
+          "policy_id": "policy_identity_example",
+          "mandatory": true
+        }
+      ],
+      "candidate_instruction": "Illustrative candidate only; not authorized guidance.",
+      "expected_observations": [
+        {
+          "requirement_id": "req_contains",
+          "subject_role": "destination",
+          "predicate": "contains",
+          "expected": {
+            "kind": "containment",
+            "object_id": "obj_1",
+            "holds": true
+          },
+          "object_role": "target",
+          "frame_kind": null,
+          "policy_id": "policy_containment_example",
+          "mandatory": true
+        }
+      ],
+      "postcondition": {
+        "requirement_id": "req_contains",
+        "subject_role": "destination",
+        "predicate": "contains",
+        "expected": {
+          "kind": "containment",
+          "object_id": "obj_1",
+          "holds": true
+        },
+        "object_role": "target",
+        "frame_kind": null,
+        "policy_id": "policy_containment_example",
+        "mandatory": true
+      },
+      "verification": {
+        "policy_id": "policy_verify_example",
+        "requires_new_observation": true,
+        "requires_evidence_diversity": true,
+        "requires_informative_changed_view": true,
+        "coherence_policy_id": "policy_coherence_example"
+      },
+      "timeout_policy_id": "policy_timeout_example",
+      "retry_policy_id": "policy_retry_example",
+      "failure_recovery": [
+        {
+          "failure": "POSTCONDITION_UNOBSERVABLE",
+          "transition": "UNKNOWN"
+        }
+      ]
+    },
+    {
+      "schema_version": "0.1.0-draft",
+      "event_id": "event_frame1",
+      "type": "FrameAvailable",
+      "producer": "SensorHub",
+      "context": {
+        "session_id": "ses_installx_1",
+        "session_epoch": 1,
+        "clock_domain_id": "clock_process1",
+        "goal_revision": null,
+        "task_revision": null
+      },
+      "producer_sequence": 1,
+      "emitted_at_mono_ns": "1000000000",
+      "causation_event_ids": [],
+      "payload": {
+        "frame_handle": "frame_lease1",
+        "observation": {
+          "observation_id": "obs_1",
+          "captured_at_mono_ns": "1000000000",
+          "quality": {
+            "status": "UNKNOWN",
+            "score_raw": null,
+            "policy_id": "policy_quality_example",
+            "failure_codes": []
+          }
+        },
+        "frame": {
+          "kind": "IMAGE",
+          "frame_id": "image_obs1",
+          "observation_id": "obs_1",
+          "transform_id": null,
+          "units": "normalized"
+        },
+        "acquisition_scope_id": "scope_inventory1"
+      }
+    },
+    {
+      "scope_id": "scope_inventory1",
+      "context": {
+        "session_id": "ses_installx_1",
+        "session_epoch": 1,
+        "clock_domain_id": "clock_process1",
+        "goal_revision": null,
+        "task_revision": null
+      },
+      "purpose": "GOAL_CLARIFICATION",
+      "allowed_jobs": [
+        "QUALITY",
+        "DETECT",
+        "OCR"
+      ],
+      "allowed_subject_roles": [
+        "target",
+        "destination"
+      ],
+      "predicate_allowlist": [
+        "class",
+        "label_text",
+        "bbox"
+      ],
+      "budget_policy_id": "policy_budget_example",
+      "expires_at_mono_ns": "1000000000",
+      "consent_revision": 1,
+      "cloud_allowed": false
+    }
+  ],
+  "negative_cases": [
+    {
+      "case": "bbox_wrong_value_variant",
+      "mutation": "predicate=bbox with value.kind=text",
+      "expect": "semantic rejection even if shape passes"
+    },
+    {
+      "case": "stopped_session",
+      "mutation": "valid event carries old session_epoch",
+      "expect": "admission rejection"
+    },
+    {
+      "case": "unsupported_table",
+      "mutation": "relation.frame.kind=TABLE without valid calibration",
+      "expect": "semantic rejection"
+    },
+    {
+      "case": "raw_confidence_only",
+      "mutation": "high confidence but UNKNOWN freshness",
+      "expect": "no actionable support"
+    }
+  ]
+}
