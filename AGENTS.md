@@ -2,6 +2,8 @@
 
 ## Engineering workflow — owner update 2026-12-04
 
+Visibility update: the owner explicitly requests that `sancryption/beside` remain PUBLIC. This supersedes earlier private-publication directions. Do not restore private visibility without a new owner instruction. Public visibility does not authorize confidential source originals/full reproductions, credentials, raw media, SDKs, caches or APK binaries in Git.
+
 Preserve the integrated current milestone on `codex/native-session-camera`. Subsequent engineering tasks each require one dedicated feature branch, created from the latest appropriate reviewed dependency baseline. Include the engineering task ID in meaningful commits, push regularly, and open pull requests containing actual validation results and explicit pending checks. Review and CI checks are required before merging; do not automatically merge. Preserve all 22 original engineering task IDs. Never commit APKs, SDK installations, build caches, confidential source originals/full reproductions, credentials or raw media.
 
 The owner confirms successful physical-phone launch and UI smoke testing only. Camera, TalkBack, instrumentation, animation performance and full device acceptance remain unverified. ARC-001 decisions remain open. Prepare `feature/qlt-001` only after approval and integration of this baseline; do not begin QLT-001 implementation without further instruction.
