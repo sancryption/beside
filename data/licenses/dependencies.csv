@@ -5,6 +5,10 @@ Kotlin,2.2.20,declared language and Compose compiler,Apache-2.0,pending exact re
 AndroidX Activity,1.10.1,declared application UI,Apache-2.0,pending exact resolved tree review
 Compose BOM,2025.05.01,declared UI alignment,Apache-2.0,pending exact resolved tree review
 JUnit,4.13.2,declared JVM test library,EPL-1.0,pending exact resolved tree review
+CameraX,1.4.2,local capture camera2 lifecycle and preview,Apache-2.0,pending exact resolved tree review
+AndroidX Lifecycle,2.9.0,declared lifecycle integration,Apache-2.0,pending exact resolved tree review
+Compose UI tooling,BOM 2025.05.01,development previews and debug tooling,Apache-2.0,pending exact resolved tree review
+AndroidX Test runner,1.6.2,device instrumentation only,Apache-2.0,pending exact resolved tree review
 setuptools,80.9.0,declared optional backend build,MIT,pending exact resolved tree review
 FastAPI,0.115.12,optional declaration only,MIT,pending exact resolved tree review
 Pydantic,2.11.4,optional declaration only,MIT,pending exact resolved tree review

@@ -1,0 +1,3199 @@
+{
+  "notice": "Synthetic structural cases only; values and budgets are arbitrary syntax examples, not calibrated policy choices or observed data. Positive shape never authorizes action.",
+  "schema_version": "0.2.0-draft",
+  "positive": [
+    {
+      "id": "positive_evidencerecord",
+      "definition": "EvidenceRecord",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "evidence_id": "x",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "session_id": "x",
+        "observation_id": "x",
+        "observed_at_mono_ns": "1",
+        "wall_time_utc": "2026-12-04T10:00:00Z",
+        "source": {
+          "type": "detector",
+          "provider": "local",
+          "model_id": "example",
+          "model_version": "example",
+          "adapter_version": "example"
+        },
+        "subject_id": "x",
+        "predicate": "class",
+        "value": {
+          "kind": "text",
+          "text": "example"
+        },
+        "coordinate_frame": {
+          "kind": "IMAGE",
+          "frame_id": "x",
+          "observation_id": "x",
+          "transform_id": "x",
+          "units": "normalized"
+        },
+        "observation_quality": {
+          "status": "USABLE",
+          "score_raw": 0.0,
+          "policy_id": "x",
+          "failure_codes": []
+        },
+        "confidence_raw": 0.0,
+        "freshness": {
+          "assessed_at_mono_ns": "1",
+          "policy_id": "x",
+          "status": "CURRENT",
+          "score": 0.0,
+          "source_reliability_ref": "x",
+          "invalidation_event_ids": []
+        },
+        "epistemic_status": "OBSERVED_CURRENT",
+        "supporting_evidence_ids": [],
+        "contradicts_evidence_ids": [],
+        "expires_at_mono_ns": "1",
+        "privacy_class": "ephemeral"
+      }
+    },
+    {
+      "id": "positive_objectstate",
+      "definition": "ObjectState",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "object_id": "x",
+        "world_revision": 0,
+        "track_state": "TENTATIVE",
+        "semantic_candidates": [],
+        "attributes": [],
+        "latest_bbox": {
+          "x_min": 0,
+          "y_min": 0,
+          "x_max": 0,
+          "y_max": 0
+        },
+        "latest_bbox_frame": {
+          "kind": "IMAGE",
+          "frame_id": "x",
+          "observation_id": "x",
+          "transform_id": "x",
+          "units": "normalized"
+        },
+        "visibility": "VISIBLE",
+        "relations": [],
+        "identity_quality": {
+          "status": "SUPPORTED",
+          "score_raw": 0.0,
+          "policy_id": "x",
+          "evidence_ids": []
+        },
+        "last_seen_mono_ns": "1",
+        "evidence_ids": []
+      }
+    },
+    {
+      "id": "positive_goalspec",
+      "definition": "GoalSpec",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "goal_id": "x",
+        "revision": 0,
+        "description": "example",
+        "family": "PACK_A",
+        "relevant_entities": [
+          {
+            "role": "example",
+            "binding": "x",
+            "expected_class": "example",
+            "expected_label": "example"
+          }
+        ],
+        "evidence_requirements": [
+          {
+            "requirement_id": "x",
+            "subject_role": "example",
+            "predicate": "class",
+            "expected": {
+              "kind": "text",
+              "text": "example"
+            },
+            "object_role": "example",
+            "frame_kind": "IMAGE",
+            "policy_id": "x",
+            "mandatory": false
+          }
+        ],
+        "completion_predicates": [
+          {
+            "requirement_id": "x",
+            "subject_role": "example",
+            "predicate": "class",
+            "expected": {
+              "kind": "text",
+              "text": "example"
+            },
+            "object_role": "example",
+            "frame_kind": "IMAGE",
+            "policy_id": "x",
+            "mandatory": false
+          }
+        ],
+        "forbidden_actions": [],
+        "policy_id": "x"
+      }
+    },
+    {
+      "id": "positive_taskstep",
+      "definition": "TaskStep",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "task_id": "x",
+        "step_id": "x",
+        "preconditions": [
+          {
+            "requirement_id": "x",
+            "subject_role": "example",
+            "predicate": "class",
+            "expected": {
+              "kind": "text",
+              "text": "example"
+            },
+            "object_role": "example",
+            "frame_kind": "IMAGE",
+            "policy_id": "x",
+            "mandatory": false
+          }
+        ],
+        "evidence_requirements": [
+          {
+            "requirement_id": "x",
+            "subject_role": "example",
+            "predicate": "class",
+            "expected": {
+              "kind": "text",
+              "text": "example"
+            },
+            "object_role": "example",
+            "frame_kind": "IMAGE",
+            "policy_id": "x",
+            "mandatory": false
+          }
+        ],
+        "candidate_instruction": "example",
+        "expected_observations": [],
+        "postcondition": {
+          "requirement_id": "x",
+          "subject_role": "example",
+          "predicate": "class",
+          "expected": {
+            "kind": "text",
+            "text": "example"
+          },
+          "object_role": "example",
+          "frame_kind": "IMAGE",
+          "policy_id": "x",
+          "mandatory": false
+        },
+        "verification": {
+          "policy_id": "x",
+          "requires_new_observation": true,
+          "requires_evidence_diversity": true,
+          "requires_informative_changed_view": true,
+          "coherence_policy_id": "x"
+        },
+        "timeout_policy_id": "x",
+        "retry_policy_id": "x",
+        "failure_recovery": [
+          {
+            "failure": "CAPTURE_INADEQUATE",
+            "transition": "REACQUIRE"
+          }
+        ]
+      }
+    },
+    {
+      "id": "positive_transform",
+      "definition": "Transform",
+      "instance": {
+        "transform_id": "x",
+        "from_frame_id": "x",
+        "to_frame_id": "x",
+        "kind": "PLANAR_HOMOGRAPHY",
+        "matrix": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "units": "mm",
+        "calibration_evidence_ids": [],
+        "valid_from_mono_ns": "1",
+        "expires_at_mono_ns": "1",
+        "clock_domain_id": "x",
+        "scene_epoch": 0,
+        "policy_id": "x",
+        "origin_description": "example",
+        "x_axis_description": "example",
+        "y_axis_description": "example",
+        "handedness": "RIGHT_HANDED",
+        "support_region_id": "x"
+      }
+    },
+    {
+      "id": "positive_acquisitionscope",
+      "definition": "AcquisitionScope",
+      "instance": {
+        "scope_id": "x",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "purpose": "GOAL_CLARIFICATION",
+        "allowed_jobs": [],
+        "allowed_subject_roles": [],
+        "predicate_allowlist": [],
+        "budget_policy_id": "x",
+        "expires_at_mono_ns": "1",
+        "consent_revision": 0,
+        "cloud_allowed": false
+      }
+    },
+    {
+      "id": "positive_verificationcertificate",
+      "definition": "VerificationCertificate",
+      "instance": {
+        "certificate_id": "x",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "step_id": "x",
+        "item_ids": [],
+        "container_id": "x",
+        "result": "OUTCOME_VERIFIED",
+        "instruction_event_id": "x",
+        "evidence_ids": [],
+        "observation_ids": [],
+        "transform_ids": [],
+        "world_revision": 0,
+        "scene_epoch": 0,
+        "policy_id": "x",
+        "evaluated_at_mono_ns": "1",
+        "expires_at_mono_ns": "1",
+        "invalidated_by_event_ids": [],
+        "dependencies": []
+      }
+    },
+    {
+      "id": "positive_worldpredicateassessment",
+      "definition": "WorldPredicateAssessment",
+      "instance": {
+        "assessment_id": "x",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "subject_id": "x",
+        "predicate": "class",
+        "value": {
+          "kind": "text",
+          "text": "example"
+        },
+        "epistemic_status": "OBSERVED_CURRENT",
+        "world_revision": 0,
+        "assessed_at_mono_ns": "1",
+        "freshness": {
+          "assessed_at_mono_ns": "1",
+          "policy_id": "x",
+          "status": "CURRENT",
+          "score": 0.0,
+          "source_reliability_ref": "x",
+          "invalidation_event_ids": []
+        },
+        "supporting_evidence_ids": [],
+        "contradicting_evidence_ids": [],
+        "policy_id": "x",
+        "usable_for_action": false
+      }
+    },
+    {
+      "id": "positive_goalbindingsnapshot",
+      "definition": "GoalBindingSnapshot",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "binding_id": "x",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "world_revision": 0,
+        "entities": [
+          {
+            "role": "example",
+            "binding": "x",
+            "expected_class": "example",
+            "expected_label": "example"
+          }
+        ],
+        "supporting_evidence_ids": [],
+        "assessment_ids": [],
+        "validated_at_mono_ns": "1",
+        "dependencies": []
+      }
+    },
+    {
+      "id": "positive_workadmissionsnapshot",
+      "definition": "WorkAdmissionSnapshot",
+      "instance": {
+        "work_token": "x",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "consent_revision": 0,
+        "scope_id": "x",
+        "binding_id": "x",
+        "deadline_mono_ns": "1",
+        "dependencies": [],
+        "cancellation_generation": 0
+      }
+    },
+    {
+      "id": "positive_frameleasedescriptor",
+      "definition": "FrameLeaseDescriptor",
+      "instance": {
+        "transport_scope": "PROCESS_ONLY",
+        "resource_id": "x",
+        "lease_id": "x",
+        "consumer_id": "x",
+        "observation_id": "x",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "access": "READ_ONLY",
+        "release_owner": "SensorHub",
+        "cancellation_generation": 0
+      }
+    },
+    {
+      "id": "positive_dispatchticket",
+      "definition": "DispatchTicket",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "ticket_id": "x",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "authorization_event_id": "x",
+        "instruction_id": "x",
+        "candidate_id": "x",
+        "cancellation_generation": 0,
+        "utterance_sequence": 0,
+        "deadline_mono_ns": "1",
+        "dependencies": []
+      }
+    },
+    {
+      "id": "positive_deliveryacknowledgment",
+      "definition": "DeliveryAcknowledgment",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "ack_id": "x",
+        "ticket_id": "x",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "cancellation_generation": 0,
+        "status": "ACCEPTED",
+        "reported_at_mono_ns": "1",
+        "adapter_sequence": 0
+      }
+    },
+    {
+      "id": "positive_finitebudgetpolicy",
+      "definition": "FiniteBudgetPolicy",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "policy_id": "x",
+        "max_step_attempts": 1,
+        "max_session_attempts": 1,
+        "step_timeout_ns": "1",
+        "session_timeout_ns": "1",
+        "work_timeout_ns": "1",
+        "cleanup_timeout_ns": "1",
+        "calibration_ref": "x",
+        "owner_disposition_ref": "x",
+        "max_acquisition_jobs": 1,
+        "max_recovery_attempts": 0,
+        "max_delivery_status_queries": 0
+      }
+    },
+    {
+      "id": "event_frameavailable",
+      "definition": "Event",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "event_id": "x",
+        "type": "FrameAvailable",
+        "producer": "SensorHub",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "producer_sequence": 0,
+        "emitted_at_mono_ns": "1",
+        "causation_event_ids": [],
+        "payload": {
+          "observation": {
+            "observation_id": "x",
+            "captured_at_mono_ns": "1",
+            "quality": {
+              "status": "USABLE",
+              "score_raw": 0.0,
+              "policy_id": "x",
+              "failure_codes": []
+            }
+          },
+          "frame": {
+            "kind": "IMAGE",
+            "frame_id": "x",
+            "observation_id": "x",
+            "transform_id": "x",
+            "units": "normalized"
+          },
+          "acquisition_scope_id": "x",
+          "lease": {
+            "transport_scope": "PROCESS_ONLY",
+            "resource_id": "x",
+            "lease_id": "x",
+            "consumer_id": "x",
+            "observation_id": "x",
+            "context": {
+              "session_id": "x",
+              "session_epoch": 0,
+              "clock_domain_id": "x",
+              "goal_revision": 0,
+              "task_revision": 0,
+              "goal_id": "x",
+              "task_id": "x"
+            },
+            "access": "READ_ONLY",
+            "release_owner": "SensorHub",
+            "cancellation_generation": 0
+          }
+        },
+        "work_token": "x",
+        "producer_instance_id": "x"
+      }
+    },
+    {
+      "id": "event_framequality",
+      "definition": "Event",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "event_id": "x",
+        "type": "FrameQuality",
+        "producer": "QualityGate",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "producer_sequence": 0,
+        "emitted_at_mono_ns": "1",
+        "causation_event_ids": [],
+        "payload": {
+          "observation_id": "x",
+          "quality": {
+            "status": "USABLE",
+            "score_raw": 0.0,
+            "policy_id": "x",
+            "failure_codes": []
+          },
+          "coaching_candidate": {
+            "candidate_id": "x",
+            "modality": "SILENT",
+            "text": "example",
+            "evidence_ids": [],
+            "predicate_ids": [],
+            "policy_id": "x"
+          }
+        },
+        "work_token": "x",
+        "producer_instance_id": "x"
+      }
+    },
+    {
+      "id": "event_perceptionjob",
+      "definition": "Event",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "event_id": "x",
+        "type": "PerceptionJob",
+        "producer": "PerceptionScheduler",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "producer_sequence": 0,
+        "emitted_at_mono_ns": "1",
+        "causation_event_ids": [],
+        "payload": {
+          "job_id": "x",
+          "operation": "QUALITY",
+          "requirement_ids": [],
+          "observation_id": "x",
+          "deadline_mono_ns": "1",
+          "scope_id": "x",
+          "consent_revision": 0,
+          "budget_policy_id": "x"
+        },
+        "work_token": "x",
+        "producer_instance_id": "x"
+      }
+    },
+    {
+      "id": "event_detectionbatch",
+      "definition": "Event",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "event_id": "x",
+        "type": "DetectionBatch",
+        "producer": "Detector",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "producer_sequence": 0,
+        "emitted_at_mono_ns": "1",
+        "causation_event_ids": [],
+        "payload": {
+          "job_id": "x",
+          "observation": {
+            "observation_id": "x",
+            "captured_at_mono_ns": "1",
+            "quality": {
+              "status": "USABLE",
+              "score_raw": 0.0,
+              "policy_id": "x",
+              "failure_codes": []
+            }
+          },
+          "source": {
+            "type": "detector",
+            "provider": "local",
+            "model_id": "example",
+            "model_version": "example",
+            "adapter_version": "example"
+          },
+          "detections": []
+        },
+        "work_token": "x",
+        "producer_instance_id": "x"
+      }
+    },
+    {
+      "id": "event_textobservation",
+      "definition": "Event",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "event_id": "x",
+        "type": "TextObservation",
+        "producer": "OCR",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "producer_sequence": 0,
+        "emitted_at_mono_ns": "1",
+        "causation_event_ids": [],
+        "payload": {
+          "job_id": "x",
+          "observation": {
+            "observation_id": "x",
+            "captured_at_mono_ns": "1",
+            "quality": {
+              "status": "USABLE",
+              "score_raw": 0.0,
+              "policy_id": "x",
+              "failure_codes": []
+            }
+          },
+          "source": {
+            "type": "detector",
+            "provider": "local",
+            "model_id": "example",
+            "model_version": "example",
+            "adapter_version": "example"
+          },
+          "texts": []
+        },
+        "work_token": "x",
+        "producer_instance_id": "x"
+      }
+    },
+    {
+      "id": "event_trackupdate",
+      "definition": "Event",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "event_id": "x",
+        "type": "TrackUpdate",
+        "producer": "Tracker",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "producer_sequence": 0,
+        "emitted_at_mono_ns": "1",
+        "causation_event_ids": [],
+        "payload": {
+          "job_id": "x",
+          "observation": {
+            "observation_id": "x",
+            "captured_at_mono_ns": "1",
+            "quality": {
+              "status": "USABLE",
+              "score_raw": 0.0,
+              "policy_id": "x",
+              "failure_codes": []
+            }
+          },
+          "source": {
+            "type": "detector",
+            "provider": "local",
+            "model_id": "example",
+            "model_version": "example",
+            "adapter_version": "example"
+          },
+          "candidates": []
+        },
+        "work_token": "x",
+        "producer_instance_id": "x"
+      }
+    },
+    {
+      "id": "event_relationobservation",
+      "definition": "Event",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "event_id": "x",
+        "type": "RelationObservation",
+        "producer": "SpatialTemporal",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "producer_sequence": 0,
+        "emitted_at_mono_ns": "1",
+        "causation_event_ids": [],
+        "payload": {
+          "observation": {
+            "observation_id": "x",
+            "captured_at_mono_ns": "1",
+            "quality": {
+              "status": "USABLE",
+              "score_raw": 0.0,
+              "policy_id": "x",
+              "failure_codes": []
+            }
+          },
+          "source": {
+            "type": "detector",
+            "provider": "local",
+            "model_id": "example",
+            "model_version": "example",
+            "adapter_version": "example"
+          },
+          "relations": []
+        },
+        "work_token": "x",
+        "producer_instance_id": "x"
+      }
+    },
+    {
+      "id": "event_changeevent",
+      "definition": "Event",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "event_id": "x",
+        "type": "ChangeEvent",
+        "producer": "SpatialTemporal",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "producer_sequence": 0,
+        "emitted_at_mono_ns": "1",
+        "causation_event_ids": [],
+        "payload": {
+          "affected_object_ids": [],
+          "affected_region_ids": [],
+          "change": "CAMERA_MOVED",
+          "evidence_ids": [],
+          "scene_epoch": 0
+        },
+        "work_token": "x",
+        "producer_instance_id": "x"
+      }
+    },
+    {
+      "id": "event_evidencerecord",
+      "definition": "Event",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "event_id": "x",
+        "type": "EvidenceRecord",
+        "producer": "EvidenceNormalizer",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "producer_sequence": 0,
+        "emitted_at_mono_ns": "1",
+        "causation_event_ids": [],
+        "payload": {
+          "record": {
+            "schema_version": "0.2.0-draft",
+            "evidence_id": "x",
+            "context": {
+              "session_id": "x",
+              "session_epoch": 0,
+              "clock_domain_id": "x",
+              "goal_revision": 0,
+              "task_revision": 0,
+              "goal_id": "x",
+              "task_id": "x"
+            },
+            "session_id": "x",
+            "observation_id": "x",
+            "observed_at_mono_ns": "1",
+            "wall_time_utc": "2026-12-04T10:00:00Z",
+            "source": {
+              "type": "detector",
+              "provider": "local",
+              "model_id": "example",
+              "model_version": "example",
+              "adapter_version": "example"
+            },
+            "subject_id": "x",
+            "predicate": "class",
+            "value": {
+              "kind": "text",
+              "text": "example"
+            },
+            "coordinate_frame": {
+              "kind": "IMAGE",
+              "frame_id": "x",
+              "observation_id": "x",
+              "transform_id": "x",
+              "units": "normalized"
+            },
+            "observation_quality": {
+              "status": "USABLE",
+              "score_raw": 0.0,
+              "policy_id": "x",
+              "failure_codes": []
+            },
+            "confidence_raw": 0.0,
+            "freshness": {
+              "assessed_at_mono_ns": "1",
+              "policy_id": "x",
+              "status": "CURRENT",
+              "score": 0.0,
+              "source_reliability_ref": "x",
+              "invalidation_event_ids": []
+            },
+            "epistemic_status": "OBSERVED_CURRENT",
+            "supporting_evidence_ids": [],
+            "contradicts_evidence_ids": [],
+            "expires_at_mono_ns": "1",
+            "privacy_class": "ephemeral"
+          },
+          "ledger_revision": 0
+        },
+        "work_token": "x",
+        "producer_instance_id": "x"
+      }
+    },
+    {
+      "id": "event_worlddelta",
+      "definition": "Event",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "event_id": "x",
+        "type": "WorldDelta",
+        "producer": "WorldModel",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "producer_sequence": 0,
+        "emitted_at_mono_ns": "1",
+        "causation_event_ids": [],
+        "payload": {
+          "previous_revision": 0,
+          "world_revision": 0,
+          "object_states": [],
+          "invalidated_evidence_ids": [],
+          "evidence_ids": [],
+          "predicate_assessments": []
+        },
+        "work_token": "x",
+        "producer_instance_id": "x"
+      }
+    },
+    {
+      "id": "event_goalactivated",
+      "definition": "Event",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "event_id": "x",
+        "type": "GoalActivated",
+        "producer": "GoalManager",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "producer_sequence": 0,
+        "emitted_at_mono_ns": "1",
+        "causation_event_ids": [],
+        "payload": {
+          "goal": {
+            "schema_version": "0.2.0-draft",
+            "context": {
+              "session_id": "x",
+              "session_epoch": 0,
+              "clock_domain_id": "x",
+              "goal_revision": 0,
+              "task_revision": 0,
+              "goal_id": "x",
+              "task_id": "x"
+            },
+            "goal_id": "x",
+            "revision": 0,
+            "description": "example",
+            "family": "PACK_A",
+            "relevant_entities": [
+              {
+                "role": "example",
+                "binding": "x",
+                "expected_class": "example",
+                "expected_label": "example"
+              }
+            ],
+            "evidence_requirements": [
+              {
+                "requirement_id": "x",
+                "subject_role": "example",
+                "predicate": "class",
+                "expected": {
+                  "kind": "text",
+                  "text": "example"
+                },
+                "object_role": "example",
+                "frame_kind": "IMAGE",
+                "policy_id": "x",
+                "mandatory": false
+              }
+            ],
+            "completion_predicates": [
+              {
+                "requirement_id": "x",
+                "subject_role": "example",
+                "predicate": "class",
+                "expected": {
+                  "kind": "text",
+                  "text": "example"
+                },
+                "object_role": "example",
+                "frame_kind": "IMAGE",
+                "policy_id": "x",
+                "mandatory": false
+              }
+            ],
+            "forbidden_actions": [],
+            "policy_id": "x"
+          },
+          "validation_policy_id": "x"
+        },
+        "work_token": "x",
+        "producer_instance_id": "x"
+      }
+    },
+    {
+      "id": "event_taskdecision",
+      "definition": "Event",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "event_id": "x",
+        "type": "TaskDecision",
+        "producer": "TaskEngine",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "producer_sequence": 0,
+        "emitted_at_mono_ns": "1",
+        "causation_event_ids": [],
+        "payload": {
+          "task_id": "x",
+          "step_id": "x",
+          "decision": "GUIDE",
+          "world_revision": 0,
+          "certificate_ids": [],
+          "candidate": {
+            "candidate_id": "x",
+            "modality": "SILENT",
+            "text": "example",
+            "evidence_ids": [],
+            "predicate_ids": [],
+            "policy_id": "x"
+          },
+          "outcome": "USER_ACTION_UNKNOWN"
+        },
+        "work_token": "x",
+        "producer_instance_id": "x"
+      }
+    },
+    {
+      "id": "event_verificationrequest",
+      "definition": "Event",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "event_id": "x",
+        "type": "VerificationRequest",
+        "producer": "TaskEngine",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "producer_sequence": 0,
+        "emitted_at_mono_ns": "1",
+        "causation_event_ids": [],
+        "payload": {
+          "request_id": "x",
+          "step": {
+            "schema_version": "0.2.0-draft",
+            "context": {
+              "session_id": "x",
+              "session_epoch": 0,
+              "clock_domain_id": "x",
+              "goal_revision": 0,
+              "task_revision": 0,
+              "goal_id": "x",
+              "task_id": "x"
+            },
+            "task_id": "x",
+            "step_id": "x",
+            "preconditions": [
+              {
+                "requirement_id": "x",
+                "subject_role": "example",
+                "predicate": "class",
+                "expected": {
+                  "kind": "text",
+                  "text": "example"
+                },
+                "object_role": "example",
+                "frame_kind": "IMAGE",
+                "policy_id": "x",
+                "mandatory": false
+              }
+            ],
+            "evidence_requirements": [
+              {
+                "requirement_id": "x",
+                "subject_role": "example",
+                "predicate": "class",
+                "expected": {
+                  "kind": "text",
+                  "text": "example"
+                },
+                "object_role": "example",
+                "frame_kind": "IMAGE",
+                "policy_id": "x",
+                "mandatory": false
+              }
+            ],
+            "candidate_instruction": "example",
+            "expected_observations": [],
+            "postcondition": {
+              "requirement_id": "x",
+              "subject_role": "example",
+              "predicate": "class",
+              "expected": {
+                "kind": "text",
+                "text": "example"
+              },
+              "object_role": "example",
+              "frame_kind": "IMAGE",
+              "policy_id": "x",
+              "mandatory": false
+            },
+            "verification": {
+              "policy_id": "x",
+              "requires_new_observation": true,
+              "requires_evidence_diversity": true,
+              "requires_informative_changed_view": true,
+              "coherence_policy_id": "x"
+            },
+            "timeout_policy_id": "x",
+            "retry_policy_id": "x",
+            "failure_recovery": [
+              {
+                "failure": "CAPTURE_INADEQUATE",
+                "transition": "REACQUIRE"
+              }
+            ]
+          },
+          "instruction_event_id": "x",
+          "delivered_at_mono_ns": "1",
+          "world_revision": 0,
+          "purpose": "STEP_POSTCONDITION"
+        },
+        "work_token": "x",
+        "producer_instance_id": "x"
+      }
+    },
+    {
+      "id": "event_verificationresult",
+      "definition": "Event",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "event_id": "x",
+        "type": "VerificationResult",
+        "producer": "Verifier",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "producer_sequence": 0,
+        "emitted_at_mono_ns": "1",
+        "causation_event_ids": [],
+        "payload": {
+          "request_id": "x",
+          "certificate": {
+            "certificate_id": "x",
+            "context": {
+              "session_id": "x",
+              "session_epoch": 0,
+              "clock_domain_id": "x",
+              "goal_revision": 0,
+              "task_revision": 0,
+              "goal_id": "x",
+              "task_id": "x"
+            },
+            "step_id": "x",
+            "item_ids": [],
+            "container_id": "x",
+            "result": "OUTCOME_VERIFIED",
+            "instruction_event_id": "x",
+            "evidence_ids": [],
+            "observation_ids": [],
+            "transform_ids": [],
+            "world_revision": 0,
+            "scene_epoch": 0,
+            "policy_id": "x",
+            "evaluated_at_mono_ns": "1",
+            "expires_at_mono_ns": "1",
+            "invalidated_by_event_ids": [],
+            "dependencies": []
+          },
+          "failure_codes": []
+        },
+        "work_token": "x",
+        "producer_instance_id": "x"
+      }
+    },
+    {
+      "id": "event_interventioncandidate",
+      "definition": "Event",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "event_id": "x",
+        "type": "InterventionCandidate",
+        "producer": "InterventionPolicy",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "producer_sequence": 0,
+        "emitted_at_mono_ns": "1",
+        "causation_event_ids": [],
+        "payload": {
+          "trigger_event_ids": [],
+          "candidate": {
+            "candidate_id": "x",
+            "modality": "SILENT",
+            "text": "example",
+            "evidence_ids": [],
+            "predicate_ids": [],
+            "policy_id": "x"
+          },
+          "cooldown_policy_id": "x",
+          "deduplication_key": "x"
+        },
+        "work_token": "x",
+        "producer_instance_id": "x"
+      }
+    },
+    {
+      "id": "event_safetydecision",
+      "definition": "Event",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "event_id": "x",
+        "type": "SafetyDecision",
+        "producer": "SafetyGate",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "producer_sequence": 0,
+        "emitted_at_mono_ns": "1",
+        "causation_event_ids": [],
+        "payload": {
+          "candidate_id": "x",
+          "decision": "ALLOW",
+          "reason_codes": [],
+          "world_revision": 0,
+          "consent_revision": 0,
+          "policy_id": "x"
+        },
+        "work_token": "x",
+        "producer_instance_id": "x"
+      }
+    },
+    {
+      "id": "event_authorizedcommunication",
+      "definition": "Event",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "event_id": "x",
+        "type": "AuthorizedCommunication",
+        "producer": "SafetyGate",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "producer_sequence": 0,
+        "emitted_at_mono_ns": "1",
+        "causation_event_ids": [],
+        "payload": {
+          "candidate": {
+            "candidate_id": "x",
+            "modality": "SILENT",
+            "text": "example",
+            "evidence_ids": [],
+            "predicate_ids": [],
+            "policy_id": "x"
+          },
+          "safety_decision_event_id": "x",
+          "world_revision": 0,
+          "consent_revision": 0,
+          "expires_at_mono_ns": "1",
+          "cancellation_generation": 0,
+          "dependencies": []
+        },
+        "work_token": "x",
+        "producer_instance_id": "x"
+      }
+    },
+    {
+      "id": "event_sessionstatechanged",
+      "definition": "Event",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "event_id": "x",
+        "type": "SessionStateChanged",
+        "producer": "Orchestrator",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "producer_sequence": 0,
+        "emitted_at_mono_ns": "1",
+        "causation_event_ids": [],
+        "payload": {
+          "previous": "Inactive",
+          "current": "Inactive",
+          "reason_code": "example",
+          "cancellation_generation": 0
+        },
+        "work_token": "x",
+        "producer_instance_id": "x"
+      }
+    },
+    {
+      "id": "event_resourcepressure",
+      "definition": "Event",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "event_id": "x",
+        "type": "ResourcePressure",
+        "producer": "ResourceMonitor",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "producer_sequence": 0,
+        "emitted_at_mono_ns": "1",
+        "causation_event_ids": [],
+        "payload": {
+          "resource": "THERMAL",
+          "condition": "AVAILABLE",
+          "observed_at_mono_ns": "1",
+          "policy_id": "x"
+        },
+        "work_token": "x",
+        "producer_instance_id": "x"
+      }
+    },
+    {
+      "id": "event_cloudrequestexpired",
+      "definition": "Event",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "event_id": "x",
+        "type": "CloudRequestExpired",
+        "producer": "CloudAdapter",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "producer_sequence": 0,
+        "emitted_at_mono_ns": "1",
+        "causation_event_ids": [],
+        "payload": {
+          "request_id": "x",
+          "deadline_mono_ns": "1",
+          "reason": "TTL"
+        },
+        "work_token": "x",
+        "producer_instance_id": "x"
+      }
+    },
+    {
+      "id": "unknown_no_assertion",
+      "definition": "EvidenceRecord",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "evidence_id": "x",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "session_id": "x",
+        "observation_id": "x",
+        "observed_at_mono_ns": "1",
+        "wall_time_utc": "2026-12-04T10:00:00Z",
+        "source": {
+          "type": "detector",
+          "provider": "local",
+          "model_id": "example",
+          "model_version": "example",
+          "adapter_version": "example"
+        },
+        "subject_id": "x",
+        "predicate": "class",
+        "value": null,
+        "coordinate_frame": {
+          "kind": "IMAGE",
+          "frame_id": "x",
+          "observation_id": "x",
+          "transform_id": "x",
+          "units": "normalized"
+        },
+        "observation_quality": {
+          "status": "USABLE",
+          "score_raw": 0.0,
+          "policy_id": "x",
+          "failure_codes": []
+        },
+        "confidence_raw": 0.0,
+        "freshness": {
+          "assessed_at_mono_ns": "1",
+          "policy_id": "x",
+          "status": "UNKNOWN",
+          "score": 0.0,
+          "source_reliability_ref": "x",
+          "invalidation_event_ids": []
+        },
+        "epistemic_status": "UNKNOWN",
+        "supporting_evidence_ids": [],
+        "contradicts_evidence_ids": [],
+        "expires_at_mono_ns": "1",
+        "privacy_class": "ephemeral"
+      }
+    },
+    {
+      "id": "unknown_world_no_support",
+      "definition": "WorldPredicateAssessment",
+      "instance": {
+        "assessment_id": "x",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "subject_id": "x",
+        "predicate": "class",
+        "value": null,
+        "epistemic_status": "UNKNOWN",
+        "world_revision": 0,
+        "assessed_at_mono_ns": "1",
+        "freshness": {
+          "assessed_at_mono_ns": "1",
+          "policy_id": "x",
+          "status": "UNKNOWN",
+          "score": 0.0,
+          "source_reliability_ref": "x",
+          "invalidation_event_ids": []
+        },
+        "supporting_evidence_ids": [],
+        "contradicting_evidence_ids": [],
+        "policy_id": "x",
+        "usable_for_action": false
+      }
+    },
+    {
+      "id": "preactivation_evidence_null_goal",
+      "definition": "EvidenceRecord",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "evidence_id": "x",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": null,
+          "task_revision": null,
+          "goal_id": null,
+          "task_id": null
+        },
+        "session_id": "x",
+        "observation_id": "x",
+        "observed_at_mono_ns": "1",
+        "wall_time_utc": "2026-12-04T10:00:00Z",
+        "source": {
+          "type": "detector",
+          "provider": "local",
+          "model_id": "example",
+          "model_version": "example",
+          "adapter_version": "example"
+        },
+        "subject_id": "x",
+        "predicate": "class",
+        "value": {
+          "kind": "text",
+          "text": "example"
+        },
+        "coordinate_frame": {
+          "kind": "IMAGE",
+          "frame_id": "x",
+          "observation_id": "x",
+          "transform_id": "x",
+          "units": "normalized"
+        },
+        "observation_quality": {
+          "status": "USABLE",
+          "score_raw": 0.0,
+          "policy_id": "x",
+          "failure_codes": []
+        },
+        "confidence_raw": 0.0,
+        "freshness": {
+          "assessed_at_mono_ns": "1",
+          "policy_id": "x",
+          "status": "CURRENT",
+          "score": 0.0,
+          "source_reliability_ref": "x",
+          "invalidation_event_ids": []
+        },
+        "epistemic_status": "OBSERVED_CURRENT",
+        "supporting_evidence_ids": [],
+        "contradicts_evidence_ids": [],
+        "expires_at_mono_ns": "1",
+        "privacy_class": "ephemeral"
+      }
+    }
+  ],
+  "negative": [
+    {
+      "id": "missing_schema_version",
+      "definition": "EvidenceRecord",
+      "instance": {
+        "evidence_id": "x",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "session_id": "x",
+        "observation_id": "x",
+        "observed_at_mono_ns": "1",
+        "wall_time_utc": "2026-12-04T10:00:00Z",
+        "source": {
+          "type": "detector",
+          "provider": "local",
+          "model_id": "example",
+          "model_version": "example",
+          "adapter_version": "example"
+        },
+        "subject_id": "x",
+        "predicate": "class",
+        "value": {
+          "kind": "text",
+          "text": "example"
+        },
+        "coordinate_frame": {
+          "kind": "IMAGE",
+          "frame_id": "x",
+          "observation_id": "x",
+          "transform_id": "x",
+          "units": "normalized"
+        },
+        "observation_quality": {
+          "status": "USABLE",
+          "score_raw": 0.0,
+          "policy_id": "x",
+          "failure_codes": []
+        },
+        "confidence_raw": 0.0,
+        "freshness": {
+          "assessed_at_mono_ns": "1",
+          "policy_id": "x",
+          "status": "CURRENT",
+          "score": 0.0,
+          "source_reliability_ref": "x",
+          "invalidation_event_ids": []
+        },
+        "epistemic_status": "OBSERVED_CURRENT",
+        "supporting_evidence_ids": [],
+        "contradicts_evidence_ids": [],
+        "expires_at_mono_ns": "1",
+        "privacy_class": "ephemeral"
+      }
+    },
+    {
+      "id": "missing_evidence_id",
+      "definition": "EvidenceRecord",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "session_id": "x",
+        "observation_id": "x",
+        "observed_at_mono_ns": "1",
+        "wall_time_utc": "2026-12-04T10:00:00Z",
+        "source": {
+          "type": "detector",
+          "provider": "local",
+          "model_id": "example",
+          "model_version": "example",
+          "adapter_version": "example"
+        },
+        "subject_id": "x",
+        "predicate": "class",
+        "value": {
+          "kind": "text",
+          "text": "example"
+        },
+        "coordinate_frame": {
+          "kind": "IMAGE",
+          "frame_id": "x",
+          "observation_id": "x",
+          "transform_id": "x",
+          "units": "normalized"
+        },
+        "observation_quality": {
+          "status": "USABLE",
+          "score_raw": 0.0,
+          "policy_id": "x",
+          "failure_codes": []
+        },
+        "confidence_raw": 0.0,
+        "freshness": {
+          "assessed_at_mono_ns": "1",
+          "policy_id": "x",
+          "status": "CURRENT",
+          "score": 0.0,
+          "source_reliability_ref": "x",
+          "invalidation_event_ids": []
+        },
+        "epistemic_status": "OBSERVED_CURRENT",
+        "supporting_evidence_ids": [],
+        "contradicts_evidence_ids": [],
+        "expires_at_mono_ns": "1",
+        "privacy_class": "ephemeral"
+      }
+    },
+    {
+      "id": "missing_value",
+      "definition": "EvidenceRecord",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "evidence_id": "x",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "session_id": "x",
+        "observation_id": "x",
+        "observed_at_mono_ns": "1",
+        "wall_time_utc": "2026-12-04T10:00:00Z",
+        "source": {
+          "type": "detector",
+          "provider": "local",
+          "model_id": "example",
+          "model_version": "example",
+          "adapter_version": "example"
+        },
+        "subject_id": "x",
+        "predicate": "class",
+        "coordinate_frame": {
+          "kind": "IMAGE",
+          "frame_id": "x",
+          "observation_id": "x",
+          "transform_id": "x",
+          "units": "normalized"
+        },
+        "observation_quality": {
+          "status": "USABLE",
+          "score_raw": 0.0,
+          "policy_id": "x",
+          "failure_codes": []
+        },
+        "confidence_raw": 0.0,
+        "freshness": {
+          "assessed_at_mono_ns": "1",
+          "policy_id": "x",
+          "status": "CURRENT",
+          "score": 0.0,
+          "source_reliability_ref": "x",
+          "invalidation_event_ids": []
+        },
+        "epistemic_status": "OBSERVED_CURRENT",
+        "supporting_evidence_ids": [],
+        "contradicts_evidence_ids": [],
+        "expires_at_mono_ns": "1",
+        "privacy_class": "ephemeral"
+      }
+    },
+    {
+      "id": "missing_source",
+      "definition": "EvidenceRecord",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "evidence_id": "x",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "session_id": "x",
+        "observation_id": "x",
+        "observed_at_mono_ns": "1",
+        "wall_time_utc": "2026-12-04T10:00:00Z",
+        "subject_id": "x",
+        "predicate": "class",
+        "value": {
+          "kind": "text",
+          "text": "example"
+        },
+        "coordinate_frame": {
+          "kind": "IMAGE",
+          "frame_id": "x",
+          "observation_id": "x",
+          "transform_id": "x",
+          "units": "normalized"
+        },
+        "observation_quality": {
+          "status": "USABLE",
+          "score_raw": 0.0,
+          "policy_id": "x",
+          "failure_codes": []
+        },
+        "confidence_raw": 0.0,
+        "freshness": {
+          "assessed_at_mono_ns": "1",
+          "policy_id": "x",
+          "status": "CURRENT",
+          "score": 0.0,
+          "source_reliability_ref": "x",
+          "invalidation_event_ids": []
+        },
+        "epistemic_status": "OBSERVED_CURRENT",
+        "supporting_evidence_ids": [],
+        "contradicts_evidence_ids": [],
+        "expires_at_mono_ns": "1",
+        "privacy_class": "ephemeral"
+      }
+    },
+    {
+      "id": "missing_context",
+      "definition": "EvidenceRecord",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "evidence_id": "x",
+        "session_id": "x",
+        "observation_id": "x",
+        "observed_at_mono_ns": "1",
+        "wall_time_utc": "2026-12-04T10:00:00Z",
+        "source": {
+          "type": "detector",
+          "provider": "local",
+          "model_id": "example",
+          "model_version": "example",
+          "adapter_version": "example"
+        },
+        "subject_id": "x",
+        "predicate": "class",
+        "value": {
+          "kind": "text",
+          "text": "example"
+        },
+        "coordinate_frame": {
+          "kind": "IMAGE",
+          "frame_id": "x",
+          "observation_id": "x",
+          "transform_id": "x",
+          "units": "normalized"
+        },
+        "observation_quality": {
+          "status": "USABLE",
+          "score_raw": 0.0,
+          "policy_id": "x",
+          "failure_codes": []
+        },
+        "confidence_raw": 0.0,
+        "freshness": {
+          "assessed_at_mono_ns": "1",
+          "policy_id": "x",
+          "status": "CURRENT",
+          "score": 0.0,
+          "source_reliability_ref": "x",
+          "invalidation_event_ids": []
+        },
+        "epistemic_status": "OBSERVED_CURRENT",
+        "supporting_evidence_ids": [],
+        "contradicts_evidence_ids": [],
+        "expires_at_mono_ns": "1",
+        "privacy_class": "ephemeral"
+      }
+    },
+    {
+      "id": "unsupported_version",
+      "definition": "EvidenceRecord",
+      "instance": {
+        "schema_version": "9.0.0",
+        "evidence_id": "x",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "session_id": "x",
+        "observation_id": "x",
+        "observed_at_mono_ns": "1",
+        "wall_time_utc": "2026-12-04T10:00:00Z",
+        "source": {
+          "type": "detector",
+          "provider": "local",
+          "model_id": "example",
+          "model_version": "example",
+          "adapter_version": "example"
+        },
+        "subject_id": "x",
+        "predicate": "class",
+        "value": {
+          "kind": "text",
+          "text": "example"
+        },
+        "coordinate_frame": {
+          "kind": "IMAGE",
+          "frame_id": "x",
+          "observation_id": "x",
+          "transform_id": "x",
+          "units": "normalized"
+        },
+        "observation_quality": {
+          "status": "USABLE",
+          "score_raw": 0.0,
+          "policy_id": "x",
+          "failure_codes": []
+        },
+        "confidence_raw": 0.0,
+        "freshness": {
+          "assessed_at_mono_ns": "1",
+          "policy_id": "x",
+          "status": "CURRENT",
+          "score": 0.0,
+          "source_reliability_ref": "x",
+          "invalidation_event_ids": []
+        },
+        "epistemic_status": "OBSERVED_CURRENT",
+        "supporting_evidence_ids": [],
+        "contradicts_evidence_ids": [],
+        "expires_at_mono_ns": "1",
+        "privacy_class": "ephemeral"
+      }
+    },
+    {
+      "id": "unknown_field",
+      "definition": "EvidenceRecord",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "evidence_id": "x",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "session_id": "x",
+        "observation_id": "x",
+        "observed_at_mono_ns": "1",
+        "wall_time_utc": "2026-12-04T10:00:00Z",
+        "source": {
+          "type": "detector",
+          "provider": "local",
+          "model_id": "example",
+          "model_version": "example",
+          "adapter_version": "example"
+        },
+        "subject_id": "x",
+        "predicate": "class",
+        "value": {
+          "kind": "text",
+          "text": "example"
+        },
+        "coordinate_frame": {
+          "kind": "IMAGE",
+          "frame_id": "x",
+          "observation_id": "x",
+          "transform_id": "x",
+          "units": "normalized"
+        },
+        "observation_quality": {
+          "status": "USABLE",
+          "score_raw": 0.0,
+          "policy_id": "x",
+          "failure_codes": []
+        },
+        "confidence_raw": 0.0,
+        "freshness": {
+          "assessed_at_mono_ns": "1",
+          "policy_id": "x",
+          "status": "CURRENT",
+          "score": 0.0,
+          "source_reliability_ref": "x",
+          "invalidation_event_ids": []
+        },
+        "epistemic_status": "OBSERVED_CURRENT",
+        "supporting_evidence_ids": [],
+        "contradicts_evidence_ids": [],
+        "expires_at_mono_ns": "1",
+        "privacy_class": "ephemeral",
+        "unexpected": true
+      }
+    },
+    {
+      "id": "numeric_nanoseconds",
+      "definition": "EvidenceRecord",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "evidence_id": "x",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "session_id": "x",
+        "observation_id": "x",
+        "observed_at_mono_ns": 123,
+        "wall_time_utc": "2026-12-04T10:00:00Z",
+        "source": {
+          "type": "detector",
+          "provider": "local",
+          "model_id": "example",
+          "model_version": "example",
+          "adapter_version": "example"
+        },
+        "subject_id": "x",
+        "predicate": "class",
+        "value": {
+          "kind": "text",
+          "text": "example"
+        },
+        "coordinate_frame": {
+          "kind": "IMAGE",
+          "frame_id": "x",
+          "observation_id": "x",
+          "transform_id": "x",
+          "units": "normalized"
+        },
+        "observation_quality": {
+          "status": "USABLE",
+          "score_raw": 0.0,
+          "policy_id": "x",
+          "failure_codes": []
+        },
+        "confidence_raw": 0.0,
+        "freshness": {
+          "assessed_at_mono_ns": "1",
+          "policy_id": "x",
+          "status": "CURRENT",
+          "score": 0.0,
+          "source_reliability_ref": "x",
+          "invalidation_event_ids": []
+        },
+        "epistemic_status": "OBSERVED_CURRENT",
+        "supporting_evidence_ids": [],
+        "contradicts_evidence_ids": [],
+        "expires_at_mono_ns": "1",
+        "privacy_class": "ephemeral"
+      }
+    },
+    {
+      "id": "negative_nanoseconds",
+      "definition": "EvidenceRecord",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "evidence_id": "x",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "session_id": "x",
+        "observation_id": "x",
+        "observed_at_mono_ns": "-1",
+        "wall_time_utc": "2026-12-04T10:00:00Z",
+        "source": {
+          "type": "detector",
+          "provider": "local",
+          "model_id": "example",
+          "model_version": "example",
+          "adapter_version": "example"
+        },
+        "subject_id": "x",
+        "predicate": "class",
+        "value": {
+          "kind": "text",
+          "text": "example"
+        },
+        "coordinate_frame": {
+          "kind": "IMAGE",
+          "frame_id": "x",
+          "observation_id": "x",
+          "transform_id": "x",
+          "units": "normalized"
+        },
+        "observation_quality": {
+          "status": "USABLE",
+          "score_raw": 0.0,
+          "policy_id": "x",
+          "failure_codes": []
+        },
+        "confidence_raw": 0.0,
+        "freshness": {
+          "assessed_at_mono_ns": "1",
+          "policy_id": "x",
+          "status": "CURRENT",
+          "score": 0.0,
+          "source_reliability_ref": "x",
+          "invalidation_event_ids": []
+        },
+        "epistemic_status": "OBSERVED_CURRENT",
+        "supporting_evidence_ids": [],
+        "contradicts_evidence_ids": [],
+        "expires_at_mono_ns": "1",
+        "privacy_class": "ephemeral"
+      }
+    },
+    {
+      "id": "bad_utc_format",
+      "definition": "EvidenceRecord",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "evidence_id": "x",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "session_id": "x",
+        "observation_id": "x",
+        "observed_at_mono_ns": "1",
+        "wall_time_utc": "yesterday",
+        "source": {
+          "type": "detector",
+          "provider": "local",
+          "model_id": "example",
+          "model_version": "example",
+          "adapter_version": "example"
+        },
+        "subject_id": "x",
+        "predicate": "class",
+        "value": {
+          "kind": "text",
+          "text": "example"
+        },
+        "coordinate_frame": {
+          "kind": "IMAGE",
+          "frame_id": "x",
+          "observation_id": "x",
+          "transform_id": "x",
+          "units": "normalized"
+        },
+        "observation_quality": {
+          "status": "USABLE",
+          "score_raw": 0.0,
+          "policy_id": "x",
+          "failure_codes": []
+        },
+        "confidence_raw": 0.0,
+        "freshness": {
+          "assessed_at_mono_ns": "1",
+          "policy_id": "x",
+          "status": "CURRENT",
+          "score": 0.0,
+          "source_reliability_ref": "x",
+          "invalidation_event_ids": []
+        },
+        "epistemic_status": "OBSERVED_CURRENT",
+        "supporting_evidence_ids": [],
+        "contradicts_evidence_ids": [],
+        "expires_at_mono_ns": "1",
+        "privacy_class": "ephemeral"
+      }
+    },
+    {
+      "id": "unknown_guessed_value",
+      "definition": "EvidenceRecord",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "evidence_id": "x",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "session_id": "x",
+        "observation_id": "x",
+        "observed_at_mono_ns": "1",
+        "wall_time_utc": "2026-12-04T10:00:00Z",
+        "source": {
+          "type": "detector",
+          "provider": "local",
+          "model_id": "example",
+          "model_version": "example",
+          "adapter_version": "example"
+        },
+        "subject_id": "x",
+        "predicate": "class",
+        "value": {
+          "kind": "text",
+          "text": "example"
+        },
+        "coordinate_frame": {
+          "kind": "IMAGE",
+          "frame_id": "x",
+          "observation_id": "x",
+          "transform_id": "x",
+          "units": "normalized"
+        },
+        "observation_quality": {
+          "status": "USABLE",
+          "score_raw": 0.0,
+          "policy_id": "x",
+          "failure_codes": []
+        },
+        "confidence_raw": 0.0,
+        "freshness": {
+          "assessed_at_mono_ns": "1",
+          "policy_id": "x",
+          "status": "CURRENT",
+          "score": 0.0,
+          "source_reliability_ref": "x",
+          "invalidation_event_ids": []
+        },
+        "epistemic_status": "UNKNOWN",
+        "supporting_evidence_ids": [],
+        "contradicts_evidence_ids": [],
+        "expires_at_mono_ns": "1",
+        "privacy_class": "ephemeral"
+      }
+    },
+    {
+      "id": "observed_null_value",
+      "definition": "EvidenceRecord",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "evidence_id": "x",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "session_id": "x",
+        "observation_id": "x",
+        "observed_at_mono_ns": "1",
+        "wall_time_utc": "2026-12-04T10:00:00Z",
+        "source": {
+          "type": "detector",
+          "provider": "local",
+          "model_id": "example",
+          "model_version": "example",
+          "adapter_version": "example"
+        },
+        "subject_id": "x",
+        "predicate": "class",
+        "value": null,
+        "coordinate_frame": {
+          "kind": "IMAGE",
+          "frame_id": "x",
+          "observation_id": "x",
+          "transform_id": "x",
+          "units": "normalized"
+        },
+        "observation_quality": {
+          "status": "USABLE",
+          "score_raw": 0.0,
+          "policy_id": "x",
+          "failure_codes": []
+        },
+        "confidence_raw": 0.0,
+        "freshness": {
+          "assessed_at_mono_ns": "1",
+          "policy_id": "x",
+          "status": "CURRENT",
+          "score": 0.0,
+          "source_reliability_ref": "x",
+          "invalidation_event_ids": []
+        },
+        "epistemic_status": "OBSERVED_CURRENT",
+        "supporting_evidence_ids": [],
+        "contradicts_evidence_ids": [],
+        "expires_at_mono_ns": "1",
+        "privacy_class": "ephemeral"
+      }
+    },
+    {
+      "id": "predicate_value_mismatch",
+      "definition": "EvidenceRecord",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "evidence_id": "x",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "session_id": "x",
+        "observation_id": "x",
+        "observed_at_mono_ns": "1",
+        "wall_time_utc": "2026-12-04T10:00:00Z",
+        "source": {
+          "type": "detector",
+          "provider": "local",
+          "model_id": "example",
+          "model_version": "example",
+          "adapter_version": "example"
+        },
+        "subject_id": "x",
+        "predicate": "bbox",
+        "value": {
+          "kind": "text",
+          "text": "example"
+        },
+        "coordinate_frame": {
+          "kind": "IMAGE",
+          "frame_id": "x",
+          "observation_id": "x",
+          "transform_id": "x",
+          "units": "normalized"
+        },
+        "observation_quality": {
+          "status": "USABLE",
+          "score_raw": 0.0,
+          "policy_id": "x",
+          "failure_codes": []
+        },
+        "confidence_raw": 0.0,
+        "freshness": {
+          "assessed_at_mono_ns": "1",
+          "policy_id": "x",
+          "status": "CURRENT",
+          "score": 0.0,
+          "source_reliability_ref": "x",
+          "invalidation_event_ids": []
+        },
+        "epistemic_status": "OBSERVED_CURRENT",
+        "supporting_evidence_ids": [],
+        "contradicts_evidence_ids": [],
+        "expires_at_mono_ns": "1",
+        "privacy_class": "ephemeral"
+      }
+    },
+    {
+      "id": "goal_revision_without_id",
+      "definition": "EvidenceRecord",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "evidence_id": "x",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": null,
+          "task_id": "x"
+        },
+        "session_id": "x",
+        "observation_id": "x",
+        "observed_at_mono_ns": "1",
+        "wall_time_utc": "2026-12-04T10:00:00Z",
+        "source": {
+          "type": "detector",
+          "provider": "local",
+          "model_id": "example",
+          "model_version": "example",
+          "adapter_version": "example"
+        },
+        "subject_id": "x",
+        "predicate": "class",
+        "value": {
+          "kind": "text",
+          "text": "example"
+        },
+        "coordinate_frame": {
+          "kind": "IMAGE",
+          "frame_id": "x",
+          "observation_id": "x",
+          "transform_id": "x",
+          "units": "normalized"
+        },
+        "observation_quality": {
+          "status": "USABLE",
+          "score_raw": 0.0,
+          "policy_id": "x",
+          "failure_codes": []
+        },
+        "confidence_raw": 0.0,
+        "freshness": {
+          "assessed_at_mono_ns": "1",
+          "policy_id": "x",
+          "status": "CURRENT",
+          "score": 0.0,
+          "source_reliability_ref": "x",
+          "invalidation_event_ids": []
+        },
+        "epistemic_status": "OBSERVED_CURRENT",
+        "supporting_evidence_ids": [],
+        "contradicts_evidence_ids": [],
+        "expires_at_mono_ns": "1",
+        "privacy_class": "ephemeral"
+      }
+    },
+    {
+      "id": "goal_id_without_revision",
+      "definition": "EvidenceRecord",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "evidence_id": "x",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": null,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "session_id": "x",
+        "observation_id": "x",
+        "observed_at_mono_ns": "1",
+        "wall_time_utc": "2026-12-04T10:00:00Z",
+        "source": {
+          "type": "detector",
+          "provider": "local",
+          "model_id": "example",
+          "model_version": "example",
+          "adapter_version": "example"
+        },
+        "subject_id": "x",
+        "predicate": "class",
+        "value": {
+          "kind": "text",
+          "text": "example"
+        },
+        "coordinate_frame": {
+          "kind": "IMAGE",
+          "frame_id": "x",
+          "observation_id": "x",
+          "transform_id": "x",
+          "units": "normalized"
+        },
+        "observation_quality": {
+          "status": "USABLE",
+          "score_raw": 0.0,
+          "policy_id": "x",
+          "failure_codes": []
+        },
+        "confidence_raw": 0.0,
+        "freshness": {
+          "assessed_at_mono_ns": "1",
+          "policy_id": "x",
+          "status": "CURRENT",
+          "score": 0.0,
+          "source_reliability_ref": "x",
+          "invalidation_event_ids": []
+        },
+        "epistemic_status": "OBSERVED_CURRENT",
+        "supporting_evidence_ids": [],
+        "contradicts_evidence_ids": [],
+        "expires_at_mono_ns": "1",
+        "privacy_class": "ephemeral"
+      }
+    },
+    {
+      "id": "invalid_privacy",
+      "definition": "EvidenceRecord",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "evidence_id": "x",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "session_id": "x",
+        "observation_id": "x",
+        "observed_at_mono_ns": "1",
+        "wall_time_utc": "2026-12-04T10:00:00Z",
+        "source": {
+          "type": "detector",
+          "provider": "local",
+          "model_id": "example",
+          "model_version": "example",
+          "adapter_version": "example"
+        },
+        "subject_id": "x",
+        "predicate": "class",
+        "value": {
+          "kind": "text",
+          "text": "example"
+        },
+        "coordinate_frame": {
+          "kind": "IMAGE",
+          "frame_id": "x",
+          "observation_id": "x",
+          "transform_id": "x",
+          "units": "normalized"
+        },
+        "observation_quality": {
+          "status": "USABLE",
+          "score_raw": 0.0,
+          "policy_id": "x",
+          "failure_codes": []
+        },
+        "confidence_raw": 0.0,
+        "freshness": {
+          "assessed_at_mono_ns": "1",
+          "policy_id": "x",
+          "status": "CURRENT",
+          "score": 0.0,
+          "source_reliability_ref": "x",
+          "invalidation_event_ids": []
+        },
+        "epistemic_status": "OBSERVED_CURRENT",
+        "supporting_evidence_ids": [],
+        "contradicts_evidence_ids": [],
+        "expires_at_mono_ns": "1",
+        "privacy_class": "forever"
+      }
+    },
+    {
+      "id": "raw_confidence_string",
+      "definition": "EvidenceRecord",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "evidence_id": "x",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "session_id": "x",
+        "observation_id": "x",
+        "observed_at_mono_ns": "1",
+        "wall_time_utc": "2026-12-04T10:00:00Z",
+        "source": {
+          "type": "detector",
+          "provider": "local",
+          "model_id": "example",
+          "model_version": "example",
+          "adapter_version": "example"
+        },
+        "subject_id": "x",
+        "predicate": "class",
+        "value": {
+          "kind": "text",
+          "text": "example"
+        },
+        "coordinate_frame": {
+          "kind": "IMAGE",
+          "frame_id": "x",
+          "observation_id": "x",
+          "transform_id": "x",
+          "units": "normalized"
+        },
+        "observation_quality": {
+          "status": "USABLE",
+          "score_raw": 0.0,
+          "policy_id": "x",
+          "failure_codes": []
+        },
+        "confidence_raw": "high",
+        "freshness": {
+          "assessed_at_mono_ns": "1",
+          "policy_id": "x",
+          "status": "CURRENT",
+          "score": 0.0,
+          "source_reliability_ref": "x",
+          "invalidation_event_ids": []
+        },
+        "epistemic_status": "OBSERVED_CURRENT",
+        "supporting_evidence_ids": [],
+        "contradicts_evidence_ids": [],
+        "expires_at_mono_ns": "1",
+        "privacy_class": "ephemeral"
+      }
+    },
+    {
+      "id": "empty_goal_roles",
+      "definition": "GoalSpec",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "goal_id": "x",
+        "revision": 0,
+        "description": "example",
+        "family": "PACK_A",
+        "relevant_entities": [],
+        "evidence_requirements": [
+          {
+            "requirement_id": "x",
+            "subject_role": "example",
+            "predicate": "class",
+            "expected": {
+              "kind": "text",
+              "text": "example"
+            },
+            "object_role": "example",
+            "frame_kind": "IMAGE",
+            "policy_id": "x",
+            "mandatory": false
+          }
+        ],
+        "completion_predicates": [
+          {
+            "requirement_id": "x",
+            "subject_role": "example",
+            "predicate": "class",
+            "expected": {
+              "kind": "text",
+              "text": "example"
+            },
+            "object_role": "example",
+            "frame_kind": "IMAGE",
+            "policy_id": "x",
+            "mandatory": false
+          }
+        ],
+        "forbidden_actions": [],
+        "policy_id": "x"
+      }
+    },
+    {
+      "id": "changed_view_waived",
+      "definition": "TaskStep",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "task_id": "x",
+        "step_id": "x",
+        "preconditions": [
+          {
+            "requirement_id": "x",
+            "subject_role": "example",
+            "predicate": "class",
+            "expected": {
+              "kind": "text",
+              "text": "example"
+            },
+            "object_role": "example",
+            "frame_kind": "IMAGE",
+            "policy_id": "x",
+            "mandatory": false
+          }
+        ],
+        "evidence_requirements": [
+          {
+            "requirement_id": "x",
+            "subject_role": "example",
+            "predicate": "class",
+            "expected": {
+              "kind": "text",
+              "text": "example"
+            },
+            "object_role": "example",
+            "frame_kind": "IMAGE",
+            "policy_id": "x",
+            "mandatory": false
+          }
+        ],
+        "candidate_instruction": "example",
+        "expected_observations": [],
+        "postcondition": {
+          "requirement_id": "x",
+          "subject_role": "example",
+          "predicate": "class",
+          "expected": {
+            "kind": "text",
+            "text": "example"
+          },
+          "object_role": "example",
+          "frame_kind": "IMAGE",
+          "policy_id": "x",
+          "mandatory": false
+        },
+        "verification": {
+          "policy_id": "x",
+          "requires_new_observation": true,
+          "requires_evidence_diversity": true,
+          "requires_informative_changed_view": false,
+          "coherence_policy_id": "x"
+        },
+        "timeout_policy_id": "x",
+        "retry_policy_id": "x",
+        "failure_recovery": [
+          {
+            "failure": "CAPTURE_INADEQUATE",
+            "transition": "REACQUIRE"
+          }
+        ]
+      }
+    },
+    {
+      "id": "homography_wrong_size",
+      "definition": "Transform",
+      "instance": {
+        "transform_id": "x",
+        "from_frame_id": "x",
+        "to_frame_id": "x",
+        "kind": "PLANAR_HOMOGRAPHY",
+        "matrix": [
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "units": "mm",
+        "calibration_evidence_ids": [],
+        "valid_from_mono_ns": "1",
+        "expires_at_mono_ns": "1",
+        "clock_domain_id": "x",
+        "scene_epoch": 0,
+        "policy_id": "x",
+        "origin_description": "example",
+        "x_axis_description": "example",
+        "y_axis_description": "example",
+        "handedness": "RIGHT_HANDED",
+        "support_region_id": "x"
+      }
+    },
+    {
+      "id": "zero_finite_attempts",
+      "definition": "FiniteBudgetPolicy",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "policy_id": "x",
+        "max_step_attempts": 0,
+        "max_session_attempts": 1,
+        "step_timeout_ns": "1",
+        "session_timeout_ns": "1",
+        "work_timeout_ns": "1",
+        "cleanup_timeout_ns": "1",
+        "calibration_ref": "x",
+        "owner_disposition_ref": "x",
+        "max_acquisition_jobs": 1,
+        "max_recovery_attempts": 0,
+        "max_delivery_status_queries": 0
+      }
+    },
+    {
+      "id": "mutable_frame",
+      "definition": "FrameLeaseDescriptor",
+      "instance": {
+        "transport_scope": "PROCESS_ONLY",
+        "resource_id": "x",
+        "lease_id": "x",
+        "consumer_id": "x",
+        "observation_id": "x",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "access": "WRITE",
+        "release_owner": "SensorHub",
+        "cancellation_generation": 0
+      }
+    },
+    {
+      "id": "ack_claims_user_success",
+      "definition": "DeliveryAcknowledgment",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "ack_id": "x",
+        "ticket_id": "x",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "cancellation_generation": 0,
+        "status": "USER_SUCCEEDED",
+        "reported_at_mono_ns": "1",
+        "adapter_sequence": 0
+      }
+    },
+    {
+      "id": "wrong_event_producer",
+      "definition": "Event",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "event_id": "x",
+        "type": "DetectionBatch",
+        "producer": "SafetyGate",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "producer_sequence": 0,
+        "emitted_at_mono_ns": "1",
+        "causation_event_ids": [],
+        "payload": {
+          "job_id": "x",
+          "observation": {
+            "observation_id": "x",
+            "captured_at_mono_ns": "1",
+            "quality": {
+              "status": "USABLE",
+              "score_raw": 0.0,
+              "policy_id": "x",
+              "failure_codes": []
+            }
+          },
+          "source": {
+            "type": "detector",
+            "provider": "local",
+            "model_id": "example",
+            "model_version": "example",
+            "adapter_version": "example"
+          },
+          "detections": []
+        },
+        "work_token": "x",
+        "producer_instance_id": "x"
+      }
+    },
+    {
+      "id": "unknown_actionable_world",
+      "definition": "WorldPredicateAssessment",
+      "instance": {
+        "assessment_id": "x",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "subject_id": "x",
+        "predicate": "class",
+        "value": null,
+        "epistemic_status": "UNKNOWN",
+        "world_revision": 0,
+        "assessed_at_mono_ns": "1",
+        "freshness": {
+          "assessed_at_mono_ns": "1",
+          "policy_id": "x",
+          "status": "UNKNOWN",
+          "score": 0.0,
+          "source_reliability_ref": "x",
+          "invalidation_event_ids": []
+        },
+        "supporting_evidence_ids": [],
+        "contradicting_evidence_ids": [],
+        "policy_id": "x",
+        "usable_for_action": true
+      }
+    }
+  ],
+  "semantic_boundary_cases": [
+    {
+      "id": "foreign_session",
+      "definition": "EvidenceRecord",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "evidence_id": "x",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "session_id": "foreign",
+        "observation_id": "x",
+        "observed_at_mono_ns": "1",
+        "wall_time_utc": "2026-12-04T10:00:00Z",
+        "source": {
+          "type": "detector",
+          "provider": "local",
+          "model_id": "example",
+          "model_version": "example",
+          "adapter_version": "example"
+        },
+        "subject_id": "x",
+        "predicate": "class",
+        "value": {
+          "kind": "text",
+          "text": "example"
+        },
+        "coordinate_frame": {
+          "kind": "IMAGE",
+          "frame_id": "x",
+          "observation_id": "x",
+          "transform_id": "x",
+          "units": "normalized"
+        },
+        "observation_quality": {
+          "status": "USABLE",
+          "score_raw": 0.0,
+          "policy_id": "x",
+          "failure_codes": []
+        },
+        "confidence_raw": 0.0,
+        "freshness": {
+          "assessed_at_mono_ns": "1",
+          "policy_id": "x",
+          "status": "CURRENT",
+          "score": 0.0,
+          "source_reliability_ref": "x",
+          "invalidation_event_ids": []
+        },
+        "epistemic_status": "OBSERVED_CURRENT",
+        "supporting_evidence_ids": [],
+        "contradicts_evidence_ids": [],
+        "expires_at_mono_ns": "1",
+        "privacy_class": "ephemeral"
+      },
+      "expected_structure": "ACCEPT",
+      "semantic_status": "NOT_RUN",
+      "intended_semantics": "reject or historical-only according to registry/context; cannot establish from JSON shape alone"
+    },
+    {
+      "id": "restarted_clock",
+      "definition": "EvidenceRecord",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "evidence_id": "x",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "old_clock",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "session_id": "x",
+        "observation_id": "x",
+        "observed_at_mono_ns": "1",
+        "wall_time_utc": "2026-12-04T10:00:00Z",
+        "source": {
+          "type": "detector",
+          "provider": "local",
+          "model_id": "example",
+          "model_version": "example",
+          "adapter_version": "example"
+        },
+        "subject_id": "x",
+        "predicate": "class",
+        "value": {
+          "kind": "text",
+          "text": "example"
+        },
+        "coordinate_frame": {
+          "kind": "IMAGE",
+          "frame_id": "x",
+          "observation_id": "x",
+          "transform_id": "x",
+          "units": "normalized"
+        },
+        "observation_quality": {
+          "status": "USABLE",
+          "score_raw": 0.0,
+          "policy_id": "x",
+          "failure_codes": []
+        },
+        "confidence_raw": 0.0,
+        "freshness": {
+          "assessed_at_mono_ns": "1",
+          "policy_id": "x",
+          "status": "CURRENT",
+          "score": 0.0,
+          "source_reliability_ref": "x",
+          "invalidation_event_ids": []
+        },
+        "epistemic_status": "OBSERVED_CURRENT",
+        "supporting_evidence_ids": [],
+        "contradicts_evidence_ids": [],
+        "expires_at_mono_ns": "1",
+        "privacy_class": "ephemeral"
+      },
+      "expected_structure": "ACCEPT",
+      "semantic_status": "NOT_RUN",
+      "intended_semantics": "reject or historical-only according to registry/context; cannot establish from JSON shape alone"
+    },
+    {
+      "id": "unrelated_revision",
+      "definition": "EvidenceRecord",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "evidence_id": "x",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 9,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "session_id": "x",
+        "observation_id": "x",
+        "observed_at_mono_ns": "1",
+        "wall_time_utc": "2026-12-04T10:00:00Z",
+        "source": {
+          "type": "detector",
+          "provider": "local",
+          "model_id": "example",
+          "model_version": "example",
+          "adapter_version": "example"
+        },
+        "subject_id": "x",
+        "predicate": "class",
+        "value": {
+          "kind": "text",
+          "text": "example"
+        },
+        "coordinate_frame": {
+          "kind": "IMAGE",
+          "frame_id": "x",
+          "observation_id": "x",
+          "transform_id": "x",
+          "units": "normalized"
+        },
+        "observation_quality": {
+          "status": "USABLE",
+          "score_raw": 0.0,
+          "policy_id": "x",
+          "failure_codes": []
+        },
+        "confidence_raw": 0.0,
+        "freshness": {
+          "assessed_at_mono_ns": "1",
+          "policy_id": "x",
+          "status": "CURRENT",
+          "score": 0.0,
+          "source_reliability_ref": "x",
+          "invalidation_event_ids": []
+        },
+        "epistemic_status": "OBSERVED_CURRENT",
+        "supporting_evidence_ids": [],
+        "contradicts_evidence_ids": [],
+        "expires_at_mono_ns": "1",
+        "privacy_class": "ephemeral"
+      },
+      "expected_structure": "ACCEPT",
+      "semantic_status": "NOT_RUN",
+      "intended_semantics": "dependency revalidation, not blanket reject"
+    },
+    {
+      "id": "expired_before_capture",
+      "definition": "EvidenceRecord",
+      "instance": {
+        "schema_version": "0.2.0-draft",
+        "evidence_id": "x",
+        "context": {
+          "session_id": "x",
+          "session_epoch": 0,
+          "clock_domain_id": "x",
+          "goal_revision": 0,
+          "task_revision": 0,
+          "goal_id": "x",
+          "task_id": "x"
+        },
+        "session_id": "x",
+        "observation_id": "x",
+        "observed_at_mono_ns": "99",
+        "wall_time_utc": "2026-12-04T10:00:00Z",
+        "source": {
+          "type": "detector",
+          "provider": "local",
+          "model_id": "example",
+          "model_version": "example",
+          "adapter_version": "example"
+        },
+        "subject_id": "x",
+        "predicate": "class",
+        "value": {
+          "kind": "text",
+          "text": "example"
+        },
+        "coordinate_frame": {
+          "kind": "IMAGE",
+          "frame_id": "x",
+          "observation_id": "x",
+          "transform_id": "x",
+          "units": "normalized"
+        },
+        "observation_quality": {
+          "status": "USABLE",
+          "score_raw": 0.0,
+          "policy_id": "x",
+          "failure_codes": []
+        },
+        "confidence_raw": 0.0,
+        "freshness": {
+          "assessed_at_mono_ns": "1",
+          "policy_id": "x",
+          "status": "CURRENT",
+          "score": 0.0,
+          "source_reliability_ref": "x",
+          "invalidation_event_ids": []
+        },
+        "epistemic_status": "OBSERVED_CURRENT",
+        "supporting_evidence_ids": [],
+        "contradicts_evidence_ids": [],
+        "expires_at_mono_ns": "1",
+        "privacy_class": "ephemeral"
+      },
+      "expected_structure": "ACCEPT",
+      "semantic_status": "NOT_RUN",
+      "intended_semantics": "reject or historical-only according to registry/context; cannot establish from JSON shape alone"
+    }
+  ]
+}

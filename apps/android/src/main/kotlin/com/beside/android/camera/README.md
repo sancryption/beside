@@ -2,4 +2,4 @@
 
 Reserved package: `com.beside.android.camera`.
 
-Future responsibility: CameraX capture, frame release and latest-frame backpressure. No feature behavior is implemented. Core contracts and authorized communication boundaries remain governed by AGENTS.md; ARC-001 must precede assistance implementation.
+`SessionCamera` implements the released local capture shell: CameraX KEEP_ONLY_LATEST, bounded synchronous metadata leases, sole physical release, generation checks and opt-in preview. No perception or guidance. See [increment boundaries and validation](../../../../../../../../../docs/development-increment.md). Device acceptance remains pending.

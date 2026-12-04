@@ -1,6 +1,6 @@
 # Initial engineering backlog
 
-Status: planning only; no item is implemented or accepted. IDs and dependencies follow Architecture C pp. 23–29. All future execution requires the relevant stage authorization. ARC-001 is planned here, not executed.
+Status: ARC-001 ACTIVE; third package accepted as working baseline with explicit partial dependency release for FE-001, CAM-001 and foundational SAF-001. Those three are IN_PROGRESS, not accepted. All other tasks remain unreleased. IDs and dependency order below are preserved from Architecture C pp. 23–29. See [implementation scope and validation](../development-increment.md).
 
 ## Priority proposal
 

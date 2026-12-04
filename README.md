@@ -10,7 +10,7 @@ The initial scope is low-risk, reversible tabletop tasks: packing specified item
 
 ## Project status
 
-Foundation setup only. Architecture C is finalized as the governing design; capabilities, algorithm efficacy, performance targets, and research hypotheses remain unverified until implementation and reproducible evaluation. Android/Kotlin/Gradle, core namespace packages, optional Python backend namespaces, tests and CI are scaffolded. No intelligence behavior is implemented; ARC-001 remains unstarted.
+Bounded native development is active for FE-001, CAM-001 and foundational SAF-001. The application contains the Beside interface, procedural iris, session controls and a local CameraX adapter. Runtime/device acceptance is pending; no intelligence behavior or physical guidance is implemented. ARC-001 remains open. Architecture C capabilities, efficacy and performance targets remain unverified.
 
 The production boundary is native Android/Kotlin with local core intelligence and optional, consented selected-frame cloud semantics. Final models and inference runtime remain unselected.
 
@@ -22,6 +22,6 @@ The production boundary is native Android/Kotlin with local core intelligence an
 - [Engineering backlog](docs/planning/engineering-backlog.md): dependencies and exit gates.
 - [ARC-001 execution plan](docs/planning/ARC-001-execution-plan.md): architecture-contract preparation and required decisions.
 
-Read `AGENTS.md` before contributing. Repository creation, commit and private GitHub publication are authorized. ARC-001 and intelligence feature implementation remain unstarted; no final models or project license are selected. The confidential architecture original and complete reproductions must never enter this repository.
+Read `AGENTS.md` before contributing. The owner released these three initial implementation tasks after accepting the third ARC-001 working baseline. Downstream intelligence remains unreleased; no final models or project license are selected. The confidential architecture original and complete reproductions must never enter this repository.
 
-See [development commands](docs/development.md), [complete repository tree](docs/repository-tree.md), [contribution guidelines](CONTRIBUTING.md), [license status](LICENSE-STATUS.md) and [risk register](docs/safety/risk-register.md). The static Android screen is only a foundation marker, not an assistive product.
+See [current increment](docs/development-increment.md), [approved design](docs/design/DESIGN.md), [development commands](docs/development.md), [complete repository tree](docs/repository-tree.md), [contribution guidelines](CONTRIBUTING.md), [license status](LICENSE-STATUS.md) and [risk register](docs/safety/risk-register.md). This capture shell does not yet provide assistive task execution.

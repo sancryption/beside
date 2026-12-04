@@ -1,0 +1,148 @@
+package com.beside.core.safety
+
+import java.util.UUID
+
+/** Implementation-local capture shell; does not activate a GoalSpec or TaskStep. */
+enum class CaptureState { INACTIVE, READY, CAPTURING, PAUSED, FAULT }
+enum class TaskCategory {
+    BOUNDED_TABLETOP, NAVIGATION, ROAD_CROSSING, COLLISION_CLEARANCE, EMERGENCY,
+    MEDICATION, HAZARDOUS_EQUIPMENT, PAYMENT, HOUSEHOLD_EXECUTION, UNKNOWN,
+}
+enum class TaskRejection { PROHIBITED, IMPLEMENTATION_UNAVAILABLE }
+enum class ControlMessage {
+    READY, SESSION_READY, CAMERA_STARTING, CAMERA_ACTIVE, PAUSED, ENDED, PERMISSION_REQUIRED,
+    CAMERA_UNAVAILABLE, CLEANUP_FAILED, CAPTURE_EXPIRED,
+}
+data class CaptureToken(val processNamespace: String, val session: Long, val generation: Long)
+data class CaptureSnapshot(
+    val state: CaptureState = CaptureState.INACTIVE,
+    val token: CaptureToken? = null,
+    val message: ControlMessage = ControlMessage.READY,
+    val cameraConfirmed: Boolean = false,
+)
+
+/** Explicit experimental limits, not calibrated task/scheduler policy. No persistence. */
+data class DevelopmentCapturePolicy(
+    val maxCaptureNs: Long = 600_000_000_000L,
+    val maxFrameLeaseNs: Long = 100_000_000L,
+) {
+    init {
+        require(maxCaptureNs in 1..600_000_000_000L)
+        require(maxFrameLeaseNs in 1..100_000_000L)
+    }
+}
+
+/** Serialized control fence shared by capture admission and all UI state feedback. */
+class SessionBoundary(
+    private val nowNs: () -> Long,
+    private val policy: DevelopmentCapturePolicy = DevelopmentCapturePolicy(),
+    private val namespace: String = UUID.randomUUID().toString(),
+) {
+    private var counter = 0L
+    private var generation = 0L
+    private var permission = false
+    private var consent = false
+    private var foreground = false
+    private var deadline = 0L
+    private var current = CaptureSnapshot()
+
+    @Synchronized fun snapshot(): CaptureSnapshot = current
+
+    @Synchronized fun start(): CaptureSnapshot {
+        if (current.state != CaptureState.INACTIVE) return current
+        counter = Math.addExact(counter, 1)
+        generation = Math.addExact(generation, 1)
+        consent = false
+        current = CaptureSnapshot(CaptureState.READY, token(), ControlMessage.SESSION_READY)
+        return current
+    }
+
+    @Synchronized fun permissions(granted: Boolean): CaptureSnapshot {
+        permission = granted
+        if (!granted && current.state == CaptureState.CAPTURING) pause(ControlMessage.PERMISSION_REQUIRED)
+        if (!granted && current.state == CaptureState.READY) current = current.copy(message = ControlMessage.PERMISSION_REQUIRED)
+        return current
+    }
+
+    @Synchronized fun foreground(value: Boolean): CaptureSnapshot {
+        foreground = value
+        if (!value) pause()
+        return current
+    }
+
+    @Synchronized fun enableCamera(explicitConsent: Boolean): CaptureSnapshot {
+        if (current.state != CaptureState.READY || !foreground) return current
+        consent = explicitConsent
+        if (!permission || !consent) {
+            current = current.copy(message = ControlMessage.PERMISSION_REQUIRED)
+            return current
+        }
+        deadline = Math.addExact(nowNs(), policy.maxCaptureNs)
+        current = current.copy(state = CaptureState.CAPTURING, message = ControlMessage.CAMERA_STARTING)
+        return current
+    }
+
+    @Synchronized fun admits(token: CaptureToken): Boolean {
+        if (current.state == CaptureState.CAPTURING && nowNs() >= deadline) pause(ControlMessage.CAPTURE_EXPIRED)
+        return current.token == token && current.state == CaptureState.CAPTURING &&
+            permission && consent && foreground
+    }
+
+    @Synchronized fun frameArrived(token: CaptureToken): Boolean {
+        if (!admits(token)) return false
+        current = current.copy(cameraConfirmed = true, message = ControlMessage.CAMERA_ACTIVE)
+        return true
+    }
+
+    @Synchronized fun pause(reason: ControlMessage = ControlMessage.PAUSED): CaptureSnapshot {
+        if (current.state in setOf(CaptureState.READY, CaptureState.CAPTURING)) {
+            generation = Math.addExact(generation, 1)
+            current = CaptureSnapshot(CaptureState.PAUSED, token(), reason)
+        }
+        return current
+    }
+
+    @Synchronized fun resume(): CaptureSnapshot {
+        if (current.state == CaptureState.PAUSED && foreground) {
+            // Resume returns to readiness. Camera needs new explicit consent, never automatic capture.
+            consent = false
+            current = current.copy(state = CaptureState.READY, message = ControlMessage.SESSION_READY)
+        }
+        return current
+    }
+
+    @Synchronized fun stop(): CaptureSnapshot {
+        generation = Math.addExact(generation, 1)
+        consent = false
+        if (current.state != CaptureState.FAULT) current = CaptureSnapshot(message = ControlMessage.ENDED)
+        return current
+    }
+
+    @Synchronized fun fail(token: CaptureToken, cleanup: Boolean = false): CaptureSnapshot {
+        if (cleanup) return cleanupFailed()
+        if (current.token != token) return current
+        generation = Math.addExact(generation, 1)
+        consent = false
+        current = CaptureSnapshot(
+            CaptureState.PAUSED, token(), ControlMessage.CAMERA_UNAVAILABLE,
+        )
+        return current
+    }
+
+    @Synchronized fun cleanupFailed(): CaptureSnapshot {
+        generation = Math.addExact(generation, 1)
+        consent = false
+        current = CaptureSnapshot(CaptureState.FAULT, token(), ControlMessage.CLEANUP_FAILED)
+        return current
+    }
+
+    /** Closed vocabulary only: generated text and physical instructions have no output route. */
+    @Synchronized fun authorizedStatus(): ControlMessage = current.message
+
+    fun rejectTask(category: TaskCategory): TaskRejection = when (category) {
+        TaskCategory.BOUNDED_TABLETOP -> TaskRejection.IMPLEMENTATION_UNAVAILABLE
+        else -> TaskRejection.PROHIBITED
+    }
+
+    private fun token() = CaptureToken(namespace, counter, generation)
+}

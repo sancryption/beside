@@ -1,0 +1,148 @@
+package com.beside.android.ui
+
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.beside.core.safety.*
+
+enum class ControlIcon { CAMERA, START, PAUSE, END, MENU }
+
+@Composable
+fun BesideScreen(
+    snapshot: CaptureSnapshot, status: String, supporting: String,
+    motionEnabled: Boolean, foreground: Boolean,
+    onPrimary: () -> Unit, onCamera: () -> Unit, onEnd: () -> Unit, onMenu: () -> Unit,
+) {
+    val inactive = snapshot.state == CaptureState.INACTIVE
+    val paused = snapshot.state == CaptureState.PAUSED
+    val fault = snapshot.state == CaptureState.FAULT
+    val primaryLabel = when { inactive -> "Start"; paused -> "Resume"; fault -> "Unavailable"; else -> "Pause" }
+    val cameraLabel = if (snapshot.cameraConfirmed) "Preview" else "Camera"
+    BoxWithConstraints(Modifier.fillMaxSize().background(BesideColors.Background).safeDrawingPadding()) {
+        val contentHeight = maxHeight
+        val irisWidth = (maxWidth * .68f).coerceAtMost(350.dp)
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+            .heightIn(min = contentHeight).padding(horizontal = 26.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("beside.", fontSize = 34.sp, fontWeight = FontWeight.Bold,
+                    letterSpacing = (-1.5).sp, color = BesideColors.Foreground,
+                    modifier = Modifier.semantics { heading() })
+                IconButton(onClick = onMenu, modifier = Modifier.size(48.dp)
+                    .border(1.dp, BesideColors.Secondary, CircleShape).semantics { contentDescription = "Menu" }) {
+                    LineIcon(ControlIcon.MENU, BesideColors.Foreground)
+                }
+            }
+            Spacer(Modifier.height(22.dp))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(7.dp).background(if (fault) BesideColors.Muted else BesideColors.Available, CircleShape))
+                Spacer(Modifier.width(9.dp))
+                Text(when {
+                    fault -> "UNAVAILABLE"
+                    snapshot.cameraConfirmed -> "CAMERA ACTIVE"
+                    paused -> "PAUSED"
+                    else -> "AVAILABLE"
+                }, color = BesideColors.Secondary, fontSize = 12.sp, letterSpacing = 2.sp)
+            }
+            Spacer(Modifier.height((contentHeight * .09f).coerceIn(24.dp, 76.dp)))
+            BesideIris(when {
+                fault -> IrisState.UNAVAILABLE
+                paused -> IrisState.PAUSED
+                snapshot.cameraConfirmed -> IrisState.VISUAL_ASSISTANCE
+                else -> IrisState.IDLE
+            }, Modifier.size(irisWidth), motionEnabled, foreground)
+            Spacer(Modifier.height(12.dp))
+            Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(status, fontSize = 27.sp, fontWeight = FontWeight.Medium,
+                    color = BesideColors.Foreground, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(9.dp))
+                Text(supporting, fontSize = 16.sp, color = BesideColors.Secondary, textAlign = TextAlign.Center)
+            }
+            Spacer(Modifier.height(22.dp))
+            // Static ornament, not a fabricated microphone amplitude signal.
+            Canvas(Modifier.size(144.dp, 20.dp).clearAndSetSemantics { }) {
+                for (i in 0..28) {
+                    val h = (3 + (i * 7 % 13)).dp.toPx()
+                    val x = i * size.width / 28
+                    drawLine(BesideColors.Muted, Offset(x, center.y - h / 2),
+                        Offset(x, center.y + h / 2), 1.4.dp.toPx(), StrokeCap.Round)
+                }
+            }
+            Spacer(Modifier.height((contentHeight * .07f).coerceIn(28.dp, 64.dp)))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Top) {
+                CircleControl(cameraLabel, ControlIcon.CAMERA, false, !inactive && !paused && !fault, onCamera, Modifier.weight(1f))
+                CircleControl(primaryLabel, if (inactive || paused || fault) ControlIcon.START else ControlIcon.PAUSE,
+                    true, !fault, onPrimary, Modifier.weight(1f))
+                CircleControl("End", ControlIcon.END, false, !inactive, onEnd, Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+}
+
+@Composable
+private fun CircleControl(label: String, icon: ControlIcon, primary: Boolean, enabled: Boolean,
+    action: () -> Unit, modifier: Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Button(onClick = action, enabled = enabled, shape = CircleShape,
+            modifier = Modifier.size(if (primary) 74.dp else 64.dp).semantics { contentDescription = label },
+            contentPadding = PaddingValues(0.dp),
+            border = if (primary) null else androidx.compose.foundation.BorderStroke(1.dp, BesideColors.Secondary),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = if (primary) BesideColors.Foreground else Color.Transparent,
+                contentColor = if (primary) BesideColors.Background else BesideColors.Foreground,
+                disabledContainerColor = if (primary) BesideColors.Secondary else Color.Transparent,
+                disabledContentColor = if (primary) BesideColors.Background else BesideColors.Secondary)) {
+            LineIcon(icon, if (primary) BesideColors.Background else BesideColors.Foreground)
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(label, fontSize = 15.sp, color = BesideColors.Secondary, textAlign = TextAlign.Center,
+            modifier = Modifier.clearAndSetSemantics { })
+    }
+}
+
+@Composable
+private fun LineIcon(icon: ControlIcon, color: Color) {
+    Canvas(Modifier.size(28.dp).clearAndSetSemantics { }) {
+        val s = size.width
+        val stroke = 1.6.dp.toPx()
+        fun line(x1: Float, y1: Float, x2: Float, y2: Float) = drawLine(color,
+            Offset(s * x1, s * y1), Offset(s * x2, s * y2), stroke, StrokeCap.Round)
+        when (icon) {
+            ControlIcon.CAMERA -> {
+                drawRoundRect(color, Offset(s * .08f, s * .2f), androidx.compose.ui.geometry.Size(s * .84f, s * .62f),
+                    androidx.compose.ui.geometry.CornerRadius(s * .12f), style = Stroke(stroke))
+                drawCircle(color, s * .19f, Offset(s * .5f, s * .51f), style = Stroke(stroke))
+            }
+            ControlIcon.MENU -> for (y in listOf(.28f, .5f, .72f)) line(.18f, y, .82f, y)
+            ControlIcon.END -> { line(.2f, .2f, .8f, .8f); line(.8f, .2f, .2f, .8f) }
+            ControlIcon.PAUSE -> { line(.35f, .2f, .35f, .8f); line(.65f, .2f, .65f, .8f) }
+            ControlIcon.START -> {
+                val path = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(s * .32f, s * .18f); lineTo(s * .78f, s * .5f)
+                    lineTo(s * .32f, s * .82f); close()
+                }
+                drawPath(path, color, style = Stroke(stroke))
+            }
+        }
+    }
+}
