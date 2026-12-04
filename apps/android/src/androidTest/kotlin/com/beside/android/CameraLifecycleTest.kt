@@ -15,7 +15,7 @@ import org.junit.Test
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
-/** Requires a real/emulated back camera. Consumes metadata only; never saves camera media. */
+/** Requires a real/emulated back camera. Consumes metadata/scalar quality only; never saves media. */
 class CameraLifecycleTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
@@ -33,7 +33,7 @@ class CameraLifecycleTest {
                 boundary.foreground(true); boundary.start(); boundary.permissions(true); boundary.enableCamera(true)
                 token = boundary.snapshot().token!!
                 camera = SessionCamera(compose.activity, compose.activity, boundary) {
-                    if (boundary.snapshot().cameraConfirmed) seen.countDown()
+                    if (boundary.snapshot().cameraConfirmed && camera?.qualityDiagnostic != null) seen.countDown()
                 }
                 camera!!.start(token)
             }
@@ -42,9 +42,16 @@ class CameraLifecycleTest {
                 assertNotNull(camera!!.diagnostic)
                 assertTrue(camera!!.diagnostic!!.width > 0)
                 assertTrue(camera!!.diagnostic!!.captureTimestampNs > 0)
+                val quality = camera!!.qualityDiagnostic!!
+                assertEquals(token, quality.token)
+                assertEquals(com.beside.core.quality.QualityKnowledge.UNKNOWN, quality.assessment.evidenceSufficiency)
+                assertTrue(quality.evaluationDurationNs >= 0)
+                assertNotNull("Real YUV camera should supply valid luma metrics", quality.assessment.metrics)
+                assertTrue(quality.assessment.metrics!!.sampleCount <= 4096)
                 boundary.stop(); camera!!.stop()
                 assertFalse(boundary.frameArrived(token))
                 assertNull(camera!!.diagnostic)
+                assertNull(camera!!.qualityDiagnostic)
             }
         } finally {
             compose.runOnUiThread { boundary.stop(); camera?.stop() }
@@ -61,6 +68,7 @@ class CameraLifecycleTest {
             boundary.stop(); camera.stop()
             assertFalse(boundary.admits(token))
             assertNull(camera.diagnostic)
+            assertNull(camera.qualityDiagnostic)
             assertEquals(CaptureState.INACTIVE, boundary.snapshot().state)
         }
     }

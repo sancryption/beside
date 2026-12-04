@@ -1,6 +1,6 @@
 # Initial engineering backlog
 
-Status: ARC-001 ACTIVE; third package accepted as working baseline with explicit partial dependency release for FE-001, CAM-001 and foundational SAF-001. Those three are IN_PROGRESS, not accepted. All other tasks remain unreleased. IDs and dependency order below are preserved from Architecture C pp. 23–29. See [implementation scope and validation](../development-increment.md).
+Status: ARC-001 ACTIVE; third package accepted as working baseline with explicit partial dependency release for FE-001, CAM-001 and foundational SAF-001. PR #13 is integrated as an owner-approved development baseline; these tasks remain IN_PROGRESS, not fully accepted. The owner additionally released QLT-001 on `feature/qlt-001`; its initial bounded measurements/candidates are IN_PROGRESS with empirical calibration and acceptance pending. All other tasks remain unreleased. IDs and dependency order below are preserved from Architecture C pp. 23–29. See [capture baseline](../development-increment.md) and [QLT-001 scope and validation](../qlt-001.md).
 
 ## Priority proposal
 

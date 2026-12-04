@@ -10,7 +10,7 @@ The initial scope is low-risk, reversible tabletop tasks: packing specified item
 
 ## Project status
 
-Bounded native development is active for FE-001, CAM-001 and foundational SAF-001. The application contains the Beside interface, procedural iris, session controls and a local CameraX adapter. Runtime/device acceptance is pending; no intelligence behavior or physical guidance is implemented. ARC-001 remains open. Architecture C capabilities, efficacy and performance targets remain unverified.
+Bounded native development is active for FE-001, CAM-001, foundational SAF-001 and QLT-001. The application contains the Beside interface, procedural iris, session controls, local CameraX acquisition and experimental scalar capture-quality measurements/candidates. Runtime/device acceptance and quality calibration are pending; no assistive task execution or physical guidance is implemented. ARC-001 remains open. Architecture C capabilities, efficacy and performance targets remain unverified.
 
 The production boundary is native Android/Kotlin with local core intelligence and optional, consented selected-frame cloud semantics. Final models and inference runtime remain unselected.
 
@@ -22,6 +22,6 @@ The production boundary is native Android/Kotlin with local core intelligence an
 - [Engineering backlog](docs/planning/engineering-backlog.md): dependencies and exit gates.
 - [ARC-001 execution plan](docs/planning/ARC-001-execution-plan.md): architecture-contract preparation and required decisions.
 
-Read `AGENTS.md` before contributing. The owner released these three initial implementation tasks after accepting the third ARC-001 working baseline. Downstream intelligence remains unreleased; no final models or project license are selected. The confidential architecture original and complete reproductions must never enter this repository.
+Read `AGENTS.md` before contributing. The owner released these initial implementation tasks and then QLT-001 after integrating PR #13 as the development baseline. Further downstream intelligence remains unreleased; no final models or project license are selected. The confidential architecture original and complete reproductions must never enter this repository.
 
 See [current increment](docs/development-increment.md), [approved design](docs/design/DESIGN.md), [development commands](docs/development.md), [complete repository tree](docs/repository-tree.md), [contribution guidelines](CONTRIBUTING.md), [license status](LICENSE-STATUS.md) and [risk register](docs/safety/risk-register.md). This capture shell does not yet provide assistive task execution.

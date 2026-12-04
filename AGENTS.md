@@ -1,5 +1,11 @@
 # Beside engineering instructions
 
+## Owner continuation release — 2026-12-04
+
+The owner approved PR #13 as a development baseline and authorized its merge after passing CI. The owner explicitly approved this PR's exception to the absent recorded GitHub review; it was merged at `8760d5ec832cf13db4c1f46b0ba303b7f45bfba5`. This is not a standing review exception. Subsequent PRs still require review and CI and must not be automatically merged.
+
+QLT-001 implementation is now released on `feature/qlt-001`, based on integrated main, within the existing capture-quality/coaching-candidate responsibility and safety/privacy boundaries. This supersedes the earlier instruction to wait for further QLT-001 authorization. Prioritize functionality; preserve `docs/design/DESIGN.md` and its approved reference direction for later visual refinement. Do not redesign the UI. ARC-001 remains ACTIVE; no unresolved schema, empirical threshold or downstream intelligence task is approved by this release. Experimental quality measurements/candidates must not claim calibrated usability, task framing, occlusion recognition or evidence sufficiency. Full camera, TalkBack, instrumentation, performance and device acceptance remain pending; phone launch/UI smoke and CI success do not close them.
+
 ## Engineering workflow — owner update 2026-12-04
 
 Visibility update: the owner explicitly requests that `sancryption/beside` remain PUBLIC. This supersedes earlier private-publication directions. Do not restore private visibility without a new owner instruction. Public visibility does not authorize confidential source originals/full reproductions, credentials, raw media, SDKs, caches or APK binaries in Git.

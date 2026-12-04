@@ -1,2 +1,2 @@
-/** Namespace reserved for capture quality; no behavior implemented. */
+/** Bounded capture-quality candidates; no authoritative evidence admission or direct communication. */
 package com.beside.core.quality

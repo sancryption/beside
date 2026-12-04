@@ -2,6 +2,8 @@
 
 Status: first-package interpretation [PROPOSED], 2026-12-04. All implementation and acceptance checks NOT_STARTED / NOT_RUN. No requirement is accepted by this table. Responsible modules are technical owners; individual assignees remain UNASSIGNED.
 
+Implementation continuation: the statement above describes the original planning table. FR-C01/C02/C03/C17/C18/C19/C20 have partial capture-shell implementation; FR-C04 now has initial QLT-001 measurements/candidates and synthetic regressions. See [capture validation](../development-increment.md) and [QLT-001 validation](../qlt-001.md); machine-readable statuses are in [requirements.csv](requirements.csv). No end-to-end acceptance is implied. Framing, occlusion, calibrated quality/sufficiency and device/accessibility acceptance remain pending.
+
 Source basis: read-only audit of the external 31-page Architecture C source on 2026-12-04; FR-C01/C02 p. 2, FR-C03–C19 p. 3, FR-C20 p. 4. See [source audit](ARC-001-source-audit.md) for fingerprint, version distinction, findings and limits. These are concise interpretations, not source quotations. Independent review remains pending.
 
 | Requirement | Responsible modules | Engineering tasks | Planned check | Acceptance criterion / target | Missing specification |

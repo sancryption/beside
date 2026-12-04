@@ -1,6 +1,7 @@
 package com.beside.android.camera
 
 import android.content.Context
+import android.graphics.ImageFormat
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Handler
@@ -10,6 +11,7 @@ import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
 import androidx.camera.core.CameraInfo
+import androidx.camera.core.ImageProxy
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.view.PreviewView
 import androidx.core.content.ContextCompat
@@ -18,6 +20,7 @@ import com.beside.core.contracts.FrameOwner
 import com.beside.core.safety.CaptureToken
 import com.beside.core.safety.SessionBoundary
 import com.beside.core.safety.DevelopmentCapturePolicy
+import com.beside.core.quality.*
 
 data class CaptureDiagnostic(
     val observationId: String,
@@ -28,7 +31,16 @@ data class CaptureDiagnostic(
     val height: Int,
 )
 
-/** Main-executor metadata consumer only. No inference, copying, persistence or async readers. */
+data class CaptureQualityDiagnostic(
+    val observationId: String,
+    val token: CaptureToken,
+    val receivedElapsedNs: Long,
+    val evaluatedElapsedNs: Long,
+    val evaluationDurationNs: Long,
+    val assessment: CaptureQualityAssessment,
+)
+
+/** One bounded synchronous reader. Only metadata and scalar quality candidates leave the callback. */
 class SessionCamera(
     private val context: Context,
     private val owner: LifecycleOwner,
@@ -44,7 +56,11 @@ class SessionCamera(
     private var cameraInfo: CameraInfo? = null
     private var active: CaptureToken? = null
     private var sequence = 0L
+    private val quality = CaptureQualityEvaluator()
+    private val cadence = QualitySampleCadence(quality.policy.sampleIntervalNs)
     var diagnostic: CaptureDiagnostic? = null
+        private set
+    var qualityDiagnostic: CaptureQualityDiagnostic? = null
         private set
 
     fun start(token: CaptureToken) {
@@ -65,11 +81,13 @@ class SessionCamera(
                 provider = cameraProvider
                 val useCase = ImageAnalysis.Builder()
                     .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                    .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_YUV_420_888)
                     .build()
                 analysis = useCase
                 useCase.setAnalyzer(executor) { image ->
                     val frame = FrameOwner(SystemClock::elapsedRealtimeNanos,
                         SystemClock.elapsedRealtimeNanos() + policy.maxFrameLeaseNs) { image.close() }
+                    var candidate: CaptureQualityDiagnostic? = null
                     try {
                         frame.read {
                             boundary.permissions(ContextCompat.checkSelfPermission(context,
@@ -81,12 +99,22 @@ class SessionCamera(
                                     sequence, image.imageInfo.timestamp,
                                     SystemClock.elapsedRealtimeNanos(), image.width, image.height,
                                 )
+                                val received = diagnostic!!.receivedElapsedNs
+                                if (cadence.claim(received)) {
+                                    val started = SystemClock.elapsedRealtimeNanos()
+                                    val assessment = assess(image)
+                                    val finished = SystemClock.elapsedRealtimeNanos()
+                                    candidate = CaptureQualityDiagnostic(diagnostic!!.observationId, token,
+                                        received, finished, finished - started, assessment)
+                                }
                             }
                         }
                     } catch (_: Exception) {
                         boundary.fail(token)
                     } finally {
                         try { frame.drain() } catch (_: Exception) { boundary.fail(token, cleanup = true) }
+                        // Publish only after reader deadline and release checks succeed. Stop revokes candidates.
+                        if (active == token && boundary.admits(token)) candidate?.let { qualityDiagnostic = it }
                         if (!boundary.admits(token)) stop()
                         changed()
                     }
@@ -106,6 +134,18 @@ class SessionCamera(
                 changed()
             }
         }, executor)
+    }
+
+    private fun assess(image: ImageProxy): CaptureQualityAssessment {
+        if (image.format != ImageFormat.YUV_420_888) return quality.unavailable(QualityFinding.UNSUPPORTED_FORMAT)
+        return try {
+            val crop = image.cropRect
+            val y = image.planes.firstOrNull() ?: return quality.unavailable(QualityFinding.INVALID_LUMA)
+            quality.evaluate(LumaPlane.cropped(y.buffer, image.width, image.height,
+                crop.left, crop.top, crop.right, crop.bottom, y.rowStride, y.pixelStride))
+        } catch (_: IllegalArgumentException) {
+            quality.unavailable(QualityFinding.INVALID_LUMA)
+        }
     }
 
     fun showPreview(view: PreviewView?) {
@@ -147,6 +187,8 @@ class SessionCamera(
             preview = null
             cameraInfo = null
             diagnostic = null
+            qualityDiagnostic = null
+            cadence.reset()
         }
     }
 
