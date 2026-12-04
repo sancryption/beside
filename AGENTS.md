@@ -1,10 +1,10 @@
 # Beside engineering instructions
 
-## UI refinement owner continuation — 2026-12-04
+## TRK-001 and UI owner continuation — 2026-12-04
 
-The owner explicitly authorized PR #16 merge after recorded review and successful Foundation CI 47379730145 (all four jobs). It merged at `bf36bcb11dd78bdeb2534247c9e460887fc37d2f`; OCR-001 remains IN_PROGRESS, with the measured 1922.70 ms emulator p95 missed provisional target and all pending acceptance checks preserved. Main was clean and synchronized before the two released workstreams.
+The owner directly authorized PR #16 merge after review and successful final-head Foundation CI 47379730145 (all four jobs). It merged at `bf36bcb11dd78bdeb2534247c9e460887fc37d2f`. OCR comparison now rejects cross-observation candidate-ID reuse; terminal callbacks run outside the adapter monitor. OCR-001 remains IN_PROGRESS. Preserve the measured 1922.70 ms emulator p95 as a missed 1500 ms provisional target, and all OCR/DET/QLT/ARC acceptance gaps.
 
-The owner released TRK-001 on `feature/trk-001` and visual refinement on separate `feature/ui-refinement`, with separate commits and PRs. The new supplied logo, main screen and iris supersede conflicting old visual direction. Native UI refinement must preserve CameraX, session/permission/cancellation/safety boundaries, truthful states, accessibility, font scaling and reduced motion. No fake audio/recognition states, new intelligence authority or downstream release. The tracking implementation remains in its separate PR. Public visibility is explicitly required. New PRs require review and CI and must not be automatically merged. ARC/QLT/DET/OCR acceptance gaps remain open.
+From clean synchronized main, the owner released actual TRK-001 on `feature/trk-001` and native visual refinement on `feature/ui-refinement`, with separate commits and PRs. Work sequentially or in separate worktrees. TRK-001 permits bounded ByteTrack-style candidate association, motion/lifecycle/ambiguity, provenance and deterministic synthetic experiments; no authoritative world-state mutation, identity proof, final runtime selection or downstream task release. The supplied new symbol, screen and iris references supersede conflicting old visual direction; preserve genuine controls, CameraX, accessibility, reduced motion and truthful states. Public visibility remains explicitly required. New TRK/UI PRs require review and CI and must not be automatically merged. Prepare an integrated handset quality/detection/OCR/tracking milestone; device evidence and all existing pending acceptance requirements remain open.
 
 ## OCR-001 owner continuation release — 2026-12-04
 

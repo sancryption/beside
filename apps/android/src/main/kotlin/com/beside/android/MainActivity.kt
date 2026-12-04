@@ -23,6 +23,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -83,25 +84,36 @@ class MainActivity : ComponentActivity() {
                         refresh()
                     }, onCamera = { if (snapshot.cameraConfirmed) preview = true else cameraConsent = true },
                     onEnd = ::endSession, onMenu = { menu = true })
-                if (cameraConsent) AlertDialog(onDismissRequest = { cameraConsent = false },
-                    title = { Text("Use your camera?") },
-                    text = { Column(Modifier.verticalScroll(rememberScrollState())) {
-                        Text("Capture and measure basic image quality locally for this session, for up to 10 minutes. Frames are released after analysis. No images are saved or uploaded. Recognition and physical guidance are not available. You can pause or end at any time.")
-                    } },
-                    confirmButton = { TextButton(onClick = {
-                        cameraConsent = false
-                        if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-                            boundary.permissions(true)
-                            beginCapture()
-                        } else {
-                            permissionPending = snapshot.token
-                            permissionRequest.launch(Manifest.permission.CAMERA)
+                if (cameraConsent) Dialog(onDismissRequest = { cameraConsent = false }) {
+                    Surface(color = BesideColors.Background, shape = MaterialTheme.shapes.extraLarge) {
+                        Column(Modifier.fillMaxWidth()
+                            .heightIn(max=LocalConfiguration.current.screenHeightDp.dp*.85f)
+                            .padding(24.dp).semantics { paneTitle="Camera consent" }) {
+                            Text("Use your camera?",style=MaterialTheme.typography.headlineSmall,
+                                modifier=Modifier.semantics { heading() })
+                            Spacer(Modifier.height(16.dp))
+                            Column(Modifier.weight(1f,fill=false).verticalScroll(rememberScrollState())) {
+                                Text("Capture and measure basic image quality locally for this session, for up to 10 minutes. Frames are released after analysis. No images are saved or uploaded. Recognition and physical guidance are not available. You can pause or end at any time.",
+                                    style=MaterialTheme.typography.bodyMedium)
+                            }
+                            Spacer(Modifier.height(12.dp))
+                            TextButton(modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), onClick = {
+                                cameraConsent = false
+                                if (ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                                    boundary.permissions(true)
+                                    beginCapture()
+                                } else {
+                                    permissionPending = snapshot.token
+                                    permissionRequest.launch(Manifest.permission.CAMERA)
+                                }
+                            }) { Text("Allow local camera") }
+                            TextButton(modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),
+                                onClick = { cameraConsent = false }) { Text("Not now") }
+                            TextButton(modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),
+                                onClick = ::endSession) { Text("End session") }
                         }
-                    }) { Text("Allow local camera") } },
-                    dismissButton = { Column {
-                        TextButton(onClick = { cameraConsent = false }) { Text("Not now") }
-                        TextButton(onClick = ::endSession) { Text("End session") }
-                    } })
+                    }
+                }
                 if (preview && snapshot.cameraConfirmed) Dialog(onDismissRequest = { preview = false }) {
                     DisposableEffect(Unit) { onDispose { camera.showPreview(null) } }
                     Surface(color = BesideColors.Background) {

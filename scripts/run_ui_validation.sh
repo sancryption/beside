@@ -20,7 +20,7 @@ adb pull /sdcard/beside-iris.mp4 "$output/iris-animation.mp4"
 adb shell rm /sdcard/beside-iris.mp4
 adb shell dumpsys gfxinfo com.beside.android > "$output/gfxinfo.txt"
 # Separate bounded processes identify the failing check and preserve captures on timeout.
-for spec in 'VisualValidationTest:1:90' 'IrisRenderingTest:1:90' 'SessionScreenTest:4:240'; do
+for spec in 'VisualValidationTest:1:90' 'IrisRenderingTest:1:90' 'SessionScreenTest:5:240'; do
   IFS=: read -r test_class count seconds <<< "$spec"
   if ! timeout "$seconds" adb shell am instrument -w -e timeout_msec 60000 -e class "com.beside.android.$test_class" com.beside.android.test/androidx.test.runner.AndroidJUnitRunner > "$output/$test_class.txt"; then
     cat "$output/$test_class.txt"; exit 1
@@ -35,7 +35,7 @@ adb shell wm size 720x1280
 adb shell wm density 320
 adb shell am force-stop com.beside.android
 timeout 240s adb shell am instrument -w -e timeout_msec 60000 -e class com.beside.android.SessionScreenTest com.beside.android.test/androidx.test.runner.AndroidJUnitRunner > "$output/large-font-tests.txt"
-if ! grep -Eq 'OK \(4 tests\)' "$output/large-font-tests.txt"; then cat "$output/large-font-tests.txt"; exit 1; fi
+if ! grep -Eq 'OK \(5 tests\)' "$output/large-font-tests.txt"; then cat "$output/large-font-tests.txt"; exit 1; fi
 adb pull /sdcard/Android/data/com.beside.android/files/ui-validation "$output/instrumented"
 adb shell am start -W -n com.beside.android/.MainActivity
 sleep 2

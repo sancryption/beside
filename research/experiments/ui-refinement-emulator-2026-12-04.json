@@ -48,10 +48,76 @@
         "boundary": "dumpsys gfxinfo after reset during six-second native screenrecord; coarse histogram bins"
       },
       "visual_inspection": "Actual capture confirms control-label alignment/clipping fix and more irregular thread curvature. Genuine Start and native Android bars intentionally differ from reference listening/iOS state."
+    },
+    {
+      "revision": "92e4af9a23fed405c5144c70b62e43e447a74551",
+      "run_url": "https://github.com/sancryption/beside/actions/runs/47392131436",
+      "artifact_id": 15872535021,
+      "artifact_sha256": "0446ebc7ee55ae1b87e7b3348a1a2befc163c1648c113503c07edf19bc5f0de6",
+      "result": "FUNCTIONAL_CHECKS_PASS_PERFORMANCE_NOT_ACCEPTED",
+      "default_instrumentation_cases": 6,
+      "compact_large_font_cases": 4,
+      "display_matrix": [
+        {
+          "pixels": [
+            1080,
+            1920
+          ],
+          "density_dpi": 420,
+          "font_scale": 1.0
+        },
+        {
+          "pixels": [
+            720,
+            1280
+          ],
+          "density_dpi": 320,
+          "font_scale": 1.6
+        },
+        {
+          "pixels": [
+            1200,
+            2400
+          ],
+          "density_dpi": 420,
+          "font_scale": 1.0
+        }
+      ],
+      "pixel_checks": {
+        "interior_changed": 21048,
+        "pupil_and_outer_boundary_changed": 0,
+        "reduced_motion": "PIXEL_STABLE",
+        "background": "PIXEL_STABLE"
+      },
+      "gfxinfo_recording_histogram": {
+        "frames": 237,
+        "janky_frames": 138,
+        "janky_percent": 58.23,
+        "p50_ms": 57,
+        "p95_ms": 93
+      },
+      "window_frame_metrics": {
+        "captured_frames": 180,
+        "warmup_frames_dropped": 20,
+        "samples": 160,
+        "p50_ns": 66985503,
+        "p95_ns": 144195898,
+        "over_16670000_ns": 160,
+        "boundary": "Real-time inactive app window TOTAL_DURATION; 6-second wait plus screenshot/delivery before listener removal; no screenrecord during measurement"
+      },
+      "renderer": {
+        "total_fibres": 1600,
+        "cached_resting_fibres": 1536,
+        "live_curvature_paths": 64,
+        "live_draw_batches": 4,
+        "max_ui_artwork_cache_bytes": 4194304
+      },
+      "visual_review": "Inspected real default, compact 1.6x-font, tall, settings and consent captures against owner references. Default control clipping fixed; compact controls reachable by scroll. Consent capture occurred during native transition; final capture waits for settling and pins consent actions.",
+      "performance_acceptance": "NOT_ACCEPTED: software-emulator frame timings exceed 16.67 ms; handset evidence remains pending; no target relaxed."
     }
   ],
   "pending": [
-    "Final optimized renderer measurements and real pixel checks",
+    "Final consent pinned-action/default+large-font regression and settled captures",
     "Physical handset animation/camera/thermal/TalkBack/BLV acceptance",
     "ARC/QLT/DET/OCR pending acceptance and missed OCR target unchanged"
   ]

@@ -37,6 +37,13 @@ class SessionScreenTest {
         compose.onNodeWithText("Close").performClick()
         compose.onNodeWithContentDescription("Start").performScrollTo().assertIsDisplayed()
     }
+    @Test fun consentKeepsEndSessionVisibleAtCurrentFontScale() {
+        compose.onNodeWithContentDescription("Start").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Camera").performScrollTo().performClick()
+        compose.onNodeWithText("End session").assertIsDisplayed().performClick()
+        compose.onNodeWithText("Session ended.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("CAMERA ACTIVE").assertDoesNotExist()
+    }
 
     @Test fun cameraCanStartPreviewAndStopThroughExistingSessionControls() {
         val instrumentation=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
@@ -54,6 +61,7 @@ class SessionScreenTest {
     }
     private fun saveActualUi(name:String) {
         compose.waitForIdle()
+        android.os.SystemClock.sleep(500) // Let the native dialog window finish its real-time transition.
         val instrumentation=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
         val context=instrumentation.targetContext
         val scale=if(context.resources.configuration.fontScale>1.1f) "large-font" else "default"
