@@ -1,6 +1,6 @@
 # Development setup and validation limits
 
-FE-001, CAM-001, foundational SAF-001, QLT-001 and DET-001 candidate development is released; ARC-001 remains open. See [capture baseline](development-increment.md) and [quality scope and validation](qlt-001.md). The backend still contains namespace packages only. DET-001 adds native candidate tensor decoding and isolated host ONNX experiments; Android model loading/camera inference is pending. There is no semantic endpoint, tracker, ledger, scheduler, verifier or physical guidance. See [DET-001 scope and validation](det-001.md).
+FE-001, CAM-001, foundational SAF-001, QLT-001, DET-001 candidate development and OCR-001 local ROI development are released; ARC-001 remains open. See [capture baseline](development-increment.md) and [quality scope and validation](qlt-001.md). The backend still contains namespace packages only. DET-001 adds native candidate tensor decoding and isolated host ONNX experiments; Android model loading/camera inference is pending. OCR-001 adds a real bundled ML Kit Latin adapter, with ROI extraction and candidate-only text/association semantics; device accuracy/performance remain pending. There is no semantic endpoint, tracker, ledger, scheduler, verifier or physical guidance. See [OCR-001](ocr-001.md). See [DET-001 scope and validation](det-001.md).
 
 ## Toolchain defaults
 
@@ -8,7 +8,7 @@ Use JDK 17, Gradle Wrapper 8.11.1, AGP 8.9.2, Kotlin/Compose compiler 2.2.20, SD
 
 References: [AGP compatibility](https://developer.android.com/build/releases/agp-8-9-0-release-notes), [Kotlin Gradle compatibility](https://kotlinlang.org/docs/gradle-configure-project.html), [Compose plugin](https://developer.android.com/develop/ui/compose/compiler), [Gradle Wrapper verification](https://docs.gradle.org/current/userguide/gradle_wrapper.html). Pinning an older compatible release is not a claim it is the latest or free of vulnerabilities; dependency updates need review.
 
-The namespace/application ID `com.beside.android`, minSdk 26 and SDK 35 are scaffold defaults only. Verify device compatibility and current release policy before distribution. No inference runtime, final model, cloud provider, storage encryption mechanism, release signing or project license is selected.
+The namespace/application ID `com.beside.android`, minSdk 26 and SDK 35 are scaffold defaults only. Verify device compatibility and current release policy before distribution. No benchmark-selected detector runtime/final detector, cloud provider, storage encryption mechanism, release signing or project license is selected. OCR uses the authorized bundled ML Kit Latin direction; this is not OCR accuracy or language/device acceptance.
 
 ## Commands
 

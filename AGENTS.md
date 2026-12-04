@@ -1,5 +1,11 @@
 # Beside engineering instructions
 
+## OCR-001 owner continuation release — 2026-12-04
+
+The owner explicitly authorized review and merge of PR #15 as an incremental development baseline after correctness/regression/confidentiality/dependency review and successful CI. Review found no substantive issues within its declared scope; Foundation run 47368439626 passed all three jobs. PR #15 was merged at `53aa62271b61d8df6feac16c96b801a7a7f80c43`. DET-001 remains IN_PROGRESS, not complete or accepted. Handset inference, accuracy/calibration, camera-worker integration, model/runtime selection and all other pending requirements in `docs/det-001.md` remain open.
+
+From synchronized clean main, the owner released actual OCR-001 implementation on `feature/ocr-001`: local ML Kit v2 direction, bounded on-demand ROI extraction, text boxes/provenance, candidate object association, cancellation/deadlines and explicit ambiguity. Recognized text never establishes physical identity, mutates authoritative world state or authorizes guidance. Preserve duplicate/partial/unreadable/conflicting observations. No new collection, cloud transfer, canonical schema freeze or other downstream task is released. Keep all QLT-001 and DET-001 acceptance gaps pending, and preserve the UI, procedural iris and DESIGN.md. Normal review/CI is required for the new OCR PR; it is not authorized for automatic merge.
+
 ## DET-001 owner continuation release — 2026-12-04
 
 The owner explicitly released DET-001: object detection adapter, model feasibility investigation and candidate benchmarking on `feature/det-001` from updated main. This supersedes earlier downstream restrictions for this bounded task only. PR #14 was still open when checked; it passed Foundation CI at `f43ee81`, was reviewed without substantive findings and merged at `6cba9feb77b65ea2eb37dd23dc827e9d52d638c8` under the owner's explicit existing-baseline review exception. Main was clean and synchronized before branching. This exception does not authorize automatic merge of the new DET-001 PR.

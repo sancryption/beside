@@ -1,5 +1,12 @@
 {
   "schema_version": 1,
-  "status": "none_selected",
-  "artifacts": []
+  "status": "no_final_detector_or_benchmark_runtime_selected",
+  "artifacts": [],
+  "bundled_ocr_sdk": {
+    "coordinate": "com.google.mlkit:text-recognition:16.0.1",
+    "direction": "owner-approved on-device OCR; initial Latin adapter",
+    "internal_model_version": null,
+    "artifact_manifest": "data/manifests/ocr-001-sdk.json",
+    "acceptance": "IN_PROGRESS_DEVICE_ACCURACY_AND_CALIBRATION_PENDING"
+  }
 }
