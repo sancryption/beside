@@ -151,6 +151,7 @@ Beside/
 │   │   │               └── beside/
 │   │   │                   └── core/
 │   │   │                       └── quality/
+│   │   │                           ├── CaptureQuality.kt
 │   │   │                           └── Package.kt
 │   │   └── README.md
 │   ├── recovery/
@@ -200,6 +201,7 @@ Beside/
 │   │           └── com/
 │   │               └── beside/
 │   │                   └── core/
+│   │                       ├── CaptureQualityTest.kt
 │   │                       ├── FrameOwnerTest.kt
 │   │                       ├── README.md
 │   │                       └── SessionBoundaryTest.kt
@@ -315,6 +317,7 @@ Beside/
 │   │   └── requirements.md
 │   ├── development-increment.md
 │   ├── development.md
+│   ├── qlt-001.md
 │   ├── repository-setup.md
 │   └── repository-tree.md
 ├── evaluation/
@@ -323,6 +326,7 @@ Beside/
 │   ├── baselines/
 │   │   └── README.md
 │   ├── fixtures/
+│   │   ├── quality-v0.1.md
 │   │   └── README.md
 │   ├── metrics/
 │   │   └── README.md

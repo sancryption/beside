@@ -1,5 +1,7 @@
 # Native capture increment — 2026-12-04
 
+Continuation: PR #13 passed both remote CI jobs and was merged at `8760d5e` following owner baseline approval and a specific exception for its absent recorded GitHub review. This is a development baseline, not a production release or full acceptance. The earlier validation records below remain historical. The owner released [QLT-001](qlt-001.md) from integrated main; visual refinement is deferred and DESIGN.md is preserved. Further PRs retain normal review/CI requirements.
+
 Owner-reported physical-device evidence: Beside was installed on the owner's Android phone and successfully launched; the UI worked in a manual smoke test. This confirms launch/UI smoke only. Camera, TalkBack, instrumentation, animation performance and full device acceptance remain NOT_RUN/unverified. Earlier statements below about unavailable launch evidence describe the original engineering validation session, before this owner confirmation. No ARC-001 decision is closed by this smoke test.
 
 Owner release: FE-001, CAM-001, foundational SAF-001 only, following acceptance of the third ARC-001 review baseline. ARC-001 remains open. This increment does not implement goal execution or the EWGTL intelligence pipeline.

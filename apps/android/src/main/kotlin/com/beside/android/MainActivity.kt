@@ -83,7 +83,7 @@ class MainActivity : ComponentActivity() {
                     onEnd = ::endSession, onMenu = { menu = true })
                 if (cameraConsent) AlertDialog(onDismissRequest = { cameraConsent = false },
                     title = { Text("Use your camera?") },
-                    text = { Text("Capture locally for this session, for up to 10 minutes. Frames are released after acquisition. No images are saved or uploaded. Recognition and physical guidance are not available. You can pause or end at any time.") },
+                    text = { Text("Capture and measure basic image quality locally for this session, for up to 10 minutes. Frames are released after analysis. No images are saved or uploaded. Recognition and physical guidance are not available. You can pause or end at any time.") },
                     confirmButton = { TextButton(onClick = {
                         cameraConsent = false
                         if (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
@@ -131,8 +131,10 @@ class MainActivity : ComponentActivity() {
                     } }, confirmButton = { TextButton(onClick = { menu = false }) { Text("Close") } })
                 if (diagnostics && BuildConfig.DEBUG) AlertDialog(onDismissRequest = { diagnostics = false },
                     title = { Text("Development diagnostics") },
-                    text = { Text("Capture-only development shell\nState: ${snapshot.state}\n" +
+                    text = { Text("Local capture and quality development shell\nState: ${snapshot.state}\n" +
                         "Latest metadata: ${camera.diagnostic ?: "No frame"}\n" +
+                        "Latest quality sample: ${camera.qualityDiagnostic ?: "Not sampled"}\n" +
+                        "Quality thresholds are experimental. Occlusion, framing and evidence sufficiency remain UNKNOWN. Candidates are not spoken.\n" +
                         "Sensor timestamp and process elapsed time are separate clock fields. No latency inference.\n" +
                         "No task execution, speech, cloud or media storage.") },
                     confirmButton = { TextButton(onClick = { diagnostics = false }) { Text("Close") } },
