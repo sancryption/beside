@@ -16,8 +16,8 @@ enum class IrisState { IDLE, LISTENING, PROCESSING, SPEAKING, VISUAL_ASSISTANCE,
 
 /** Shared angular field makes neighboring fibres flow together, with smaller independent detail. */
 private fun flow(angle: Float, radius: Float): Float =
-    .026f*sin(angle*7f+radius*9f) + .013f*sin(angle*17f-radius*12f) +
-        .007f*sin(angle*31f+radius*21f)
+    .035f*sin(angle*7f+radius*9f) + .018f*sin(angle*17f-radius*12f) +
+        .010f*sin(angle*31f+radius*21f)
 
 private class Fibre(val angle: Float, val start: Float, val end: Float, val bend: Float,
     val phase: Float, val light: Float, val width: Float) {
@@ -25,8 +25,13 @@ private class Fibre(val angle: Float, val start: Float, val end: Float, val bend
     val angles=FloatArray(19) { i ->
         val r=radii[i]
         angle + flow(angle,r) + bend*sin((r-start)/(end-start)*PI.toFloat()) +
-            .004f*sin(r*47f+phase)*sin((r-start)/(end-start)*PI.toFloat())
+            .012f*sin(r*37f+phase)*sin((r-start)/(end-start)*PI.toFloat())
     }
+    val baseX=FloatArray(19) { cos(angles[it])*radii[it] }
+    val baseY=FloatArray(19) { sin(angles[it])*radii[it] }
+    val sway=FloatArray(19) { sin((radii[it]-.195f)/.805f*PI.toFloat()).coerceAtLeast(0f)*.012f }
+    val tension=FloatArray(19) { sway[it]*.5f*sin(radii[it]*11f) }
+    val bucket=(((phase*10).toInt()%3)*4+((light-.13f)/.37f*4).toInt().coerceIn(0,3))*2 + if(width<.001f) 0 else 1
 }
 private class IrisGeometry {
     val fibres=Random(0xBE51DE).let { random ->
@@ -40,7 +45,8 @@ private class IrisGeometry {
                 .00065f+random.nextFloat()*.0007f)
         }
     }
-    val path=Path()
+    // Batch subpaths by tone/brightness/width: 24 draws instead of 1600 separate GPU commands.
+    val paths=Array(24) { Path() }
     val disc=Path()
 }
 
@@ -81,26 +87,30 @@ fun BesideIris(state: IrisState, modifier: Modifier=Modifier, motionEnabled: Boo
         geometry.disc.reset()
         geometry.disc.addOval(androidx.compose.ui.geometry.Rect(center-Offset(radius,radius),center+Offset(radius,radius)))
         clipPath(geometry.disc) {
+            geometry.paths.forEach { it.reset() }
             geometry.fibres.forEach { fibre ->
                 val tension=sin(p+fibre.phase)
                 val coherent=sin(p+fibre.angle*5f)
-                geometry.path.reset()
+                val path=geometry.paths[fibre.bucket]
                 for(i in fibre.radii.indices) {
-                    val r=fibre.radii[i]
-                    val envelope=sin((r-.195f)/.805f*PI.toFloat()).coerceAtLeast(0f)
                     // Tangential motion changes individual threads, without moving the disc or image.
-                    val a=fibre.angles[i]+motion*envelope*(.012f*coherent+.006f*tension*sin(r*11f))
-                    val x=center.x+cos(a)*radius*r
-                    val y=center.y+sin(a)*radius*r
-                    if(i==0) geometry.path.moveTo(x,y) else geometry.path.lineTo(x,y)
+                    val d=motion*(fibre.sway[i]*coherent+fibre.tension[i]*tension)
+                    // Tiny-angle rotation; cached rest coordinates avoid per-point trigonometry.
+                    val c=1f-d*d*.5f
+                    val x=center.x+radius*(fibre.baseX[i]*c-fibre.baseY[i]*d)
+                    val y=center.y+radius*(fibre.baseY[i]*c+fibre.baseX[i]*d)
+                    if(i==0) path.moveTo(x,y) else path.lineTo(x,y)
                 }
-                val colour=when((fibre.phase*10).toInt()%3) {
+            }
+            geometry.paths.forEachIndexed { bucket,path ->
+                val colour=when(bucket/8) {
                     0 -> BesideColors.FibreLight
                     1 -> BesideColors.FibreMid
                     else -> BesideColors.FibreDark
                 }
-                drawPath(geometry.path,colour,alpha=(fibre.light+motion*tension*.045f).coerceIn(0f,1f),
-                    style=Stroke(radius*fibre.width))
+                val light=.16f+((bucket/2)%4)*.10f
+                drawPath(path,colour,alpha=(light+motion*sin(p+bucket*.7f)*.045f).coerceIn(0f,1f),
+                    style=Stroke(radius*if(bucket%2==0) .0008f else .0012f))
             }
         }
         drawCircle(BesideColors.IrisBase,radius*.998f,style=Stroke(radius*.008f))

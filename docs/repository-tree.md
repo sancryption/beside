@@ -380,7 +380,8 @@ Beside/
 │   │   │   └── yolox-nano.json
 │   │   ├── experiment-template.md
 │   │   ├── ocr-001-emulator-2026-12-04.json
-│   │   └── README.md
+│   │   ├── README.md
+│   │   └── ui-refinement-emulator-2026-12-04.json
 │   ├── literature/
 │   │   └── README.md
 │   ├── patents/

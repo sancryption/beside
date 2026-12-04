@@ -1,0 +1,39 @@
+{
+  "schema_version": "ui-validation-0.1.0",
+  "date": "2026-12-04",
+  "device": "API 35 google_apis x86_64 emulator; software graphics; 2 cores; 2048 MB; emulated camera",
+  "physical_handset": "NOT_CONNECTED",
+  "attempts": [
+    {
+      "revision": "4722aef871cb8cb63fdd540d09874b51a3720215",
+      "run_url": "https://github.com/sancryption/beside/actions/runs/47388115452",
+      "artifact_id": 15870110021,
+      "artifact_sha256": "b10f33fb1e0c77b492eea7b23219a3f4aa18264e1a5f8a1114e17204d90dea92",
+      "result": "FAILED",
+      "failures": [
+        "VisualValidationTest timed out at Instrumentation.startActivitySync waiting for idle during continuous animation",
+        "Runner did not have rg; use available grep",
+        "Main capture showed centre control label clipping/misalignment",
+        "Recorded software-emulator animation was not smooth"
+      ],
+      "gfxinfo_histogram": {
+        "frames": 47,
+        "janky_frames": 47,
+        "p50_ms": 300,
+        "p95_ms": 650,
+        "boundary": "dumpsys gfxinfo after reset during six-second native screenrecord; histogram bins, not exact FrameMetrics percentiles"
+      },
+      "actual_artifacts": [
+        "main-screen.png",
+        "iris-animation.mp4",
+        "gfxinfo.txt"
+      ],
+      "notes": "Native captures, not generated mockups. No physical scene/raw camera media. Earlier combined runs were cancelled after hangs; second completed 5/6 tests without failure before the final measurement test stalled."
+    }
+  ],
+  "pending": [
+    "Final optimized renderer measurements and real pixel checks",
+    "Physical handset animation/camera/thermal/TalkBack/BLV acceptance",
+    "ARC/QLT/DET/OCR pending acceptance and missed OCR target unchanged"
+  ]
+}

@@ -103,7 +103,7 @@ fun BesideScreen(
                         Offset(x, center.y + h / 2), 1.4.dp.toPx(), StrokeCap.Round)
                 }
             }
-            Spacer(Modifier.height((contentHeight * .055f).coerceIn(28.dp, 52.dp)))
+            Spacer(Modifier.height((contentHeight * .045f).coerceIn(24.dp, 44.dp)))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Top) {
                 CircleControl(cameraLabel, ControlIcon.CAMERA, false, !inactive && !paused && !fault, onCamera, Modifier.weight(1f))
                 CircleControl(primaryLabel, if (inactive || paused || fault) ControlIcon.START else ControlIcon.PAUSE,
@@ -119,6 +119,7 @@ fun BesideScreen(
 private fun CircleControl(label: String, icon: ControlIcon, primary: Boolean, enabled: Boolean,
     action: () -> Unit, modifier: Modifier) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.height(78.dp),contentAlignment=Alignment.Center) {
         Button(onClick = action, enabled = enabled, shape = CircleShape,
             modifier = Modifier.size(if (primary) 78.dp else 66.dp).semantics { contentDescription = label },
             contentPadding = PaddingValues(0.dp),
@@ -130,7 +131,8 @@ private fun CircleControl(label: String, icon: ControlIcon, primary: Boolean, en
                 disabledContentColor = if (primary) BesideColors.Background else BesideColors.Secondary)) {
             LineIcon(icon, if (primary) BesideColors.Background else BesideColors.Foreground)
         }
-        Spacer(Modifier.height(8.dp))
+        }
+        Spacer(Modifier.height(2.dp))
         Text(label, fontSize = 15.sp, color = BesideColors.Secondary, textAlign = TextAlign.Center,
             modifier = Modifier.clearAndSetSemantics { })
     }

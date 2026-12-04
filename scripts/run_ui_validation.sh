@@ -25,7 +25,7 @@ for spec in 'VisualValidationTest:1:90' 'IrisRenderingTest:1:90' 'SessionScreenT
   if ! timeout "$seconds" adb shell am instrument -w -e timeout_msec 60000 -e class "com.beside.android.$test_class" com.beside.android.test/androidx.test.runner.AndroidJUnitRunner > "$output/$test_class.txt"; then
     cat "$output/$test_class.txt"; exit 1
   fi
-  if ! rg -q "OK \\($count tests?\\)" "$output/$test_class.txt"; then cat "$output/$test_class.txt"; exit 1; fi
+  if ! grep -Eq "OK \\($count tests?\\)" "$output/$test_class.txt"; then cat "$output/$test_class.txt"; exit 1; fi
   cat "$output/$test_class.txt"
 done
 adb pull /sdcard/Android/data/com.beside.android/files/ui-validation/main-screen.png "$output/main-screen-instrumented.png"
@@ -35,7 +35,7 @@ adb shell wm size 720x1280
 adb shell wm density 320
 adb shell am force-stop com.beside.android
 timeout 240s adb shell am instrument -w -e timeout_msec 60000 -e class com.beside.android.SessionScreenTest com.beside.android.test/androidx.test.runner.AndroidJUnitRunner > "$output/large-font-tests.txt"
-if ! rg -q 'OK \(4 tests\)' "$output/large-font-tests.txt"; then cat "$output/large-font-tests.txt"; exit 1; fi
+if ! grep -Eq 'OK \(4 tests\)' "$output/large-font-tests.txt"; then cat "$output/large-font-tests.txt"; exit 1; fi
 adb shell am start -W -n com.beside.android/.MainActivity
 sleep 2
 adb exec-out screencap -p > "$output/compact-large-font.png"
