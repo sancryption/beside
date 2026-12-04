@@ -1,6 +1,6 @@
 # Development setup and validation limits
 
-Repository foundation only. ARC-001 and all intelligence behavior remain unstarted. The Android screen only identifies the scaffold; Python contains namespace packages only. There is no semantic endpoint, detector, tracker, ledger, scheduler, verifier, recovery policy or assistive session.
+FE-001, CAM-001 and foundational SAF-001 development is released; ARC-001 remains open. See [current increment and validation](development-increment.md). Python still contains namespace packages only. There is no semantic endpoint, detector, tracker, ledger, scheduler, verifier or physical guidance.
 
 ## Toolchain defaults
 
@@ -23,7 +23,7 @@ python scripts/repository_tree.py --check
 With JDK/Android SDK configured via local environment or ignored `local.properties`:
 
 ```sh
-./gradlew :core:check :apps:android:lintDebug :apps:android:assembleDebug
+./gradlew :core:check :apps:android:testDebugUnitTest :apps:android:lintDebug :apps:android:assembleDebug :apps:android:assembleDebugAndroidTest
 ```
 
 Windows uses `gradlew.bat`. The wrapper downloads only build tooling/dependencies, not ML models. It includes an upstream SHA-256 pin. Local Java/Android tools may be absent; report that limitation rather than claiming an Android build passed. Foundation GitHub Actions defines repository and Android checks; successful configuration is not a successful run, and no-source domain test tasks validate no intelligence functionality.

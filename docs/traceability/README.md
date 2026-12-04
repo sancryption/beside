@@ -1,3 +1,3 @@
 # Requirements traceability
 
-The register below indexes FR-C01 through C20 with implementation/acceptance status NOT_STARTED. This is an inventory scaffold, not ARC-001 interpretation or acceptance closure.
+See [review matrix](requirements.md) and [machine-readable register](requirements.csv). Initial FE-001/CAM-001/SAF-001 work is in progress for the capture shell; affected rows identify this partial scope. Device acceptance remains pending. All other intelligence implementation is NOT_STARTED. See [increment details](../development-increment.md).

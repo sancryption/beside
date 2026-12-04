@@ -1,6 +1,6 @@
 # ARC-001 execution plan
 
-Status: **prepared, not started**. The owner approved AGENTS.md and finalized Architecture C as Beside's governing master architecture. This plan specifies the next architecture-contract work; it does not reopen the master architecture or claim implementation validation. Stop after foundation reporting until authorized to execute ARC-001.
+Status: **ACTIVE — third lifecycle/concurrency package drafted; first and second package directions approved (2026-12-04)**. The owner authorized actual ARC-001 specification and documentation work. Architecture C remains finalized. Downstream feature implementation remains unauthorized. See [first review package](../architecture/ARC-001-first-review.md).
 
 ## Objective and boundaries
 
@@ -88,9 +88,17 @@ ARC-001 may be reported complete only when:
 - ADR-C01–C12 accurately document the already-finalized architecture. New consequential choices have explicit owner approval, distinct from inherited decisions.
 - A review report lists artifacts, approvals, routine decisions, unresolved risks, exact acceptance coverage, blockers, and the next proposed authorized work package. No feature implementation is implied by ARC-001 completion.
 
-If a mandatory task/contract/safety decision cannot be resolved, deliver a partial review package and name the blocker; do not call ARC-001 complete. Optional-cloud deferral, unavailable historical source, or later calibration experiments need not block unrelated document work, but their effects must be explicit. Foundation setup has no technical blocker; ARC-001 execution awaits owner authorization, and its consequential decisions await concrete proposals and review.
+If a mandatory task/contract/safety decision cannot be resolved, deliver a partial review package and name the blocker; do not call ARC-001 complete. Optional-cloud deferral, unavailable historical source, or later calibration experiments need not block unrelated document work, but their effects must be explicit. Foundation setup has no technical blocker; ARC-001 documentation execution is authorized; consequential decisions await owner review.
 
 
 ## Repository setup clarification
 
-The owner subsequently authorized full scaffold creation, repository hygiene tests and private GitHub publication. That authorization does not execute this plan. Directory documentation, the ADR template and a NOT_STARTED requirement index are scaffolding only; task contracts, decisions, policies and acceptance definitions above remain open.
+The owner subsequently authorized full scaffold creation, repository hygiene tests and private GitHub publication. That earlier authorization did not execute this plan; the owner has now separately authorized ARC-001 documentation. Directory documentation, the ADR template and a NOT_STARTED requirement index are scaffolding only; task contracts, decisions, policies and acceptance definitions above remain open.
+
+## Current review state
+
+Owner approved D01/D02 Alternative B direction with refinements; operational specifications remain open. See [second review package](../architecture/ARC-001-contract-review.md). D03/D04/D05/D06/D08 proposals await review; safety/accessibility/independent reviews remain pending. Source FR audit now performed read-only against identified external 31-page version. No downstream implementation authorization.
+
+## Latest owner disposition
+
+Second-package design directions and experimental inventory direction approved, not field-level freeze or operational closure. See [third review package](../architecture/ARC-001-lifecycle-review.md) for exhaustive transitions, concurrency/dispatch/lease contracts, refinements and actual isolated JSON Schema validation. All unperformed safety/accessibility/privacy/independent reviews remain pending; downstream features unauthorized.

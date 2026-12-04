@@ -21,7 +21,10 @@ Beside/
 │       │   │       └── com/
 │       │   │           └── beside/
 │       │   │               └── android/
-│       │   │                   └── README.md
+│       │   │                   ├── CameraLifecycleTest.kt
+│       │   │                   ├── LayoutAccessibilityTest.kt
+│       │   │                   ├── README.md
+│       │   │                   └── SessionScreenTest.kt
 │       │   ├── main/
 │       │   │   ├── kotlin/
 │       │   │   │   └── com/
@@ -35,17 +38,30 @@ Beside/
 │       │   │   │               │   └── README.md
 │       │   │   │               ├── camera/
 │       │   │   │               │   ├── Package.kt
-│       │   │   │               │   └── README.md
+│       │   │   │               │   ├── README.md
+│       │   │   │               │   └── SessionCamera.kt
 │       │   │   │               ├── session/
 │       │   │   │               │   ├── Package.kt
 │       │   │   │               │   └── README.md
 │       │   │   │               ├── ui/
+│       │   │   │               │   ├── BesideIris.kt
+│       │   │   │               │   ├── BesideScreen.kt
+│       │   │   │               │   ├── BesideTheme.kt
+│       │   │   │               │   ├── IrisPreviews.kt
 │       │   │   │               │   ├── Package.kt
 │       │   │   │               │   └── README.md
 │       │   │   │               └── MainActivity.kt
 │       │   │   ├── res/
-│       │   │   │   └── values/
-│       │   │   │       └── strings.xml
+│       │   │   │   ├── drawable/
+│       │   │   │   │   └── ic_launcher_foreground.xml
+│       │   │   │   ├── mipmap-anydpi-v26/
+│       │   │   │   │   └── ic_launcher.xml
+│       │   │   │   ├── values/
+│       │   │   │   │   ├── colors.xml
+│       │   │   │   │   ├── strings.xml
+│       │   │   │   │   └── styles.xml
+│       │   │   │   └── xml-v31/
+│       │   │   │       └── data_extraction_rules.xml
 │       │   │   └── AndroidManifest.xml
 │       │   └── test/
 │       │       └── kotlin/
@@ -64,6 +80,7 @@ Beside/
 │   │   │               └── beside/
 │   │   │                   └── core/
 │   │   │                       └── contracts/
+│   │   │                           ├── FrameOwner.kt
 │   │   │                           └── Package.kt
 │   │   └── README.md
 │   ├── detection/
@@ -154,7 +171,8 @@ Beside/
 │   │   │               └── beside/
 │   │   │                   └── core/
 │   │   │                       └── safety/
-│   │   │                           └── Package.kt
+│   │   │                           ├── Package.kt
+│   │   │                           └── SessionBoundary.kt
 │   │   └── README.md
 │   ├── scheduler/
 │   │   ├── src/
@@ -182,7 +200,9 @@ Beside/
 │   │           └── com/
 │   │               └── beside/
 │   │                   └── core/
-│   │                       └── README.md
+│   │                       ├── FrameOwnerTest.kt
+│   │                       ├── README.md
+│   │                       └── SessionBoundaryTest.kt
 │   ├── tasks/
 │   │   ├── src/
 │   │   │   └── main/
@@ -253,18 +273,47 @@ Beside/
 │   │   ├── README.md
 │   │   └── template.md
 │   ├── architecture/
+│   │   ├── schemas/
+│   │   │   ├── contract-examples.json
+│   │   │   ├── contracts-0.1.0.schema.json
+│   │   │   ├── contracts-0.2.0.schema.json
+│   │   │   └── validation-cases-0.2.0.json
+│   │   ├── ARC-001-contract-review.md
+│   │   ├── ARC-001-first-review.md
+│   │   ├── ARC-001-lifecycle-review.md
+│   │   ├── ARC-D01-D02-proposals.md
+│   │   ├── communication-dispatch.md
+│   │   ├── concurrency-and-admission.md
+│   │   ├── containment-verification.md
+│   │   ├── contract-test-plan.md
+│   │   ├── contracts.md
+│   │   ├── evidence-semantics.md
+│   │   ├── fixture-inventory-proposal.md
+│   │   ├── frame-lease-contract.md
+│   │   ├── lifecycle-and-events.md
+│   │   ├── lifecycle-concurrency-test-plan.md
 │   │   ├── README.md
-│   │   └── SOURCE.md
+│   │   ├── schema-validation-report.md
+│   │   ├── session-lifecycle.md
+│   │   ├── session-transitions.json
+│   │   ├── SOURCE.md
+│   │   └── task-specifications.md
+│   ├── design/
+│   │   └── DESIGN.md
 │   ├── planning/
 │   │   ├── ARC-001-execution-plan.md
 │   │   ├── engineering-backlog.md
 │   │   └── repository-structure.md
 │   ├── safety/
+│   │   ├── ARC-001-review-responsibilities.md
 │   │   ├── README.md
 │   │   └── risk-register.md
 │   ├── traceability/
+│   │   ├── ARC-001-source-audit.md
 │   │   ├── README.md
-│   │   └── requirements.csv
+│   │   ├── requirements.csv
+│   │   └── requirements.md
+│   ├── development-increment.md
 │   ├── development.md
 │   ├── repository-setup.md
 │   └── repository-tree.md
@@ -312,7 +361,9 @@ Beside/
 │   ├── check.sh
 │   ├── check_repository.py
 │   ├── README.md
-│   └── repository_tree.py
+│   ├── repository_tree.py
+│   ├── schema-validation-requirements.txt
+│   └── validate_contract_schemas.py
 ├── services/
 │   └── backend/
 │       ├── src/
