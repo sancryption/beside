@@ -182,7 +182,8 @@ class SessionWorldModel(private val session: EvidenceSession,
                 reasons.add(InvalidationReason.DEPENDENCY)
             val status = when {
                 reasons.isNotEmpty() || view.eligibility[id] == Eligibility.INVALIDATED -> Applicability.INVALIDATED
-                now >= r.expiresElapsedNs || view.eligibility[id] == Eligibility.EXPIRED -> Applicability.EXPIRED
+                now >= r.expiresElapsedNs || view.eligibility[id] == Eligibility.EXPIRED ||
+                    e.supports.any { assessments[it]?.applicability == Applicability.EXPIRED } -> Applicability.EXPIRED
                 conflicts[id]?.isNotEmpty() == true || e.supports.any { assessments[it]?.applicability == Applicability.CONTRADICTED } -> Applicability.CONTRADICTED
                 id in superseded || e.supports.any { assessments[it]?.applicability == Applicability.STALE } -> Applicability.STALE
                 full || id in uncertainGeometry || e.supports.any { assessments[it]?.applicability == Applicability.UNKNOWN } -> Applicability.UNKNOWN

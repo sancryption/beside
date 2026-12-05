@@ -116,6 +116,28 @@ class WorldModelTest {
         w.invalidateGeometry(InvalidationReason.CAMERA_MOVED)
         assertEquals(b.records.size,l.diagnostics().size)
     }
+    @Test fun policyExpiredSupportCannotLeaveDependentVisibilityCurrent() {
+        val l = EvidenceLedger(session)
+        val b = batch("one", 100)
+        commit(l, b)
+        val policy = object : FreshnessPolicy {
+            override val reference = "test-only-box-expiry"
+            override fun assess(record: EvidenceRecord, atElapsedNs: Long) =
+                if (record.evidence.id.predicate == EvidencePredicate.BBOX && atElapsedNs >= 120)
+                    Applicability.EXPIRED else Applicability.CURRENT
+        }
+        val w = SessionWorldModel(session, policy)
+        val before = w.refresh(l, 110, token)
+        assertEquals(TrackVisibility.VISIBLE, before.objects.values.single().visibility)
+        val after = w.refresh(l, 120, token)
+        assertEquals(Applicability.EXPIRED, after.assessments.getValue(b.records[1].id).applicability)
+        assertEquals(Applicability.EXPIRED, after.assessments.getValue(b.records.last().id).applicability)
+        assertNull(after.assessments.getValue(b.records.last().id).value)
+        assertEquals(TrackVisibility.UNKNOWN, after.objects.values.single().visibility)
+        assertEquals(TrackVisibility.VISIBLE, before.objects.values.single().visibility)
+        assertEquals(after.assessments, SessionWorldModel(session, policy).refresh(l, 120, token).assessments)
+    }
+
     @Test fun boundedCapacityForeignSourceAndDelete() {
         val l=EvidenceLedger(session); val w=SessionWorldModel(session,current,maxObjects=1)
         commit(l,batch("one",100,pair=true)); val s=w.refresh(l,110,token)
