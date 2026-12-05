@@ -416,6 +416,9 @@ Beside/
 │   │   │   ├── nanodet-plus-m-320.json
 │   │   │   ├── requirements-resolved-windows.txt
 │   │   │   └── yolox-nano.json
+│   │   ├── tsk-001-scene-review-2026-12-06/
+│   │   │   ├── construction.csv
+│   │   │   └── transitions.csv
 │   │   ├── tsk-001-synthetic-2026-12-06/
 │   │   │   ├── construction.csv
 │   │   │   └── transitions.csv
@@ -429,6 +432,7 @@ Beside/
 │   │   ├── sch-001-synthetic-2026-12-06.json
 │   │   ├── spa-001-synthetic-2026-12-05.json
 │   │   ├── trk-001-host-2026-12-04.json
+│   │   ├── tsk-001-scene-review-2026-12-06.json
 │   │   ├── tsk-001-synthetic-2026-12-06.json
 │   │   ├── ui-refinement-emulator-2026-12-04.json
 │   │   └── wm-001-synthetic-2026-12-05.json

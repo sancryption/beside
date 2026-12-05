@@ -1,0 +1,369 @@
+{
+  "workstream": "TSK-001",
+  "implementation_revision": "03a285f41291be8e1f532cfa07cd35c775cf777e",
+  "platform": "Windows-11-10.0.26300-SP0; Intel64 Family 6 Model 154 Stepping 4, GenuineIntel; Microsoft OpenJDK 17.0.21; Gradle 8.11.1",
+  "command": "Set BESIDE_TASK_REPLAY to an output directory; gradlew :core:test --tests com.beside.core.TaskEngineTest.deterministicReplay --rerun-tasks",
+  "policy": {
+    "physical": 12,
+    "per_placement": 2,
+    "acquisition_requests": 24,
+    "verification": 12,
+    "recovery": 6,
+    "delivery_query": 3,
+    "audit": 3,
+    "session_ticks": 10000,
+    "phase_ticks": 120,
+    "exhaustion_scenario_physical": 0
+  },
+  "denominators": {
+    "legal": "accepted event calls, including typed failure and recovery transitions",
+    "rejected": "rejected event calls, including illegal order, delayed and duplicate inputs",
+    "state_changing": "accepted call with distinct pre/post FSM state; excludes the out-of-band cancellation fence",
+    "evaluate": "TaskEvent.Evaluate calls including precondition analysis and decision bookkeeping",
+    "compile": "TaskCompiler.compile once per success replay, after validated goal setup",
+    "replay": "deterministic state/failure/placement traces excluding host timing"
+  },
+  "raw_sha256": {
+    "transitions.csv": "f142a9d77e036bf6e13b8e3051d0a20b0ed17d8269f0d711cf0c9e8bb402e581",
+    "construction.csv": "f015a7d594739a4198816aa14d82bd02b545e10bbdf7c3e8a485a8e8bff46428"
+  },
+  "families": {
+    "PACK-A": {
+      "traces": 340,
+      "legal_events": 2240,
+      "rejected_events": 480,
+      "state_changing_events": 1540,
+      "all_event_calls": {
+        "n": 2720,
+        "p50_ns": 15100.0,
+        "p95_ns": 80200,
+        "max_ns": 759100
+      },
+      "legal_event_calls": {
+        "n": 2240,
+        "p50_ns": 18000.0,
+        "p95_ns": 85100,
+        "max_ns": 759100
+      },
+      "evaluate_event_calls": {
+        "n": 480,
+        "p50_ns": 12100.0,
+        "p95_ns": 47600,
+        "max_ns": 195000
+      },
+      "graph_compilation": {
+        "n": 20,
+        "p50_ns": 60350.0,
+        "p95_ns": 82200,
+        "max_ns": 113000
+      },
+      "scenarios": {
+        "camera-movement": {
+          "repetitions": 20,
+          "legal_events_per_repetition": 5,
+          "rejected_events_per_repetition": 0,
+          "final_state": "RECOVERY",
+          "final_failure": "SPATIAL_INVALID",
+          "committed_placements_at_end": 0
+        },
+        "cancellation": {
+          "repetitions": 20,
+          "legal_events_per_repetition": 4,
+          "rejected_events_per_repetition": 1,
+          "final_state": "CANCELLED",
+          "final_failure": "CANCELLED",
+          "committed_placements_at_end": 0
+        },
+        "contradiction": {
+          "repetitions": 20,
+          "legal_events_per_repetition": 1,
+          "rejected_events_per_repetition": 0,
+          "final_state": "CLARIFICATION",
+          "final_failure": "CONTRADICTION",
+          "committed_placements_at_end": 0
+        },
+        "delayed-result": {
+          "repetitions": 20,
+          "legal_events_per_repetition": 9,
+          "rejected_events_per_repetition": 2,
+          "final_state": "UNKNOWN",
+          "final_failure": "TIMEOUT",
+          "committed_placements_at_end": 0
+        },
+        "distractor": {
+          "repetitions": 20,
+          "legal_events_per_repetition": 1,
+          "rejected_events_per_repetition": 1,
+          "final_state": "EVIDENCE_ACQUISITION",
+          "final_failure": "MISSING_EVIDENCE",
+          "committed_placements_at_end": 0
+        },
+        "duplicate": {
+          "repetitions": 20,
+          "legal_events_per_repetition": 1,
+          "rejected_events_per_repetition": 0,
+          "final_state": "CLARIFICATION",
+          "final_failure": "AMBIGUOUS_IDENTITY",
+          "committed_placements_at_end": 0
+        },
+        "exhaustion": {
+          "repetitions": 20,
+          "legal_events_per_repetition": 2,
+          "rejected_events_per_repetition": 0,
+          "final_state": "ABSTAIN",
+          "final_failure": "RETRY_EXHAUSTED",
+          "committed_placements_at_end": 0
+        },
+        "failed-audit": {
+          "repetitions": 20,
+          "legal_events_per_repetition": 20,
+          "rejected_events_per_repetition": 5,
+          "final_state": "FINAL_AUDIT",
+          "final_failure": "null",
+          "committed_placements_at_end": 2
+        },
+        "interrupted": {
+          "repetitions": 20,
+          "legal_events_per_repetition": 6,
+          "rejected_events_per_repetition": 1,
+          "final_state": "UNKNOWN",
+          "final_failure": "UNKNOWN_DELIVERY",
+          "committed_placements_at_end": 0
+        },
+        "invalidated-placement": {
+          "repetitions": 20,
+          "legal_events_per_repetition": 21,
+          "rejected_events_per_repetition": 4,
+          "final_state": "UNKNOWN",
+          "final_failure": "VERIFICATION_FAILED",
+          "committed_placements_at_end": 0
+        },
+        "lost-track": {
+          "repetitions": 20,
+          "legal_events_per_repetition": 1,
+          "rejected_events_per_repetition": 1,
+          "final_state": "EVIDENCE_ACQUISITION",
+          "final_failure": "TRACK_LOST",
+          "committed_placements_at_end": 0
+        },
+        "missing": {
+          "repetitions": 20,
+          "legal_events_per_repetition": 1,
+          "rejected_events_per_repetition": 1,
+          "final_state": "EVIDENCE_ACQUISITION",
+          "final_failure": "MISSING_EVIDENCE",
+          "committed_placements_at_end": 0
+        },
+        "poor-quality": {
+          "repetitions": 20,
+          "legal_events_per_repetition": 1,
+          "rejected_events_per_repetition": 1,
+          "final_state": "EVIDENCE_ACQUISITION",
+          "final_failure": "POOR_QUALITY",
+          "committed_placements_at_end": 0
+        },
+        "stale-world": {
+          "repetitions": 20,
+          "legal_events_per_repetition": 0,
+          "rejected_events_per_repetition": 1,
+          "final_state": "EVIDENCE_ACQUISITION",
+          "final_failure": "null",
+          "committed_placements_at_end": 0
+        },
+        "success": {
+          "repetitions": 20,
+          "legal_events_per_repetition": 21,
+          "rejected_events_per_repetition": 4,
+          "final_state": "COMPLETED",
+          "final_failure": "null",
+          "committed_placements_at_end": 2
+        },
+        "unknown": {
+          "repetitions": 20,
+          "legal_events_per_repetition": 9,
+          "rejected_events_per_repetition": 1,
+          "final_state": "UNKNOWN",
+          "final_failure": "UNOBSERVABLE",
+          "committed_placements_at_end": 0
+        },
+        "wrong-destination": {
+          "repetitions": 20,
+          "legal_events_per_repetition": 9,
+          "rejected_events_per_repetition": 1,
+          "final_state": "UNKNOWN",
+          "final_failure": "WRONG_DESTINATION",
+          "committed_placements_at_end": 0
+        }
+      }
+    },
+    "SORT-B": {
+      "traces": 340,
+      "legal_events": 4640,
+      "rejected_events": 960,
+      "state_changing_events": 3220,
+      "all_event_calls": {
+        "n": 5600,
+        "p50_ns": 21200.0,
+        "p95_ns": 93900,
+        "max_ns": 769000
+      },
+      "legal_event_calls": {
+        "n": 4640,
+        "p50_ns": 23200.0,
+        "p95_ns": 97900,
+        "max_ns": 769000
+      },
+      "evaluate_event_calls": {
+        "n": 720,
+        "p50_ns": 19600.0,
+        "p95_ns": 53700,
+        "max_ns": 251300
+      },
+      "graph_compilation": {
+        "n": 20,
+        "p50_ns": 64500.0,
+        "p95_ns": 135200,
+        "max_ns": 135800
+      },
+      "scenarios": {
+        "camera-movement": {
+          "repetitions": 20,
+          "legal_events_per_repetition": 5,
+          "rejected_events_per_repetition": 0,
+          "final_state": "RECOVERY",
+          "final_failure": "SPATIAL_INVALID",
+          "committed_placements_at_end": 0
+        },
+        "cancellation": {
+          "repetitions": 20,
+          "legal_events_per_repetition": 4,
+          "rejected_events_per_repetition": 1,
+          "final_state": "CANCELLED",
+          "final_failure": "CANCELLED",
+          "committed_placements_at_end": 0
+        },
+        "contradiction": {
+          "repetitions": 20,
+          "legal_events_per_repetition": 1,
+          "rejected_events_per_repetition": 0,
+          "final_state": "CLARIFICATION",
+          "final_failure": "CONTRADICTION",
+          "committed_placements_at_end": 0
+        },
+        "delayed-result": {
+          "repetitions": 20,
+          "legal_events_per_repetition": 9,
+          "rejected_events_per_repetition": 2,
+          "final_state": "UNKNOWN",
+          "final_failure": "TIMEOUT",
+          "committed_placements_at_end": 0
+        },
+        "distractor": {
+          "repetitions": 20,
+          "legal_events_per_repetition": 1,
+          "rejected_events_per_repetition": 1,
+          "final_state": "EVIDENCE_ACQUISITION",
+          "final_failure": "MISSING_EVIDENCE",
+          "committed_placements_at_end": 0
+        },
+        "duplicate": {
+          "repetitions": 20,
+          "legal_events_per_repetition": 1,
+          "rejected_events_per_repetition": 0,
+          "final_state": "CLARIFICATION",
+          "final_failure": "AMBIGUOUS_IDENTITY",
+          "committed_placements_at_end": 0
+        },
+        "exhaustion": {
+          "repetitions": 20,
+          "legal_events_per_repetition": 2,
+          "rejected_events_per_repetition": 0,
+          "final_state": "ABSTAIN",
+          "final_failure": "RETRY_EXHAUSTED",
+          "committed_placements_at_end": 0
+        },
+        "failed-audit": {
+          "repetitions": 20,
+          "legal_events_per_repetition": 60,
+          "rejected_events_per_repetition": 13,
+          "final_state": "FINAL_AUDIT",
+          "final_failure": "null",
+          "committed_placements_at_end": 6
+        },
+        "interrupted": {
+          "repetitions": 20,
+          "legal_events_per_repetition": 6,
+          "rejected_events_per_repetition": 1,
+          "final_state": "UNKNOWN",
+          "final_failure": "UNKNOWN_DELIVERY",
+          "committed_placements_at_end": 0
+        },
+        "invalidated-placement": {
+          "repetitions": 20,
+          "legal_events_per_repetition": 61,
+          "rejected_events_per_repetition": 12,
+          "final_state": "UNKNOWN",
+          "final_failure": "VERIFICATION_FAILED",
+          "committed_placements_at_end": 0
+        },
+        "lost-track": {
+          "repetitions": 20,
+          "legal_events_per_repetition": 1,
+          "rejected_events_per_repetition": 1,
+          "final_state": "EVIDENCE_ACQUISITION",
+          "final_failure": "TRACK_LOST",
+          "committed_placements_at_end": 0
+        },
+        "missing": {
+          "repetitions": 20,
+          "legal_events_per_repetition": 1,
+          "rejected_events_per_repetition": 1,
+          "final_state": "EVIDENCE_ACQUISITION",
+          "final_failure": "MISSING_EVIDENCE",
+          "committed_placements_at_end": 0
+        },
+        "poor-quality": {
+          "repetitions": 20,
+          "legal_events_per_repetition": 1,
+          "rejected_events_per_repetition": 1,
+          "final_state": "EVIDENCE_ACQUISITION",
+          "final_failure": "POOR_QUALITY",
+          "committed_placements_at_end": 0
+        },
+        "stale-world": {
+          "repetitions": 20,
+          "legal_events_per_repetition": 0,
+          "rejected_events_per_repetition": 1,
+          "final_state": "EVIDENCE_ACQUISITION",
+          "final_failure": "null",
+          "committed_placements_at_end": 0
+        },
+        "success": {
+          "repetitions": 20,
+          "legal_events_per_repetition": 61,
+          "rejected_events_per_repetition": 12,
+          "final_state": "COMPLETED",
+          "final_failure": "null",
+          "committed_placements_at_end": 6
+        },
+        "unknown": {
+          "repetitions": 20,
+          "legal_events_per_repetition": 9,
+          "rejected_events_per_repetition": 1,
+          "final_state": "UNKNOWN",
+          "final_failure": "UNOBSERVABLE",
+          "committed_placements_at_end": 0
+        },
+        "wrong-destination": {
+          "repetitions": 20,
+          "legal_events_per_repetition": 9,
+          "rejected_events_per_repetition": 1,
+          "final_state": "UNKNOWN",
+          "final_failure": "WRONG_DESTINATION",
+          "committed_placements_at_end": 0
+        }
+      }
+    }
+  },
+  "limitations": "Prescribed world snapshots and authorized test fixtures. Host JVM elapsed times only, with startup and warmup mixed. No physical outcome, calibration, handset performance, or memory measurements."
+}
