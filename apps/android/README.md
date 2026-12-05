@@ -1,6 +1,6 @@
 # Native Android capture shell
 
-Native Kotlin/Compose Beside screen, reusable procedural iris, accessible session controls and session-scoped CameraX capture/preview. Requests camera permission only after explicit local consent. No microphone, networking, goals, models or physical assistance. This is initial FE-001/CAM-001/SAF-001 development, with device acceptance pending. See [implementation and validation](../../docs/development-increment.md).
+Native Kotlin/Compose Beside screen, procedural iris, accessible session controls and session-scoped CameraX capture and preview. Capture follows explicit local consent. The app can process camera observations with the experimental ONNX Runtime detector and candidate tracker after debug model provisioning. Debug diagnostics can request local ML Kit OCR on a bounded region. The initial implementation and device acceptance history are in the [capture report](../../docs/development-increment.md), with provisioning and the current pipeline in the [handset perception report](../../docs/handset-perception.md).
 
 The conventional source root is `src/main/kotlin/com/beside/android/`; package areas are accessibility, audio, camera, session and ui. They represent the logical platform areas in the original layout proposal. Domain code is in `:core`; Python remains outside the app.
 

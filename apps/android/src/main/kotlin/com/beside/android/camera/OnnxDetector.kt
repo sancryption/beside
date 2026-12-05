@@ -1,0 +1,130 @@
+package com.beside.android.camera
+
+import ai.onnxruntime.OnnxJavaType
+import ai.onnxruntime.OnnxTensor
+import ai.onnxruntime.OrtEnvironment
+import ai.onnxruntime.OrtLoggingLevel
+import ai.onnxruntime.OrtSession
+import ai.onnxruntime.TensorInfo
+import com.beside.core.detection.DetectorArtifact
+import com.beside.core.detection.DetectorEncoding
+import com.beside.core.detection.SynchronousDetectorRuntime
+import java.io.File
+import java.security.MessageDigest
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+
+internal enum class DetectorModel(
+    val id: String, val bytes: Int, val hash: String, val input: String,
+    encoding: DetectorEncoding, side: Int,
+) {
+    YOLOX("yolox-nano", 3659407, "c789161ed43c8269fcd4e67c67eeeb4e80c622da2eb296a20bc6007bd18a0b7d",
+        "images", DetectorEncoding.YOLOX_GRID, 416),
+    NANODET("nanodet-plus-m-320", 4793615, "4f12723cce3d48e47ca92cb925ba74d97a965c069208edca660bbb9f7ce2c610",
+        "data", DetectorEncoding.NANODET_PLUS_DFL, 320);
+
+    val artifact = DetectorArtifact(id, hash, "onnxruntime-android:1.22.0/cpu/1-thread", encoding, side, 80)
+    val letterbox get() = this == YOLOX
+    val fileName get() = "$id.onnx"
+}
+
+internal enum class ModelStatus { DISABLED, WAITING, LOADING, READY, MISSING, HASH_MISMATCH, INCOMPATIBLE }
+internal class ModelUnavailable(val status: ModelStatus) : IllegalStateException(status.name)
+
+/** One worker owns the session and input buffer until synchronous inference returns. */
+internal class OnnxDetector private constructor(
+    private val session: OrtSession,
+    private val model: DetectorModel,
+) : SynchronousDetectorRuntime, AutoCloseable {
+    private val inputShape = inputShape(model)
+    private val input = ByteBuffer.allocateDirect(4 * 3 * model.artifact.inputSide * model.artifact.inputSide)
+        .order(ByteOrder.nativeOrder()).asFloatBuffer()
+    var lastScoreCorrections = 0
+        private set
+
+    override fun infer(inputNchwBgr: FloatArray): FloatArray {
+        require(inputNchwBgr.size == input.capacity())
+        try {
+            input.clear()
+            input.put(inputNchwBgr).flip()
+            OnnxTensor.createTensor(environment, input, inputShape).use { tensor ->
+                session.run(mapOf(model.input to tensor)).use { outputs ->
+                    val result = outputs[0] as OnnxTensor
+                    require(result.info.isFloatShape(outputShape(model)))
+                    val floats = checkNotNull(result.floatBuffer)
+                    val output = FloatArray(floats.remaining()).also(floats::get)
+                    lastScoreCorrections = normalizeOrtScoreEndpoints(output, model.artifact)
+                    return output
+                }
+            }
+        } finally {
+            input.clear()
+            while (input.hasRemaining()) input.put(0f)
+            input.clear()
+        }
+    }
+
+    override fun close() = session.close()
+
+    companion object {
+        private val environment by lazy { OrtEnvironment.getEnvironment(OrtLoggingLevel.ORT_LOGGING_LEVEL_ERROR) }
+        private fun inputShape(model: DetectorModel) =
+            model.artifact.inputSide.toLong().let { longArrayOf(1, 3, it, it) }
+        private fun outputShape(model: DetectorModel) =
+            longArrayOf(1, model.artifact.rows.toLong(), model.artifact.columns.toLong())
+        private fun TensorInfo.isFloatShape(expected: LongArray) = type == OnnxJavaType.FLOAT && shape.contentEquals(expected)
+
+        fun load(directory: File, model: DetectorModel): OnnxDetector {
+            val file = File(directory, model.fileName)
+            if (!file.isFile) throw ModelUnavailable(ModelStatus.MISSING)
+            // Read no more than the pinned size plus one byte and load the exact verified bytes.
+            val bytes = ByteArray(model.bytes)
+            file.inputStream().buffered().use { stream ->
+                var offset = 0
+                while (offset < bytes.size) {
+                    val read = stream.read(bytes, offset, bytes.size - offset)
+                    if (read < 0) throw ModelUnavailable(ModelStatus.HASH_MISMATCH)
+                    offset += read
+                }
+                if (stream.read() != -1) throw ModelUnavailable(ModelStatus.HASH_MISMATCH)
+            }
+            val hash = MessageDigest.getInstance("SHA-256").digest(bytes)
+                .joinToString("") { "%02x".format(it.toInt() and 255) }
+            if (hash != model.hash) throw ModelUnavailable(ModelStatus.HASH_MISMATCH)
+            val session = OrtSession.SessionOptions().use { options ->
+                options.setIntraOpNumThreads(1)
+                options.setInterOpNumThreads(1)
+                options.setSessionLogLevel(OrtLoggingLevel.ORT_LOGGING_LEVEL_ERROR)
+                environment.createSession(bytes, options)
+            }
+            try {
+                require(session.inputNames == setOf(model.input) && session.outputNames == setOf("output"))
+                require((session.inputInfo.getValue(model.input).info as TensorInfo).isFloatShape(inputShape(model)))
+                require((session.outputInfo.getValue("output").info as TensorInfo).isFloatShape(outputShape(model)))
+                return OnnxDetector(session, model)
+            } catch (failure: Exception) {
+                session.close()
+                throw failure
+            }
+        }
+    }
+}
+
+/** ORT 1.22 MLAS uses a float32 polynomial sigmoid with bounded endpoint roundoff. */
+internal fun normalizeOrtScoreEndpoints(output: FloatArray, artifact: DetectorArtifact): Int {
+    require(output.size == artifact.rows * artifact.columns)
+    val epsilon = 4 * Math.ulp(1f)
+    val scoreStart = if (artifact.encoding == DetectorEncoding.YOLOX_GRID) 4 else 0
+    val scoreEnd = if (artifact.encoding == DetectorEncoding.YOLOX_GRID) artifact.columns else artifact.classCount
+    var corrected = 0
+    for (row in 0 until artifact.rows) for (column in scoreStart until scoreEnd) {
+        val index = row * artifact.columns + column
+        val raw = output[index]
+        // Larger excursions, NaNs and geometry/logit errors reach the strict decoder and are rejected.
+        if (raw in -epsilon..(1f + epsilon) && raw !in 0f..1f) {
+            output[index] = raw.coerceIn(0f, 1f)
+            corrected++
+        }
+    }
+    return corrected
+}

@@ -19,3 +19,4 @@ OpenCV Python headless,4.12.0.88,isolated host DET-001 experiment only,multiple 
 ML Kit bundled Latin text recognition,16.0.1,local on-demand OCR,Google ML Kit and Google APIs terms,pending exact SDK model and transitive distribution review
 ReactiveCircus Android Emulator Runner,a421e43855164a8197daf9d8d40fe71c6996bb0d,ephemeral synthetic OCR CI only,Apache-2.0 declared upstream,action pinned; Android SDK/system-image terms apply; no distribution claim
 GitHub upload-artifact,ea165f8d65b6e75b540449e92b4886f43607fa02,short-lived native UI CI screenshots and recording,MIT verified at pinned upstream LICENSE,action pinned; no production dependency or APK publication
+ONNX Runtime Android,1.22.0,experimental CPU-only handset detector adapter,MIT declared by Maven POM,pending exact bundled notices and distribution review

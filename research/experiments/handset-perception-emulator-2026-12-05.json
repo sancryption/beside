@@ -1,0 +1,64 @@
+{
+  "experiment": "Handset perception Android emulator feasibility",
+  "date": "2026-12-05",
+  "device_class": "Hosted x86_64 Android API 35 google_apis emulator with software graphics and generated camera",
+  "runtime": "com.microsoft.onnxruntime:onnxruntime-android:1.22.0 CPU, 1 intra-op and 1 inter-op thread",
+  "model_manifest": "data/manifests/det-001-candidates.json",
+  "fixtures": ["procedural 640x480 two-color checkerboard", "generated Android emulator back camera"],
+  "boundaries": {
+    "model_benchmark": "Separate session load, first native inference, and 10 timed repeat updates per candidate. Report nearest-rank p95 for warm samples",
+    "runtime_inference": "Tensor marshalling through synchronous native return and output copy/boundary normalization",
+    "live_update": "Analyzer elapsed receipt through detector and tracker candidate update",
+    "requested_ocr": "Diagnostic action through terminal callback",
+    "quality": "Cropped luma evaluation only",
+    "iris_workload": "Window FrameMetrics TOTAL_DURATION during a six-second idle-iris window, with an independent CameraX/detector workload already producing candidate updates"
+  },
+  "initial_run": {
+    "revision": "a5e4f179229fec5337b4afdec3545f11ff07a3b8",
+    "foundation_run": 47483179954,
+    "native_ui_run": 47483179939,
+    "native_ui_conclusion": "failure",
+    "perception_cases": 3,
+    "perception_failures": 2,
+    "failures": [
+      "YOLOX graph loaded and ran but the adapter rejected its output",
+      "Live CameraX test did not receive a tracker batch within 30 seconds"
+    ],
+    "diagnostics_screenshot": "Actual debug capture from the generated emulator camera, candidate count zero",
+    "baseline_iris_idle_window": {
+      "samples": 297,
+      "p50_ms": 50.797667,
+      "p95_ms": 85.223271,
+      "over_16_67_ms": 297,
+      "camera_inference_workload": false
+    }
+  },
+  "prior_misses_preserved": {
+    "ocr_emulator_p95_ms": 1922.70,
+    "iris_emulator_p95_ms": 83.478
+  },
+  "perception_rerun": {
+    "revision": "264b16f44d2b678f0aba64845e7315b01bda18a9",
+    "foundation_run": 47483978636,
+    "native_ui_run": 47483978589,
+    "foundation_conclusion": "success",
+    "perception_cases_passed": 3,
+    "iris_workload_harness": "Failed before timing while looking up the Start action. No workload measurements from this case.",
+    "fixture_models": [
+      {"id": "yolox-nano", "load_ms": 88.769, "cold_infer_ms": 61.730, "warm_n": 10, "warm_inference_p95_ms": 60.558, "warm_preprocess_p95_ms": 26.927, "warm_decode_p95_ms": 17.901, "warm_total_p95_ms": 110.182, "score_endpoint_corrections": 5555},
+      {"id": "nanodet-plus-m-320", "load_ms": 39.082, "cold_infer_ms": 43.235, "warm_n": 10, "warm_inference_p95_ms": 35.360, "warm_preprocess_p95_ms": 25.389, "warm_decode_p95_ms": 11.906, "warm_total_p95_ms": 76.546, "score_endpoint_corrections": 0}
+    ],
+    "live_yolox_single_sample": {
+      "analyzer_deliveries": 69,
+      "quality_samples": 12,
+      "detector_completions": 4,
+      "busy_skips": 2,
+      "quality_skips": 0,
+      "quality_evaluation_ms": 0.195,
+      "receipt_to_tracking_ms": 346.760,
+      "requested_ocr_callback_ms": 2182.363
+    },
+    "idle_iris_no_workload_p95_ms": 67.444291
+  },
+  "acceptance": "Physical handset, calibrated accuracy, accessibility, thermal, energy, memory bounds under sustained load and 30-minute stability pending"
+}

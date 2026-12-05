@@ -23,6 +23,8 @@ Beside/
 │       │   │           └── beside/
 │       │   │               └── android/
 │       │   │                   ├── CameraLifecycleTest.kt
+│       │   │                   ├── HandsetIrisWorkloadTest.kt
+│       │   │                   ├── HandsetPerceptionTest.kt
 │       │   │                   ├── IrisRenderingTest.kt
 │       │   │                   ├── LayoutAccessibilityTest.kt
 │       │   │                   ├── MlKitRoiOcrTest.kt
@@ -41,8 +43,11 @@ Beside/
 │       │   │   │               │   ├── Package.kt
 │       │   │   │               │   └── README.md
 │       │   │   │               ├── camera/
+│       │   │   │               │   ├── HandsetPerception.kt
 │       │   │   │               │   ├── MlKitRoiOcr.kt
+│       │   │   │               │   ├── OnnxDetector.kt
 │       │   │   │               │   ├── Package.kt
+│       │   │   │               │   ├── PerceptionDiagnostics.kt
 │       │   │   │               │   ├── README.md
 │       │   │   │               │   └── SessionCamera.kt
 │       │   │   │               ├── session/
@@ -76,6 +81,7 @@ Beside/
 │       │           └── com/
 │       │               └── beside/
 │       │                   └── android/
+│       │                       ├── OnnxScoreBoundaryTest.kt
 │       │                       └── README.md
 │       ├── build.gradle.kts
 │       └── README.md
@@ -100,6 +106,7 @@ Beside/
 │   │   │                   └── core/
 │   │   │                       └── detection/
 │   │   │                           ├── Detection.kt
+│   │   │                           ├── DetectorTensor.kt
 │   │   │                           └── Package.kt
 │   │   └── README.md
 │   ├── evidence/
@@ -215,6 +222,7 @@ Beside/
 │   │                       ├── CaptureQualityTest.kt
 │   │                       ├── DetectionTest.kt
 │   │                       ├── FrameOwnerTest.kt
+│   │                       ├── HandsetIntegrationTest.kt
 │   │                       ├── OcrTest.kt
 │   │                       ├── README.md
 │   │                       ├── SessionBoundaryTest.kt
@@ -336,6 +344,7 @@ Beside/
 │   ├── det-001.md
 │   ├── development-increment.md
 │   ├── development.md
+│   ├── handset-perception.md
 │   ├── ocr-001.md
 │   ├── qlt-001.md
 │   ├── repository-setup.md
@@ -382,6 +391,7 @@ Beside/
 │   │   │   ├── requirements-resolved-windows.txt
 │   │   │   └── yolox-nano.json
 │   │   ├── experiment-template.md
+│   │   ├── handset-perception-emulator-2026-12-05.json
 │   │   ├── ocr-001-emulator-2026-12-04.json
 │   │   ├── README.md
 │   │   ├── trk-001-host-2026-12-04.json
@@ -399,9 +409,11 @@ Beside/
 │   ├── detection_metrics.py
 │   ├── README.md
 │   ├── repository_tree.py
+│   ├── run_handset_feasibility.sh
 │   ├── run_ocr_feasibility.sh
 │   ├── run_ui_validation.sh
 │   ├── schema-validation-requirements.txt
+│   ├── stage_handset_models.py
 │   ├── validate_contract_schemas.py
 │   └── vectorize_brand_symbol.py
 ├── services/
