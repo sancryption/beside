@@ -203,7 +203,7 @@ class GoalManager internal constructor(private var token: CaptureToken,
         if (closed || paused) return latest
         previous = latest?.let { GoalDiagnostic(it.ref, GoalStatus.SUPERSEDED,it.requirements,it.resolution,null,emptyList()) }
         serial = Math.addExact(serial,1); revision = Math.addExact(revision,1)
-        val ref = RevisionRef("goal-${token.session}-$serial", revision)
+        val ref = RevisionRef("goal-${token.processNamespace}-${token.session}-$serial", revision)
         latest = GoalDiagnostic(ref,GoalStatus.RECEIVED,null,null,null,emptyList())
         val compiled = GoalCompiler.compile(text,category)
         latest = if (compiled.failure != null) GoalDiagnostic(ref,GoalStatus.REJECTED,null,null,null,listOf(compiled.failure))

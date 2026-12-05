@@ -151,6 +151,8 @@ class GoalManagerTest {
     }
     @Test fun modificationSupersessionCancellationPauseResumeDeletionAndLateResults() {
         val w=world(); val m=manager(); val d=m.receive("PACK-A",w)!!
+        val foreign=GoalManager(token.copy(processNamespace="another-process")).receive("PACK-A",w)!!
+        assertNotEquals(d.ref,foreign.ref)
         validate(m,d,w)
         val modified=m.modify(d.ref,"SORT-B",world("SORT-B"))!!
         assertEquals(d.ref.id,modified.ref.id); assertEquals(d.ref.revision+1,modified.ref.revision)
