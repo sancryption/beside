@@ -418,6 +418,7 @@ Beside/
 │   │   ├── handset-perception-emulator-2026-12-05.json
 │   │   ├── ocr-001-emulator-2026-12-04.json
 │   │   ├── README.md
+│   │   ├── sch-001-review-synthetic-2026-12-06.json
 │   │   ├── sch-001-synthetic-2026-12-06.json
 │   │   ├── spa-001-synthetic-2026-12-05.json
 │   │   ├── trk-001-host-2026-12-04.json
