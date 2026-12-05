@@ -391,6 +391,7 @@ Beside/
 │   │   │   ├── requirements-resolved-windows.txt
 │   │   │   └── yolox-nano.json
 │   │   ├── experiment-template.md
+│   │   ├── handset-perception-emulator-2026-12-05.json
 │   │   ├── ocr-001-emulator-2026-12-04.json
 │   │   ├── README.md
 │   │   ├── trk-001-host-2026-12-04.json

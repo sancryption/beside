@@ -5,6 +5,7 @@ import android.os.Build
 import android.os.SystemClock
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -152,12 +153,14 @@ class HandsetPerceptionTest {
             try { file.outputStream().use { assertTrue(screenshot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)) } }
             finally { screenshot.recycle() }
         }
-        capture("handset-diagnostics.png")
         compose.waitUntil(20_000) {
             compose.onAllNodes(androidx.compose.ui.test.hasText("Analysis map · unrotated source"))
                 .fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithText("Analysis map · unrotated source").performScrollTo()
+        // Give CameraX's separate preview surface time to stream before taking the first capture.
+        SystemClock.sleep(700)
+        capture("handset-diagnostics.png")
+        compose.onNodeWithTag("analysisCandidateMap").performScrollTo()
         capture("handset-candidate-map.png")
     }
 }

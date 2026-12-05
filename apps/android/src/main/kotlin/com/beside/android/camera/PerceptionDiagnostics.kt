@@ -160,7 +160,7 @@ internal fun PerceptionDiagnostics(camera: SessionCamera, live: Boolean, state: 
 
 @Composable
 private fun CandidateMap(detections: List<ImageBox>, roi: ImageBox?, ratio: Float) {
-    Canvas(Modifier.fillMaxWidth().height(105.dp).background(Color(0xFF242924))) {
+    Canvas(Modifier.fillMaxWidth().height(105.dp).background(Color(0xFF242924)).testTag("analysisCandidateMap")) {
         val width = minOf(size.width, size.height * ratio)
         val height = width / ratio
         val left = (size.width - width) / 2

@@ -8,10 +8,12 @@ import android.os.HandlerThread
 import android.os.SystemClock
 import android.view.FrameMetrics
 import android.view.Window
-import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
+import com.beside.android.camera.SessionCamera
+import com.beside.core.safety.SessionBoundary
+import com.beside.core.tracking.TrackingResult
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -19,27 +21,35 @@ import java.util.Collections
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.ceil
 
-/** Uses the actual choreographer clock while the ordinary main screen and CameraX are active. */
+/** Uses the actual choreographer clock, with the idle iris and independent real CameraX workload. */
 class HandsetIrisWorkloadTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
-    private val automation = instrumentation.uiAutomation
 
     @Test fun activeCameraAndInferenceWindowTiming() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("handsetPerception") == "true")
         val context = instrumentation.targetContext
-        automation.grantRuntimePermission(context.packageName, Manifest.permission.CAMERA)
+        instrumentation.uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.CAMERA)
         context.startActivity(Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
-        waitFor("Start", byDescription = true, click = true)
-        waitFor("Camera", byDescription = true, click = true)
-        waitFor("Allow local camera", click = true)
-        waitFor("CAMERA ACTIVE")
         var activity: MainActivity? = null
-        instrumentation.runOnMainSync {
-            activity = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
-                .filterIsInstance<MainActivity>().single()
+        await("MainActivity resumed", 15_000) {
+            instrumentation.runOnMainSync {
+                activity = ActivityLifecycleMonitorRegistry.getInstance().getActivitiesInStage(Stage.RESUMED)
+                    .filterIsInstance<MainActivity>().firstOrNull()
+            }
+            activity != null
         }
-        val window = checkNotNull(activity).window
+        val screen = checkNotNull(activity)
+        val boundary = SessionBoundary(SystemClock::elapsedRealtimeNanos)
+        lateinit var camera: SessionCamera
+        instrumentation.runOnMainSync {
+            boundary.foreground(true)
+            boundary.start()
+            boundary.permissions(true)
+            camera = SessionCamera(screen, screen, boundary) {}
+            camera.start(boundary.enableCamera(true).token!!)
+        }
+        val window = screen.window
         val collector = HandlerThread("perception-frame-metrics").apply { start() }
         val measurements = Collections.synchronizedList(mutableListOf<Long>())
         val missedCallbacks = AtomicInteger()
@@ -49,41 +59,43 @@ class HandsetIrisWorkloadTest {
             missedCallbacks.addAndGet(missed)
         }
         val memory = Debug.MemoryInfo()
+        var detectorCompletions: Long
         try {
-            SystemClock.sleep(2_000) // Warm camera and model before the fixed window.
+            await("CameraX detector and tracker warmed", 30_000) {
+                camera.perception?.latest?.tracking is TrackingResult.Candidates
+            }
+            val before = camera.perception!!.completed
             instrumentation.runOnMainSync {
                 window.addOnFrameMetricsAvailableListener(listener, Handler(collector.looper))
             }
             SystemClock.sleep(6_000)
+            detectorCompletions = camera.perception!!.completed - before
             Debug.getMemoryInfo(memory)
         } finally {
             instrumentation.runOnMainSync {
                 window.removeOnFrameMetricsAvailableListener(listener)
-                activity?.finish()
+                boundary.stop()
+                camera.stop()
+                screen.finish()
             }
             collector.quitSafely()
             collector.join(2_000)
         }
         val values = synchronized(measurements) { measurements.sorted() }
         assertTrue("Expected real frames with an active camera", values.size >= 10)
-        println("HANDSET_IRIS active_window_ms=6000 samples=${values.size} p50_ns=${values[(values.size - 1) / 2]}" +
+        assertTrue("Expected detector completions during the window", detectorCompletions > 0)
+        println("HANDSET_IRIS iris_state=idle active_window_ms=6000 detector_updates=$detectorCompletions" +
+            " samples=${values.size} p50_ns=${values[(values.size - 1) / 2]}" +
             " p95_ns=${values[ceil(.95 * values.size).toInt() - 1]} over_16_67_ms=${values.count { it > 16_670_000 }}" +
             " missing_metric_callbacks=${missedCallbacks.get()} process_pss_kib=${memory.totalPss}")
     }
 
-    private fun waitFor(label: String, byDescription: Boolean = false, click: Boolean = false) {
-        fun find(node: AccessibilityNodeInfo?): Boolean {
-            node ?: return false
-            val text = if (byDescription) node.contentDescription else node.text
-            if (text?.toString() == label && (!click || node.performAction(AccessibilityNodeInfo.ACTION_CLICK))) return true
-            for (index in 0 until node.childCount) if (find(node.getChild(index))) return true
-            return false
-        }
-        val deadline = SystemClock.elapsedRealtime() + 15_000L
+    private fun await(description: String, timeoutMs: Long, condition: () -> Boolean) {
+        val deadline = SystemClock.elapsedRealtime() + timeoutMs
         while (SystemClock.elapsedRealtime() < deadline) {
-            if (find(automation.rootInActiveWindow)) return
+            if (condition()) return
             SystemClock.sleep(100)
         }
-        throw AssertionError("Controls did not reach $label")
+        throw AssertionError("Timed out waiting for $description")
     }
 }
