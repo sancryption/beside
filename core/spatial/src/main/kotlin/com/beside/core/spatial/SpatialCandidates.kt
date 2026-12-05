@@ -116,7 +116,7 @@ class SpatialProcessor(private val now: () -> Long, private val admits: (Capture
                 pair.copy(tableStatus = PairTableStatus.INVALIDATED, table = null)
             } else pair
         }
-        failure()?.let { return it }
+        failure(time)?.let { return it }
         return SpatialResult.Candidates(observation, availability, freshPairs)
     }
 
@@ -138,8 +138,10 @@ class SpatialProcessor(private val now: () -> Long, private val admits: (Capture
         }
         val a = point(subject) ?: return PairTableStatus.PLANE_SUPPORT_REQUIRED to null
         val b = point(reference) ?: return PairTableStatus.PLANE_SUPPORT_REQUIRED to null
-        if (a.supportId == b.supportId) return PairTableStatus.PLANE_SUPPORT_REQUIRED to null
         val transform = table.calibration
+        if (a.supportId == b.supportId || a.supportId in transform.supportIds || b.supportId in transform.supportIds) {
+            return PairTableStatus.PLANE_SUPPORT_REQUIRED to null
+        }
         val p = transform.map(a.imagePoint) ?: return PairTableStatus.OUTSIDE_CALIBRATION to null
         val q = transform.map(b.imagePoint) ?: return PairTableStatus.OUTSIDE_CALIBRATION to null
         val margin = .02 + 2 * transform.maxCheckError

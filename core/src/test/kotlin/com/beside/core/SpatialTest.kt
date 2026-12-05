@@ -109,6 +109,17 @@ class SpatialTest {
         println("SPA TABLE fixtures=5 knownCorrect=2 expectedUnknown=3 incorrect=0")
     }
 
+    @Test fun calibrationSupportCannotDoubleAsObjectPlaneSupport() {
+        val context = TableContext(transform, "epoch-a", SceneContinuity.VALIDATED)
+        for ((index, reusedId) in listOf(0 to "a", 1 to "independent")) {
+            val points = supports().mapIndexed { i, point -> if (i == index) point.copy(supportId = reusedId) else point }
+            val result = processor.evaluate(batch(a, b), none, observation, context, points) as SpatialResult.Candidates
+            assertEquals(TableAvailability.APPLICABLE, result.tableAvailability)
+            assertEquals(PairTableStatus.PLANE_SUPPORT_REQUIRED, result.pairs.single().tableStatus)
+            assertNull(result.pairs.single().table)
+        }
+    }
+
     @Test fun rejectsDegenerateOrUnvalidatedCalibration() {
         val collinear = anchors.mapIndexed { i, anchor -> anchor.copy(image = PlanePoint(.2 * (i + 1), .2)) }
         assertEquals(CalibrationFit.Rejected(CalibrationFailure.DEGENERATE), PlanarCalibration.fit(source, collinear, checks))
