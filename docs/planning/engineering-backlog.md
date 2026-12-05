@@ -2,7 +2,7 @@
 
 Status: ARC-001 ACTIVE; third package accepted as working baseline with explicit partial dependency release for FE-001, CAM-001 and foundational SAF-001. PR #13 is integrated as an owner-approved development baseline; these tasks remain IN_PROGRESS, not fully accepted. The owner additionally released QLT-001 on `feature/qlt-001`; its initial bounded measurements/candidates are IN_PROGRESS with empirical calibration and acceptance pending. DET-001 is now released and IN_PROGRESS on `feature/det-001` for candidate adapter, feasibility and benchmarking; final stack selection and handset acceptance remain pending. OCR-001 is released and IN_PROGRESS for actual local ROI recognition/candidates; see [OCR-001](../ocr-001.md). TRK-001 is released and IN_PROGRESS for session association/lifecycle/ambiguity candidates and synthetic experiments; see [TRK-001](../trk-001.md). The separate FE-001 visual refinement is also authorized. Other intelligence tasks remain unreleased. See [DET-001](../det-001.md). IDs and dependency order below are preserved from Architecture C pp. 23–29. See [capture baseline](../development-increment.md) and [QLT-001 scope and validation](../qlt-001.md).
 
-[WM-001](../wm-001.md) is owner-released and IN_PROGRESS from merged PR #21. Session world derivation is implemented; freshness calibration, contract freeze and device acceptance remain pending. GOAL/SCH/TSK/VER/PRO/AUD and cloud reasoning remain unreleased.
+[WM-001](../wm-001.md) is owner-released and IN_PROGRESS from merged PR #21. Session world derivation is implemented; freshness calibration, contract freeze and device acceptance remain pending. GOAL-001 is now owner-released and IN_PROGRESS; SCH/TSK/VER/PRO/AUD and cloud reasoning remain unreleased.
 
 ## Priority proposal
 
@@ -54,3 +54,5 @@ Use approximately 30–100 consent-safe tabletop episodes for initial feasibilit
 ## Backlog reporting
 
 Each item needs an owner or explicitly unassigned role, linked contracts/FR-C IDs/ADRs, scenario fixtures, acceptance evidence, assumptions, risk, and dependency status. No dates, staffing, story-point estimates, or completed checks are invented here. No whole-source P0/P1 assignment is claimed. Optional scope is cut before safety, accessibility, tracking, freshness, or verification.
+
+GOAL-001 owner release (2026-12-05): [bounded compiler and validator](../goal-001.md), from PR #22. Implemented PACK-A/SORT-B requirements and session goal ownership; synthetic validation only. Production activation, policies, identity/freshness and device acceptance remain pending. All 22 IDs are preserved.

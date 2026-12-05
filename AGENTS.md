@@ -1,5 +1,10 @@
 # Beside engineering instructions
 
+## GOAL-001 owner continuation release — 2026-12-05
+
+PR #22 merged at `e7eebb3`. The owner explicitly released GOAL-001 on `feature/goal-001`: bounded PACK-A/SORT-B intent compilation, immutable goal revisions, conservative world-snapshot role resolution, typed clarification/acquisition scopes, validation and session lifecycle integration. Production freshness/physical identity and finite operational budget policies remain unresolved; do not waive them for activation. Synthetic fixture authorization is test-only. No SCH/TSK/VER/PRO/AUD/CLD implementation is released. Update private Volume 1 Chapter 19 outside Git. Preserve public visibility, all 22 IDs, historical misses and pending acceptance. Open a separate PR with actual validation and CI; do not automatically merge. See `docs/goal-001.md`.
+
+
 ## WM-001 owner continuation release — 2026-12-05
 
 PR #21 merged at `e169dc6`. The owner released WM-001 on `feature/wm-001`: in-memory evidence-grounded world revisions, session object hypotheses, freshness/contradiction/dependency interpretation, validated tracking/spatial integration, diagnostics and deterministic experiments. No guidance, GOAL/SCH/TSK/VER/PRO/AUD or cloud reasoning is released. Freshness calibration and identity proof remain unresolved. Update private Volume 1 Chapter 18 outside Git. Public visibility, all 22 IDs, previous performance misses and pending acceptance remain binding. Open a PR with actual validation; do not automatically merge. See `docs/wm-001.md`.

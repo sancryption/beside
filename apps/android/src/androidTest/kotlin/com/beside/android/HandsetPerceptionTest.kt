@@ -202,7 +202,16 @@ class HandsetPerceptionTest {
         // Give CameraX's separate preview surface time to stream before taking the first capture.
         SystemClock.sleep(700)
         capture("handset-diagnostics.png")
-        compose.onNodeWithTag("analysisCandidateMap").performScrollTo()
+        // The live diagnostic snapshot can expire during the preview warmup/capture above.
+        // Reacquire an actual scrollable map within the existing test deadline; never retain stale UI data.
+        compose.waitUntil(20_000) {
+            try {
+                compose.onNodeWithTag("analysisCandidateMap").performScrollTo()
+                true
+            } catch (_: AssertionError) {
+                false
+            }
+        }
         capture("handset-candidate-map.png")
     }
 }
