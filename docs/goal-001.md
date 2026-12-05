@@ -42,6 +42,30 @@ SORT-B dry run: `SORT-B` -> six placements, eight roles, sixteen identity/visibi
 
 `GoalManagerTest` covers both families, grammar/inventory negatives, requirements, immutability, ambiguity/distractors, applicability failures, foreign-session and duplicate bindings, policy/consent/safety, scopes, expiry, modification/supersession, cancellation, pause/resume, termination, deterministic replay and scaling. See the experiment manifest for actual timings and source revision. Measurements are synthetic host JVM work, not handset latency, identity accuracy or physical containment performance.
 
-Reproduction: `gradlew.bat :core:check :apps:android:testDebugUnitTest :apps:android:lintDebug :apps:android:assembleDebug :apps:android:assembleDebugAndroidTest`, then `python scripts/collect_goal_experiment.py --source-revision <tested-commit>` after the tests. Repository hygiene and Python checks use `scripts/check.ps1`.
+Reproduction: `gradlew.bat :core:check :apps:android:testDebugUnitTest :apps:android:lintDebug :apps:android:assembleDebug :apps:android:assembleDebugAndroidTest`, then `python scripts/collect_goal_experiment.py --source-revision <tested-commit> --output evaluation/runs/goal-001-reproduction.json` after the tests. The collector checks current source bytes against that commit and refuses to overwrite an existing experiment. Optional `--failed-attempt <json>` preserves earlier attempt data. Repository hygiene and Python checks use `scripts/check.ps1`.
+
+### Actual executable-source validation
+
+Source `429c45adcd096e501d6983b82f715bd5429b5a51`: stable full local Gradle validation passed (core check, two Android JVM tests, lint and both debug app/test APK builds, 4m19s). 153 core tests passed, including 11 GOAL-001 tests; 30/30 identical semantic traces per family and 400/400 synthetic scaling activations. Fifteen Python tests, repository hygiene and tree checks passed. Foundation run [47537324221](https://github.com/sancryption/beside/actions/runs/47537324221) passed all four jobs (repository, detection-adapter, Android build/JVM/lint and OCR emulator feasibility). Native UI run [47537324199](https://github.com/sancryption/beside/actions/runs/47537324199) passed both emulator handset/visual jobs. These CI checks do not close physical-device acceptance. Final documentation/manifest PR-head CI is reported in the handoff.
+
+Host JDK 17 synthetic measurements, nearest-rank percentiles, milliseconds:
+
+| Operation / objects | Samples | p50 | p95 |
+| --- | ---: | ---: | ---: |
+| Compile alternating families | 300 | 0.017300 | 0.055400 |
+| Resolve / 3 | 100 | 0.047400 | 0.560100 |
+| Resolve / 35 | 100 | 0.040400 | 0.102500 |
+| Resolve / 131 | 100 | 0.119800 | 0.191900 |
+| Resolve / 515 | 100 | 0.424400 | 0.600100 |
+| Validate / 3 | 100 | 0.111500 | 1.459000 |
+| Validate / 35 | 100 | 0.079200 | 2.107600 |
+| Validate / 131 | 100 | 0.168400 | 0.627000 |
+| Validate / 515 | 100 | 0.505700 | 0.791500 |
+
+Compilation uses 50 paired warmup iterations. Resolution/validation have no independent per-size warmup, run in increasing object-count order and include JVM/GC effects; nonmonotonic timings are preserved. Validation includes resolution but excludes manager construction and receipt. No timing gate, real-world accuracy or handset claim is made. Raw samples, exact source hashes and failure history are in [the manifest](../research/experiments/goal-001-synthetic-2026-12-05.json).
+
+Failed attempts: first incremental Android compile reported unresolved `detectorClassNames`; the subsequent full build passed with nine initial goal tests. A later local build overlapped final edits, compiling pre-namespace main input against a new cross-process regression: one of 153 core tests failed because both IDs were `goal-1-1`. This mixed build has no single attributable source revision and is excluded from accepted measurements; its raw timing series and failure remain in the manifest. Stable-source rerun and CI exercise the corrected process/session/serial IDs.
+
+Draft [PR #23](https://github.com/sancryption/beside/pull/23) remains unmerged. Private Chapter 19 extends the existing editable source and PDF in `C:/Beside-Learning/`; neither is a Git artifact.
 
 Acceptance remains pending: review and final-head CI, operational identity/freshness and budget policies, canonical schema adoption, physical fixture feasibility (including soft pouch and tray labels), camera/TalkBack/instrumentation/performance and full device acceptance. Preserve the 1,922.70 ms OCR and 83.478 ms UI emulator p95 misses and all earlier failed attempts. All 22 engineering task IDs remain unchanged; SCH/TSK/VER/PRO/AUD/CLD remain unreleased.

@@ -410,6 +410,7 @@ Beside/
 │   │   │   └── yolox-nano.json
 │   │   ├── evi-001-synthetic-2026-12-05.json
 │   │   ├── experiment-template.md
+│   │   ├── goal-001-synthetic-2026-12-05.json
 │   │   ├── handset-perception-emulator-2026-12-05.json
 │   │   ├── ocr-001-emulator-2026-12-04.json
 │   │   ├── README.md
