@@ -2378,5 +2378,49 @@
       ],
       "conclusion": "success"
     }
-  }
+  },
+  "ci_attempt_history": [
+    {
+      "source_revision": "f2b2a56a6b2154c8c88873de89d20991eb0b4567",
+      "foundation_run": 47538278465,
+      "foundation_conclusion": "success",
+      "native_ui_run": 47538278485,
+      "handset_job": 145730537836,
+      "handset_conclusion": "failure",
+      "failure": "capturesTheRealDebugDiagnosticsSurface: analysisCandidateMap absent when performScrollTo ran after warmup/screenshot; live snapshot expired between availability and use",
+      "tests": "3 HandsetPerceptionTest tests, 1 screenshot failure; HandsetIrisWorkloadTest passed",
+      "correction": "Reacquire a real scrollable map within existing 20-second test deadline; production expiry unchanged",
+      "observations": {
+        "HANDSET_LIVE": {
+          "camera_delivered": 87,
+          "quality_samples": 16,
+          "detector_completions": 4,
+          "receipt_to_track_ms": 442.256,
+          "ocr_request_ms": 2401.935,
+          "world_revision": 1,
+          "world_objects": 0,
+          "world_relations": 0,
+          "world_assessments": 1
+        },
+        "HANDSET_IRIS": {
+          "samples": 361,
+          "p50_ns": 16781664,
+          "p95_ns": 16829665,
+          "over_16_67_ms": 310,
+          "pss_kib": 168623
+        },
+        "YOLOX": {
+          "warm_n": 10,
+          "warm_infer_p95_ms": 88.675,
+          "total_p95_ms": 168.744
+        },
+        "NanoDet": {
+          "warm_n": 10,
+          "warm_infer_p95_ms": 45.173,
+          "total_p95_ms": 92.25
+        }
+      },
+      "limits": "Incidental synthetic emulator observations, not a GOAL benchmark or acceptance. Keep original OCR 1922.70 ms and UI 83.478 ms p95 misses."
+    }
+  ]
 }
