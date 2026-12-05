@@ -84,6 +84,7 @@ internal class HandsetPerception(
     @Volatile var rejected = 0L
         private set
     val workerOccupied get() = slot.get()
+    internal val ocrWorkerOccupied get() = ocrAdapter.busy()
 
     private fun admits(expected: CaptureToken) = !retired && token == expected && cameraAdmits(expected)
 
