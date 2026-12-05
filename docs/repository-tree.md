@@ -401,6 +401,7 @@ Beside/
 │   │   │   ├── nanodet-plus-m-320.json
 │   │   │   ├── requirements-resolved-windows.txt
 │   │   │   └── yolox-nano.json
+│   │   ├── evi-001-synthetic-2026-12-05.json
 │   │   ├── experiment-template.md
 │   │   ├── handset-perception-emulator-2026-12-05.json
 │   │   ├── ocr-001-emulator-2026-12-04.json
