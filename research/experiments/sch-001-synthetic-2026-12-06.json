@@ -10713,5 +10713,46 @@
       "latency_ns": 54400,
       "heap_used_bytes": 42398000
     }
-  ]
+  ],
+  "handoff_validation": {
+    "implementation_revision": "c44e584e1c74243d5eb980badf2558d31825f7a6",
+    "tested_report_head": "d7eac7e32c2e17957b3561ef6d73e1eab24b92f3",
+    "local_tests": {
+      "core": 182,
+      "scheduler_subset": 29,
+      "android_jvm": 2,
+      "python": 15
+    },
+    "local_build": "core check, Android JVM, lint, debug app and instrumentation APK passed; 3m40s",
+    "foundation_run": 47565327563,
+    "foundation_conclusion": "success",
+    "native_ui_run": 47565327575,
+    "final_head_results_location": "PR #24 description; CI links identify exact head, not inferred from earlier success",
+    "book": "Private editable source and 56-page PDF; Chapter 20 expanded and every page rendered and visually inspected. No book content in Git.",
+    "native_ui_conclusion": "success"
+  },
+  "interpretation": {
+    "saved_operations_by_workload": {
+      "stable": 19,
+      "sufficient": 20,
+      "movement": 17,
+      "stale": 17,
+      "camera_motion": 17
+    },
+    "unresolved_ticks_per_policy": {
+      "duplicate_labels": 20,
+      "incorrect": 20,
+      "pressure": 10,
+      "budget": 17,
+      "cancelled": 20,
+      "expired": 20
+    },
+    "necessary_ticks_per_policy": 190,
+    "necessary_successful_payload_ticks_per_policy": 83,
+    "miss_definition": "Necessary and eligible (no blocker), excluding deliberate cancellation/expiry. Not perception recall or task success.",
+    "success_counts": "173 baseline includes 90 redundant successes; 83 selective. Neither is physical task completion.",
+    "baseline": "Same scheduler hard gates with new-observation diversity each tick; no actual always-on neural inference measurement.",
+    "world_feedback": "Prescribed world inputs; emitted ledger does not update workload world.",
+    "record_counts": "Tracking/spatial payloads include detector support records; records are not independent observations."
+  }
 }
