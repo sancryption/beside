@@ -110,6 +110,10 @@ object EntityResolver {
                 }
             }
             matching.forEach { support(it.record.evidence.id) }
+            requirements.evidence.filter { it.subject == role && it.kind == RequirementKind.CATEGORY_TEXT }
+                .forEach { requirement -> obj.text.filter {
+                    (it.record.evidence.value as? EvidenceValue.Text)?.text == requirement.expectedText
+                }.forEach { support(it.record.evidence.id) } }
             obj.currentGeometry?.let { support(it.record.evidence.id) }
             obj.evidence.filter { it.predicate == EvidencePredicate.VISIBLE &&
                 world.assessments[it]?.applicability == Applicability.CURRENT }.forEach(::support)
