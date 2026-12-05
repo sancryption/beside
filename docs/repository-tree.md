@@ -412,7 +412,8 @@ Beside/
 │   │   ├── README.md
 │   │   ├── spa-001-synthetic-2026-12-05.json
 │   │   ├── trk-001-host-2026-12-04.json
-│   │   └── ui-refinement-emulator-2026-12-04.json
+│   │   ├── ui-refinement-emulator-2026-12-04.json
+│   │   └── wm-001-synthetic-2026-12-05.json
 │   ├── literature/
 │   │   └── README.md
 │   ├── patents/
