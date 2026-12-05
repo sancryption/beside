@@ -302,7 +302,8 @@ internal class TaskEngine(private val session: EvidenceSession, private val star
         val captures = observations(ids, request.delivery.completed, request.excludedObservations, world) ?: return false
         if (captures.map { it.captureNs }.distinct().size < step!!.observationPolicy.distinctViews ||
             !currentEntities(step!!, world)) return false
-        certificates.add(PlacementCertificate(request, captures, ids, result.expiresNs))
+        val scene = sceneDependencies(request.step, world) ?: return false
+        certificates.add(PlacementCertificate(request, captures, ids, scene, result.expiresNs))
         candidate = null
         verification = null
         verificationEvidence = emptyList()
@@ -526,9 +527,16 @@ internal class TaskEngine(private val session: EvidenceSession, private val star
         }
 
     private fun currentEntities(step: TaskStep, world: WorldSnapshot) = assess(step, world).failure == null
+    private fun sceneDependencies(step: TaskStep, world: WorldSnapshot): List<EvidenceId>? =
+        listOf(step.postcondition.item, step.postcondition.destination).map { binding ->
+            world.objects[binding.id]?.currentGeometry?.record?.evidence?.id ?: return null
+        }
+
     private fun applicable(c: PlacementCertificate, world: WorldSnapshot, now: Long) =
         !world.capacityExhausted && now < c.expiresNs && c.request.context.token == goal!!.token &&
             c.request.context.goal == goal!!.ref && c.dependencies.all { supported(it, world) } &&
+            c.sceneDependencies == sceneDependencies(c.request.step, world) &&
+            c.sceneDependencies.all { supported(it, world) } &&
             currentEntities(c.request.step, world)
 
     private data class Assessment(val requirements: List<RequirementAssessment>, val dependencies: List<EvidenceId>,

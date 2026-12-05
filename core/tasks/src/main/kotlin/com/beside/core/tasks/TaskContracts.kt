@@ -135,9 +135,11 @@ class VerificationRequest internal constructor(val context: TaskContext, val del
 }
 
 class PlacementCertificate internal constructor(val request: VerificationRequest,
-    observations: Collection<EvidenceCapture>, dependencies: Collection<EvidenceId>, val expiresNs: Long) {
+    observations: Collection<EvidenceCapture>, dependencies: Collection<EvidenceId>,
+    sceneDependencies: Collection<EvidenceId>, val expiresNs: Long) {
     val observations = immutable(observations)
     val dependencies = immutable(dependencies)
+    val sceneDependencies = immutable(sceneDependencies)
 }
 
 class FinalAuditRequest internal constructor(val context: TaskContext, val after: CaptureBarrier,

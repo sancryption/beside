@@ -309,6 +309,25 @@ class TaskEngineTest {
         assertEquals(TaskState.COMPLETED, r.state.state)
     }
 
+    @Test fun newGeometryCannotSilentlyTransferEarlierSceneCertificate() {
+        val r = Run()
+        val audit = r.prepareAudit()
+        val first = audit.placements.first()
+        val item = first.request.step.postcondition.item
+        val original = r.world.objects.getValue(item.id)
+        val originalGeometry = original.currentGeometry!!.record.evidence.id
+        val visibleLabels = original.text
+        r.now += 4
+        r.observe("relocated", listOf(item.role), initial = true)
+        r.setApplicability(originalGeometry, Applicability.INVALIDATED)
+        assertNotEquals(originalGeometry, r.world.objects.getValue(item.id).currentGeometry!!.record.evidence.id)
+        assertTrue(visibleLabels.all { r.world.assessments[it.record.evidence.id]?.applicability == Applicability.CURRENT })
+        r.send(TaskEvent.Audit(r.auditResult(audit)))
+        assertEquals(TaskState.UNKNOWN, r.state.state)
+        assertEquals(0, r.state.verifiedSteps)
+        assertEquals(first.request.context.step, r.ctx.step)
+    }
+
     @Test fun ownerFencesBothOrderingsOfDeliveryRace() {
         for (control in listOf("pause", "permission", "consent", "fault", "stop", "delete", "replace", "edit", "cancel")) {
             for (deliveryFirst in listOf(false, true)) ownerRace(control, deliveryFirst)
