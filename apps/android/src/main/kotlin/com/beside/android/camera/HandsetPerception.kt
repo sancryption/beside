@@ -16,6 +16,7 @@ import com.beside.core.safety.SessionBoundary
 import com.beside.core.spatial.SpatialProcessor
 import com.beside.core.spatial.SpatialResult
 import com.beside.core.tracking.*
+import com.beside.core.scheduler.*
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.Executors
@@ -92,6 +93,7 @@ internal class HandsetPerception(
         private set
     val workerOccupied get() = slot.get()
     internal val ocrWorkerOccupied get() = ocrAdapter.busy()
+    fun schedulerDiagnostics() = boundary.schedulerDiagnostics()
 
     private fun admits(expected: CaptureToken) = !retired && token == expected && cameraAdmits(expected)
 
@@ -138,6 +140,10 @@ internal class HandsetPerception(
         val candidate = model ?: return null
         val observation = sample.capture
         val received = observation.receivedElapsedNs
+        // Report real local capacity to the session owner. This feasibility path is not goal authorization.
+        boundary.schedulePerception(null, SchedulerResources(!slot.get(), !ocrAdapter.busy(),
+            if(slot.get()) 1 else 0, null,
+            boundary.evidenceDiagnostics()?.let { it.size < it.capacity } == true, ResourceOrigin.OBSERVED))
         val request = demand.get()?.takeIf { received >= it.startedNs && now() - it.startedNs < OCR_DEADLINE_NS }
         val detectorEligible = sample.assessment.decision == CaptureQualityDecision.UNKNOWN &&
             modelStatus in setOf(ModelStatus.WAITING, ModelStatus.LOADING, ModelStatus.READY)

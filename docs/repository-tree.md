@@ -206,7 +206,9 @@ Beside/
 │   │   │               └── beside/
 │   │   │                   └── core/
 │   │   │                       └── scheduler/
-│   │   │                           └── Package.kt
+│   │   │                           ├── Package.kt
+│   │   │                           ├── PerceptionScheduler.kt
+│   │   │                           └── SchedulingPolicy.kt
 │   │   └── README.md
 │   ├── spatial/
 │   │   ├── src/
@@ -234,6 +236,7 @@ Beside/
 │   │                       ├── GoalManagerTest.kt
 │   │                       ├── HandsetIntegrationTest.kt
 │   │                       ├── OcrTest.kt
+│   │                       ├── PerceptionSchedulerTest.kt
 │   │                       ├── README.md
 │   │                       ├── SessionBoundaryTest.kt
 │   │                       ├── SpatialTest.kt
@@ -365,6 +368,7 @@ Beside/
 │   ├── qlt-001.md
 │   ├── repository-setup.md
 │   ├── repository-tree.md
+│   ├── sch-001.md
 │   ├── spa-001.md
 │   ├── trk-001.md
 │   ├── ui-refinement.md
@@ -414,6 +418,8 @@ Beside/
 │   │   ├── handset-perception-emulator-2026-12-05.json
 │   │   ├── ocr-001-emulator-2026-12-04.json
 │   │   ├── README.md
+│   │   ├── sch-001-review-synthetic-2026-12-06.json
+│   │   ├── sch-001-synthetic-2026-12-06.json
 │   │   ├── spa-001-synthetic-2026-12-05.json
 │   │   ├── trk-001-host-2026-12-04.json
 │   │   ├── ui-refinement-emulator-2026-12-04.json
@@ -429,6 +435,7 @@ Beside/
 │   ├── check.sh
 │   ├── check_repository.py
 │   ├── collect_goal_experiment.py
+│   ├── collect_scheduler_experiment.py
 │   ├── detection_metrics.py
 │   ├── README.md
 │   ├── repository_tree.py

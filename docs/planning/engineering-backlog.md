@@ -6,6 +6,8 @@ Status: ARC-001 ACTIVE; third package accepted as working baseline with explicit
 
 ## Priority proposal
 
+[SCH-001](../sch-001.md) is owner-released and IN_PROGRESS from GOAL-001 PR #23 (`9370b8f`). Bounded scheduling, experimental ranking, finite budget accounting and synthetic comparisons are implemented; production dispatch and operational policy/device acceptance remain blocked. Earlier unreleased-SCH statements describe historical scope. TSK/VER/PRO/AUD/CLD remain unreleased.
+
 [SPA-001](../spa-001.md) is IN_PROGRESS with same-capture IMAGE candidates and an independently exercised TABLE geometry foundation. Physical calibration and acceptance remain pending.
 
 [EVI-001](../evi-001.md) is IN_PROGRESS with draft-compatible Kotlin normalization and a bounded session history. ARC-001 contract freeze, handset validation and EVI-001 acceptance remain pending.
