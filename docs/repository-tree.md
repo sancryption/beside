@@ -131,6 +131,7 @@ Beside/
 │   │   │               └── beside/
 │   │   │                   └── core/
 │   │   │                       └── goals/
+│   │   │                           ├── Goals.kt
 │   │   │                           └── Package.kt
 │   │   └── README.md
 │   ├── intervention/
@@ -230,6 +231,7 @@ Beside/
 │   │                       ├── EvidenceLedgerExperiment.kt
 │   │                       ├── EvidenceLedgerTest.kt
 │   │                       ├── FrameOwnerTest.kt
+│   │                       ├── GoalManagerTest.kt
 │   │                       ├── HandsetIntegrationTest.kt
 │   │                       ├── OcrTest.kt
 │   │                       ├── README.md
@@ -357,6 +359,7 @@ Beside/
 │   ├── development-increment.md
 │   ├── development.md
 │   ├── evi-001.md
+│   ├── goal-001.md
 │   ├── handset-perception.md
 │   ├── ocr-001.md
 │   ├── qlt-001.md
@@ -424,6 +427,7 @@ Beside/
 │   ├── check.ps1
 │   ├── check.sh
 │   ├── check_repository.py
+│   ├── collect_goal_experiment.py
 │   ├── detection_metrics.py
 │   ├── README.md
 │   ├── repository_tree.py

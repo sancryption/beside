@@ -9,6 +9,8 @@ import com.beside.core.evidence.LedgerDiagnostics
 import com.beside.core.evidence.NormalizedEvidence
 import java.util.UUID
 import com.beside.core.world_model.*
+import com.beside.core.goals.*
+import com.beside.core.evidence.RevisionRef
 
 /** Implementation-local capture shell; does not activate a GoalSpec or TaskStep. */
 enum class CaptureState { INACTIVE, READY, CAPTURING, PAUSED, FAULT }
@@ -17,6 +19,9 @@ enum class TaskCategory {
     MEDICATION, HAZARDOUS_EQUIPMENT, PAYMENT, HOUSEHOLD_EXECUTION, UNKNOWN,
 }
 enum class TaskRejection { PROHIBITED, IMPLEMENTATION_UNAVAILABLE }
+object GoalSafetyPolicy {
+    fun permits(category: TaskCategory) = category == TaskCategory.BOUNDED_TABLETOP
+}
 enum class ControlMessage {
     READY, SESSION_READY, CAMERA_STARTING, CAMERA_ACTIVE, PAUSED, ENDED, PERMISSION_REQUIRED,
     CAMERA_UNAVAILABLE, CLEANUP_FAILED, CAPTURE_EXPIRED,
@@ -55,6 +60,7 @@ class SessionBoundary(
     private var current = CaptureSnapshot()
     private var evidence: EvidenceLedger? = null
     private var world: SessionWorldModel? = null
+    private var goals: GoalManager? = null
 
     @Synchronized fun snapshot(): CaptureSnapshot = current
 
@@ -66,6 +72,7 @@ class SessionBoundary(
         current = CaptureSnapshot(CaptureState.READY, token(), ControlMessage.SESSION_READY)
         evidence = EvidenceLedger(EvidenceSession(token()))
         world = SessionWorldModel(EvidenceSession(token()))
+        goals = GoalManager(token())
         return current
     }
 
@@ -117,7 +124,7 @@ class SessionBoundary(
             is NormalizedEvidence.Batch -> {
                 if (normalized.capture.token != token) return AdmissionResult(rejection = EvidenceRejection.INVALID_CONTEXT)
                 ledger.admit(token, normalized.records, nowNs, ::authorized).also {
-                    if (it.rejection == null) world?.refresh(ledger, nowNs(), current.token)
+                    if (it.rejection == null) world?.refresh(ledger, nowNs(), current.token)?.let { snapshot -> goals?.revalidate(snapshot) }
                 }
             }
             is NormalizedEvidence.Rejected -> {
@@ -131,7 +138,7 @@ class SessionBoundary(
     @Synchronized fun worldSnapshot(): WorldSnapshot? {
         val ledger = evidence ?: return null
         current.token?.let { admits(it) }
-        return world?.refresh(ledger, nowNs(), current.token)
+        return world?.refresh(ledger, nowNs(), current.token)?.also { goals?.revalidate(it) }
     }
 
     @Synchronized fun invalidateWorldGeometry(reason: InvalidationReason, tableOnly: Boolean = false) {
@@ -140,6 +147,39 @@ class SessionBoundary(
     }
 
     @Synchronized fun evidenceDiagnostics(): LedgerDiagnostics? = evidence?.diagnostics()
+    @Synchronized fun goalDiagnostics(): GoalDiagnostic? { worldSnapshot(); return goals?.diagnostic() }
+    @Synchronized fun goalPredecessor(): GoalDiagnostic? = goals?.predecessor()
+    @Synchronized fun submitGoal(text: String, category: TaskCategory = TaskCategory.BOUNDED_TABLETOP): GoalDiagnostic? {
+        val active = current.token ?: return null
+        if (!admits(active)) return goals?.diagnostic()
+        return worldSnapshot()?.let { goals?.receive(text,it,category) }
+    }
+    @Synchronized fun cancelGoal(ref: RevisionRef): GoalDiagnostic? = goals?.cancel(ref)
+    @Synchronized fun modifyGoal(ref: RevisionRef, text: String): GoalDiagnostic? {
+        val active = current.token ?: return null
+        if (!admits(active)) return goals?.diagnostic()
+        return worldSnapshot()?.let { goals?.modify(ref,text,it) }
+    }
+    @Synchronized fun activateGoal(ref: RevisionRef): GoalDiagnostic? {
+        val active = current.token ?: return null
+        val authorized = admits(active)
+        return worldSnapshot()?.let { goals?.activate(ref,it,
+            if(authorized) ConsentContext("local-camera-consent",active.generation) else null) }
+    }
+    @Synchronized fun validateGoal(ref: RevisionRef, expectedWorldRevision: Long,
+        policies: Set<String>, bindings: Map<EntityRole,WorldObjectId>): GoalDiagnostic? {
+        val active = current.token ?: return null
+        val authorized = admits(active)
+        val snapshot = worldSnapshot() ?: return null
+        return goals?.validate(ref,expectedWorldRevision,snapshot,
+            if (authorized) ConsentContext("local-camera-consent",active.generation) else null,
+            authorized && GoalSafetyPolicy.permits(TaskCategory.BOUNDED_TABLETOP),policies,bindings)
+    }
+    @Synchronized fun requestGoalScope(ref: RevisionRef, budget: BudgetPolicy?): GoalDiagnostic? {
+        val active = current.token ?: return null
+        return goals?.requestScope(ref, if(admits(active)) ConsentContext("local-camera-consent",active.generation) else null,
+            budget,nowNs())
+    }
     @Synchronized fun evidenceForObservation(observationId: String): List<EvidenceRecord> =
         evidence?.observation(observationId).orEmpty()
 
@@ -147,6 +187,7 @@ class SessionBoundary(
         if (current.state in setOf(CaptureState.READY, CaptureState.CAPTURING)) {
             generation = Math.addExact(generation, 1)
             current = CaptureSnapshot(CaptureState.PAUSED, token(), reason)
+            goals?.pause(token())
         }
         return current
     }
@@ -156,6 +197,7 @@ class SessionBoundary(
             // Resume returns to readiness. Camera needs new explicit consent, never automatic capture.
             consent = false
             current = current.copy(state = CaptureState.READY, message = ControlMessage.SESSION_READY)
+            goals?.resume(token())
         }
         return current
     }
@@ -163,6 +205,8 @@ class SessionBoundary(
     @Synchronized fun stop(): CaptureSnapshot {
         generation = Math.addExact(generation, 1)
         consent = false
+        goals?.delete()
+        goals = null
         world?.delete()
         world = null
         evidence?.delete()
@@ -179,12 +223,15 @@ class SessionBoundary(
         current = CaptureSnapshot(
             CaptureState.PAUSED, token(), ControlMessage.CAMERA_UNAVAILABLE,
         )
+        goals?.pause(token())
         return current
     }
 
     @Synchronized fun cleanupFailed(): CaptureSnapshot {
         generation = Math.addExact(generation, 1)
         consent = false
+        goals?.delete()
+        goals = null
         world?.delete()
         world = null
         evidence?.delete()

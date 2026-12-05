@@ -35,6 +35,7 @@ internal fun PerceptionDiagnostics(camera: SessionCamera, live: Boolean, state: 
     onEnd: () -> Unit, onClose: () -> Unit) {
     var selected by remember { mutableStateOf(camera.selectedModel) }
     var actionRevision by remember { mutableIntStateOf(0) }
+    var goalText by remember { mutableStateOf("PACK-A") }
     LaunchedEffect(live) {
         while (live) {
             delay(250)
@@ -52,6 +53,7 @@ internal fun PerceptionDiagnostics(camera: SessionCamera, live: Boolean, state: 
     val (update, ocr, ocrStatus) = snapshot
     val ledger = camera.evidenceDiagnostics()
     val world = camera.worldSnapshot()
+    val goal = camera.goalDiagnostics()
     val batch = update?.detections
     val trackUpdate = update?.tracking as? TrackingResult.Candidates
     val quality = camera.qualityDiagnostic
@@ -67,6 +69,28 @@ internal fun PerceptionDiagnostics(camera: SessionCamera, live: Boolean, state: 
                 Text("Experimental perception · $state")
                 Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                // This is a development inspection route; no physical instruction or speech dispatch.
+                Text("GOAL-001 · bounded intent", style = MaterialTheme.typography.titleSmall)
+                OutlinedTextField(value = goalText, onValueChange = { if(it.length <= 512) goalText=it },
+                    label = { Text("PACK-A or SORT-B") }, singleLine = true)
+                Row {
+                    TextButton(enabled=live,onClick={camera.submitGoal(goalText); actionRevision++}) { Text("Compile goal") }
+                    TextButton(enabled=goal!=null,onClick={camera.cancelGoal(); actionRevision++}) { Text("Cancel goal") }
+                }
+                goal?.let { g ->
+                    Text("${g.ref.id} revision ${g.ref.revision} · ${g.status} · ${g.requirements?.family ?: "unsupported"}")
+                    Text("Failures ${g.failures.joinToString().ifEmpty { "none" }}")
+                    Text("Activation ${g.status == com.beside.core.goals.GoalStatus.ACTIVATED} · production identity/freshness unresolved")
+                    g.requirements?.let { r ->
+                        Text("Roles ${r.roles.joinToString { it.label }}")
+                        Text("Evidence ${r.evidence.joinToString { "${it.subject.label}: ${it.kind}" }}")
+                        Text("Completion ${r.completion.joinToString { "${it.subject.label}: ${it.kind}" }}")
+                    }
+                    g.resolution?.candidates?.forEach { Text("Candidate ${it.role.label} → #${it.objectId.sequence} · ${it.problems}") }
+                    Text("Resolved ${g.spec?.bindings?.size ?: 0} · unresolved ${g.resolution?.unresolved?.joinToString { it.label }}")
+                    Text("Clarifications ${g.clarifications} · acquisition ${g.scope?.purpose ?: "none; budget policy unresolved"}")
+                    camera.goalPredecessor()?.let { Text("Previous ${it.ref} · ${it.status}") }
+                }
                     if (live) {
                         DisposableEffect(camera) { onDispose { camera.showPreview(null) } }
                         AndroidView(factory = { context -> PreviewView(context).also {

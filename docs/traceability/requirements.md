@@ -52,3 +52,5 @@ The [integrated perception increment](../handset-perception.md) joins FR-C03–C
 ## WM-001 increment
 
 FR-C07/FR-C08/FR-C09 now map to `SessionWorldModel`, `WorldModelTest` and `WorldModelExperiment`; see [implementation](../wm-001.md). Identity, freshness policy, geometry and device acceptance remain pending.
+
+GOAL-001 / FR-C10: bounded PACK-A/SORT-B typed compiler, conservative entity candidates, finite clarification scopes and session goal revisions are implemented. See [GOAL-001](../goal-001.md) for executable boundaries and actual validation. Production activation, identity/freshness, operational budgets, schema and device acceptance remain pending.

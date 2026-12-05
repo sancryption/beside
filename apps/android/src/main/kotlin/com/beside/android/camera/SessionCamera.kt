@@ -212,6 +212,10 @@ class SessionCamera(
         ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 
     internal fun worldSnapshot() = boundary.worldSnapshot()
+    internal fun goalDiagnostics() = boundary.goalDiagnostics()
+    internal fun goalPredecessor() = boundary.goalPredecessor()
+    internal fun submitGoal(text: String) = boundary.submitGoal(text)
+    internal fun cancelGoal() = boundary.goalDiagnostics()?.let { boundary.cancelGoal(it.ref) }
 
     internal fun evidenceDiagnostics() = boundary.evidenceDiagnostics()
 

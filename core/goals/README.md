@@ -1,9 +1,3 @@
-# Goal management
+# Goal compiler and session goal owner
 
-Status: scaffold only; ARC-001 not started.
-
-Responsibility: Validate goal intent into explicit evidence and completion predicates.
-
-Boundary: No model-proposed goal becomes active without deterministic validation.
-
-Package: `com.beside.core.goals`. Future tests must cover normal, invalid, stale and cancellation paths relevant to the approved contract.
+GOAL-001 implements bounded PACK-A/SORT-B compilation, candidate resolution from immutable WM snapshots, typed clarification scopes and revisioned validation/lifecycle. Production activation remains blocked by unresolved identity/freshness and policy gates. No scheduler, physical task steps, guidance or completion verification. See [implementation and validation](../../docs/goal-001.md).
