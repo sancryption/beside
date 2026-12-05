@@ -6,17 +6,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 object BesideColors {
-    val Background = Color(0xFFF3F1EB)
+    val Background = Color(0xFFF4F3F1)
     val Foreground = Color(0xFF171917)
     val Secondary = Color(0xFF555B53)
-    val IrisBase = Color(0xFF252B26)
-    val Pupil = Color(0xFF111411)
+    val IrisBase = Color(0xFF171B19)
+    val Pupil = Color(0xFF080C0A)
     val Muted = Color(0xFF858B83)
-    val FibreLight = Color(0xFFA8B5A1)
-    val FibreMid = Color(0xFF879787)
-    val FibreDark = Color(0xFF586B59)
+    val FibreLight = Color(0xFFADB4AE)
+    val FibreMid = Color(0xFF89958D)
+    val FibreDark = Color(0xFF526158)
     val Border = Color(0xFFC8CBC4)
-    val Available = Color(0xFF76896C)
+    val Available = Color(0xFF637469)
 }
 
 @Composable

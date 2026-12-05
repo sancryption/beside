@@ -1,0 +1,23 @@
+{
+  "source_sha256": "d78eca41aa07404b3c2e867152ad9cbee4b14a8b3ffff02823bf1e2d68d7bb1e",
+  "source_size": [
+    1325,
+    1187
+  ],
+  "alpha_threshold": 128,
+  "source_bounds": [
+    215,
+    130,
+    881,
+    902
+  ],
+  "components": 5,
+  "approximation_max_source_pixels": 0.55,
+  "rasterized_silhouette_iou": 0.9974413922982012,
+  "opencv_version": "4.12.0",
+  "method": "Alpha contour trace, uniform scaling only; flat original charcoal, no arbitrary redraw.",
+  "outputs": {
+    "apps/android/src/main/res/drawable/beside_symbol.xml": "8405ec80ba0bbf6a97e2a41ff9cdf56bea2699ee2b78b381a61abe92b2d8098b",
+    "apps/android/src/main/res/drawable/ic_launcher_foreground.xml": "6830f6eff16165b5c9a3380988be54c6ed5d3ef6f4b89b529296336d14885369"
+  }
+}
