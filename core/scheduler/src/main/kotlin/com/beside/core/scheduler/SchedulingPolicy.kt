@@ -36,12 +36,19 @@ class SchedulerFrame(val capture: EvidenceCapture, val qualityEligible: Boolean,
     val detectorDependencies = immutable(detectorDependencies)
 }
 
-data class Diversity(val afterElapsedNs: Long? = null, val excludedObservation: String? = null)
+data class Diversity(val afterElapsedNs: Long? = null, val excludedObservation: String? = null,
+    val captureClockDomain: String? = null, val excludedObservations: List<String> = emptyList()) {
+    internal fun permits(capture: EvidenceCapture): Boolean =
+        capture.observationId != excludedObservation && capture.observationId !in excludedObservations &&
+            (afterElapsedNs == null || if (captureClockDomain == null) capture.receivedElapsedNs > afterElapsedNs
+            else capture.captureClockDomain == captureClockDomain && capture.captureNs > afterElapsedNs &&
+                capture.captureNs <= capture.receivedElapsedNs)
+}
 data class Requirement(val role: EntityRole, val need: Need, val entity: WorldObjectId? = null,
     val expectedText: String? = null, val diversity: Diversity = Diversity())
-/** Future producers have no authority until their corresponding implementation is released. */
 sealed interface FutureRequirementSource {
-    data class TaskStep(val reference: RevisionRef) : FutureRequirementSource
+    data class TaskStep(val reference: RevisionRef, val step: com.beside.core.tasks.StepId? = null,
+        val attempt: Long? = null) : FutureRequirementSource
     data class Verification(val reference: RevisionRef) : FutureRequirementSource
 }
 
@@ -115,7 +122,7 @@ internal object RequirementAnalyzer {
             val a = world.assessments[id]
             id.token == token && a != null && a.policy == policy.freshnessReference &&
                 (r.expectedText == null || (a.value as? EvidenceValue.Text)?.text == r.expectedText) &&
-                id.observationId != r.diversity.excludedObservation &&
+                id.observationId != r.diversity.excludedObservation && id.observationId !in r.diversity.excludedObservations &&
                 // Capture timestamp is not present on assessment: conservatively reacquire for temporal diversity.
                 r.diversity.afterElapsedNs == null
         }

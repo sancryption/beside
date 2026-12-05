@@ -25,6 +25,7 @@ import com.beside.core.evidence.EvidenceId
 import com.beside.core.evidence.EvidenceValue
 import com.beside.core.ocr.OcrResult
 import com.beside.core.spatial.SpatialResult
+import com.beside.core.tasks.description
 import com.beside.core.tracking.TrackingInputs
 import com.beside.core.tracking.TrackingResult
 import java.util.Locale
@@ -94,6 +95,23 @@ internal fun PerceptionDiagnostics(camera: SessionCamera, live: Boolean, state: 
                         " · ${it.subjects} · ${it.predicates} · ${it.operations} · cancels ${it.cancellation}") }
                     camera.goalPredecessor()?.let { Text("Previous ${it.ref} · ${it.status}") }
                 }
+                    Text("TSK-001 · task engine", style = MaterialTheme.typography.titleSmall)
+                    camera.taskDiagnostics()?.let { task ->
+                        Text("${task.family ?: goal?.requirements?.family ?: "No task family"} · ${task.state} · ${task.decision}")
+                        Text(if (task.synthetic) "Synthetic execution" else "Production execution blocked by identity, freshness and operational policy")
+                        task.task?.let { ctx ->
+                            Text("${ctx.task.id} r${ctx.task.revision} · goal r${ctx.goal.revision}" +
+                                " · step ${ctx.step.ordinal}/${task.totalSteps} · attempt ${ctx.attempt}")
+                        }
+                        task.step?.let { Text("Preconditions ${it.preconditions.joinToString()}") }
+                        task.requirements.forEach { Text("${it.requirement.role.label} ${it.requirement.need} · ${it.deficiency}") }
+                        task.acquisition?.let { Text("Scheduler request ${it.sequence} · ${it.requirements.size} requirements") }
+                        task.candidate?.let { Text("Candidate · ${it.description()}") }
+                        Text("Delivery ${task.delivery} · verification ${if (task.verification != null) "requested" else "idle"}")
+                        Text("Step certificates ${task.verifiedSteps}/${task.totalSteps} · final audit ${if (task.audit != null) "pending" else task.state}")
+                        task.failure?.let { Text("Blocker or recovery · $it") }
+                        if (task.remaining.isNotEmpty()) Text("Remaining experimental budgets ${task.remaining}")
+                    }
                     if (live) {
                         DisposableEffect(camera) { onDispose { camera.showPreview(null) } }
                         AndroidView(factory = { context -> PreviewView(context).also {
