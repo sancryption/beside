@@ -62,7 +62,14 @@ private fun ocrRecord(draft: EvidenceDraft): Boolean {
 
 private fun trackingRecord(draft: EvidenceDraft): Boolean {
     val tracking = draft.detail as? EvidenceDetail.Tracking ?: return false
+    if (draft.id.predicate == EvidencePredicate.TRACK_STATE) return draft.subject.kind == SubjectKind.TRACK && draft.frame == null && draft.rawScore == null &&
+        draft.supports.isEmpty() && draft.contradicts.isEmpty() &&
+        tracking.track.token == draft.capture.token && tracking.track.sequence > 0 &&
+        tracking.track.trackerNamespace.identifier(128) &&
+        tracking.lifecycle in setOf(com.beside.core.tracking.TrackLifecycle.LOST, com.beside.core.tracking.TrackLifecycle.EXPIRED) &&
+        draft.value == EvidenceValue.TrackState(tracking.lifecycle) && draft.epistemicStatus == EpistemicStatus.INFERRED
     return draft.id.predicate == EvidencePredicate.VISIBLE && draft.subject.kind == SubjectKind.DETECTION_CANDIDATE &&
+        tracking.lifecycle in setOf(com.beside.core.tracking.TrackLifecycle.TENTATIVE, com.beside.core.tracking.TrackLifecycle.CONFIRMED) &&
         draft.value == EvidenceValue.Visible && draft.epistemicStatus == EpistemicStatus.INFERRED &&
         draft.frame == null && draft.rawScore == null && tracking.track.token == draft.capture.token &&
         tracking.track.sequence > 0 && tracking.track.trackerNamespace.identifier(128)

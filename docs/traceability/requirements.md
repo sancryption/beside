@@ -48,3 +48,7 @@ The [integrated perception increment](../handset-perception.md) joins FR-C03–C
 [SPA-001](../spa-001.md) advances FR-C09 with handset IMAGE candidates and synthetic TABLE fit, scope, plane-support and invalidation checks. Live TABLE calibration, acceptance criteria and real-world accuracy remain pending.
 
 [EVI-001](../evi-001.md) advances FR-C06, FR-C08 and FR-C18 through typed normalization, bounded immutable history, explicit expiry and stop/deletion fencing. This does not close AT-06, AT-08 or AT-18. Draft schema approval, world-predicate semantics, actual storage/network inspection and complete deletion policy remain pending.
+
+## WM-001 increment
+
+FR-C07/FR-C08/FR-C09 now map to `SessionWorldModel`, `WorldModelTest` and `WorldModelExperiment`; see [implementation](../wm-001.md). Identity, freshness policy, geometry and device acceptance remain pending.

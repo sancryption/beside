@@ -23,7 +23,17 @@ data class LedgerDiagnostics(
 )
 
 /** A batch is staged against earlier commits and its own preceding records, then committed together. */
-class EvidenceLedger(private val session: EvidenceSession, val capacity: Int = 4096) {
+interface CommittedEvidenceSource {
+    fun committed(atElapsedNs: Long, activeToken: CaptureToken?): CommittedEvidence
+}
+
+class CommittedEvidence internal constructor(val session: EvidenceSession, val deleted: Boolean,
+    records: Collection<EvidenceRecord>, eligibility: Map<EvidenceId, Eligibility>) {
+    val records = immutable(records)
+    val eligibility: Map<EvidenceId, Eligibility> = java.util.Collections.unmodifiableMap(LinkedHashMap(eligibility))
+}
+
+class EvidenceLedger(private val session: EvidenceSession, val capacity: Int = 4096) : CommittedEvidenceSource {
     init { require(capacity in 1..16_384) }
 
     private val records = LinkedHashMap<EvidenceId, EvidenceRecord>()
@@ -92,7 +102,7 @@ class EvidenceLedger(private val session: EvidenceSession, val capacity: Int = 4
                 return reject(EvidenceRejection.INCOMPATIBLE_REFERENCE)
             }
             if ((draft.source.producer == EvidenceProducer.TRACKER || draft.source.producer == EvidenceProducer.SPATIAL) &&
-                !requiredBoxes(draft, staged)) return reject(EvidenceRejection.INCOMPATIBLE_REFERENCE)
+                draft.id.predicate != EvidencePredicate.TRACK_STATE && !requiredBoxes(draft, staged)) return reject(EvidenceRejection.INCOMPATIBLE_REFERENCE)
             staged[draft.id] = EvidenceRecord(draft, started, expiry,
                 (records.size + staged.size + 1).toLong(), Eligibility.UNKNOWN)
         }
@@ -110,6 +120,12 @@ class EvidenceLedger(private val session: EvidenceSession, val capacity: Int = 4
         lastAdmissionNs = now() - started
         return AdmissionResult(staged.size, duplicates)
     }
+
+    /** One coherent committed view, independent of the diagnostic ring. */
+    @Synchronized override fun committed(atElapsedNs: Long, activeToken: CaptureToken?) =
+        CommittedEvidence(session, deleted, records.values, records.mapValues {
+            eligibility(it.value, atElapsedNs, activeToken, false)
+        })
 
     @Synchronized operator fun get(id: EvidenceId): EvidenceRecord? = records[id]
     @Synchronized internal fun recordRejection(reason: EvidenceRejection) {

@@ -248,14 +248,14 @@ internal class HandsetPerception(
                 val finished = now()
                 if (fresh()) {
                     val detectorRecords = EvidenceNormalizer.detector(capture, result, quality, detectorClassNames::getOrNull)
-                    if (admitEvidence(detectorRecords).rejection == null) {
-                        if (tracking is TrackingResult.Candidates) {
-                            admitEvidence(EvidenceNormalizer.tracking(capture, result, tracking, quality))
-                        }
-                        if (spatialResult is SpatialResult.Candidates) {
-                            admitEvidence(EvidenceNormalizer.image(capture, result, spatialResult, quality))
-                        }
-                    }
+                    val normalized = listOf(detectorRecords) +
+                        (if (tracking is TrackingResult.Candidates) listOf(
+                            EvidenceNormalizer.tracking(capture, result, tracking, quality)) else emptyList()) +
+                        (if (spatialResult is SpatialResult.Candidates) listOf(
+                            EvidenceNormalizer.image(capture, result, spatialResult, quality)) else emptyList())
+                    val rejectedBatch = normalized.filterIsInstance<NormalizedEvidence.Rejected>().firstOrNull()
+                    admitEvidence(rejectedBatch ?: NormalizedEvidence.Batch(capture,
+                        normalized.filterIsInstance<NormalizedEvidence.Batch>().flatMap { it.records }))
                     detections = result
                     if (tracking is TrackingResult.Candidates) previousMapping = mapping
                     published = PerceptionUpdate(result, tracking, spatialResult, preprocessed - started, inferenceNs,

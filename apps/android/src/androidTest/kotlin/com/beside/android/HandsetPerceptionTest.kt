@@ -150,6 +150,12 @@ class HandsetPerceptionTest {
                         e.capture.captureNs == ocr.request.observation.captureTimestampNs &&
                         e.capture.token == token && e.observationQuality != null && e.context.goal == null
                 })
+                val world = checkNotNull(boundary.worldSnapshot())
+                assertTrue(world.assessments.keys.containsAll(history.recent.map { it.evidence.id }))
+                assertTrue(world.objects.values.all { it.currentGeometry == null })
+                println("WM_LIVE revision=${world.revision} objects=${world.objects.size}" +
+                    " relations=${world.relations.size} assessments=${world.assessments.size}" +
+                    " update_ms=${ms(world.updateLatencyNs)} nonempty_objects=${world.objects.isNotEmpty()}")
                 println("EVI_LIVE retained=${history.size} capacity=${history.capacity}" +
                     " admission_ms=${ms(checkNotNull(history.lastAdmissionNs))}")
                 println("HANDSET_LIVE model=${pipeline.model!!.id} camera_delivered=${camera.diagnostic!!.observationSequence}" +
@@ -163,6 +169,7 @@ class HandsetPerceptionTest {
         } finally {
             compose.runOnUiThread { boundary.stop(); camera.stop() }
             assertNull(boundary.evidenceDiagnostics())
+            assertNull(boundary.worldSnapshot())
         }
     }
 

@@ -147,8 +147,8 @@ class EvidenceLedgerTest {
             EvidenceFixtures.box, null, capture.captureNs, listOf(link), emptySet())
         val tracks = TrackingResult.Candidates(observation, listOf(track, lost), emptyList(), "fixture-tracker")
         val tracker = EvidenceNormalizer.tracking(capture, detector, tracks, null) as NormalizedEvidence.Batch
-        assertEquals(1, tracker.records.size)
-        val visibility = tracker.records.single()
+        assertEquals(2, tracker.records.size)
+        val visibility = tracker.records.first { it.id.predicate == EvidencePredicate.VISIBLE }
         assertTrue(TrackUncertainty.CAMERA_MOVED in (visibility.detail as EvidenceDetail.Tracking).uncertainty)
         assertEquals(EvidenceRejection.MISSING_REFERENCE, admit(tracker.records).rejection)
 
@@ -158,7 +158,7 @@ class EvidenceLedgerTest {
         val left = image.records.first { it.value is EvidenceValue.Relation && it.value.kind == RelationKind.LEFT_OF }
         assertEquals(2, left.supports.size)
         assertEquals(4, admit(EvidenceFixtures.normalize(capture, detector)).inserted)
-        assertEquals(1, admit(tracker.records).inserted)
+        assertEquals(2, admit(tracker.records).inserted)
         assertEquals(image.records.size, admit(image.records).inserted)
         val saved = ledger[left.id]
         assertEquals(Eligibility.INVALIDATED, ledger.eligibility(left.id, 201, token, cameraMovedSinceCapture = true))

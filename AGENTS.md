@@ -1,5 +1,10 @@
 # Beside engineering instructions
 
+## WM-001 owner continuation release — 2026-12-05
+
+PR #21 merged at `e169dc6`. The owner released WM-001 on `feature/wm-001`: in-memory evidence-grounded world revisions, session object hypotheses, freshness/contradiction/dependency interpretation, validated tracking/spatial integration, diagnostics and deterministic experiments. No guidance, GOAL/SCH/TSK/VER/PRO/AUD or cloud reasoning is released. Freshness calibration and identity proof remain unresolved. Update private Volume 1 Chapter 18 outside Git. Public visibility, all 22 IDs, previous performance misses and pending acceptance remain binding. Open a PR with actual validation; do not automatically merge. See `docs/wm-001.md`.
+
+
 ## Integrated handset perception release — 2026-12-05
 
 PR #17 merged at `7a41115` and PR #18 merged at `3b07942`. The owner released bounded camera, quality, local detector, OCR and tracking candidate integration on `feature/handset-perception`. Review and CI are required before merge. Public visibility remains required. This release leaves downstream workstreams, final model/runtime selection and device acceptance pending. Keep the 1,922.70 ms OCR and 83.478 ms UI emulator p95 misses. Preserve the approved design and all 22 engineering IDs. See `docs/handset-perception.md`.

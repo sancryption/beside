@@ -101,11 +101,22 @@ object EvidenceNormalizer {
         quality: QualitySnapshot?): NormalizedEvidence {
         if (!capture.matches(batch.observation) || batch.observation != result.observation) return invalid
         if (batch.detections.size > MAX_DETECTIONS || result.tracks.size > 128) return capacity
+        if (result.tracks.map { it.id }.distinct().size != result.tracks.size) return invalid
+        val visibleLinks = result.tracks.filter { it.visibility == TrackVisibility.VISIBLE }.mapNotNull { it.supports.lastOrNull() }
+        if (visibleLinks.distinct().size != visibleLinks.size) return invalid
         val boxes = batch.detections.associateBy(TrackingInputs::candidateId)
         val source = EvidenceSource(EvidenceProducer.TRACKER, "beside-bytetrack-style", null, null, result.policyVersion)
         val records = buildList {
             for (track in result.tracks) {
                 if (track.id.token != capture.token) return invalid
+                if (track.lifecycle in setOf(TrackLifecycle.LOST, TrackLifecycle.EXPIRED)) {
+                    val key = "${track.id.trackerNamespace}:${track.id.sequence}"
+                    add(capture.draft(EvidenceSubject(capture.observationId, SubjectKind.TRACK, key),
+                        source, key, EvidencePredicate.TRACK_STATE, EvidenceValue.TrackState(track.lifecycle),
+                        batch.observation.deadlineNs, quality).copy(detail = EvidenceDetail.Tracking(
+                        track.id, track.lifecycle, immutable(track.uncertainty.sorted()))))
+                    continue
+                }
                 if (track.visibility != TrackVisibility.VISIBLE ||
                     track.lifecycle !in setOf(TrackLifecycle.TENTATIVE, TrackLifecycle.CONFIRMED)) continue
                 val link = track.supports.lastOrNull() ?: continue
