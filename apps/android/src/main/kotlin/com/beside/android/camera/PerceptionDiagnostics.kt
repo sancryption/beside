@@ -1,0 +1,173 @@
+package com.beside.android.camera
+
+import android.os.SystemClock
+import androidx.camera.view.PreviewView
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import com.beside.core.detection.ImageBox
+import com.beside.core.ocr.OcrResult
+import com.beside.core.tracking.TrackingInputs
+import com.beside.core.tracking.TrackingResult
+import java.util.Locale
+import kotlinx.coroutines.delay
+
+private val classes = ("person,bicycle,car,motorcycle,airplane,bus,train,truck,boat,traffic light,fire hydrant," +
+    "stop sign,parking meter,bench,bird,cat,dog,horse,sheep,cow,elephant,bear,zebra,giraffe,backpack,umbrella," +
+    "handbag,tie,suitcase,frisbee,skis,snowboard,sports ball,kite,baseball bat,baseball glove,skateboard,surfboard," +
+    "tennis racket,bottle,wine glass,cup,fork,knife,spoon,bowl,banana,apple,sandwich,orange,broccoli,carrot," +
+    "hot dog,pizza,donut,cake,chair,couch,potted plant,bed,dining table,toilet,tv,laptop,mouse,remote,keyboard," +
+    "cell phone,microwave,oven,toaster,sink,refrigerator,book,clock,vase,scissors,teddy bear,hair drier,toothbrush").split(',')
+
+@Composable
+internal fun PerceptionDiagnostics(camera: SessionCamera, live: Boolean, state: String, revision: Int,
+    onEnd: () -> Unit, onClose: () -> Unit) {
+    var selected by remember { mutableStateOf(camera.selectedModel) }
+    var actionRevision by remember { mutableIntStateOf(0) }
+    LaunchedEffect(live) {
+        while (live) {
+            delay(250)
+            actionRevision++
+        }
+    }
+    val pipeline = camera.perception
+    val snapshot = remember(revision, actionRevision, pipeline) {
+        val latest = pipeline?.latest?.takeIf {
+            SystemClock.elapsedRealtimeNanos() < it.detections.observation.deadlineNs
+        }
+        val text = pipeline?.ocrStatusNow()
+        Triple(latest, pipeline?.ocr, text)
+    }
+    val (update, ocr, ocrStatus) = snapshot
+    val batch = update?.detections
+    val trackUpdate = update?.tracking as? TrackingResult.Candidates
+    val quality = camera.qualityDiagnostic
+    val capture = camera.diagnostic
+    val duration = if (capture == null) 0.0 else (capture.receivedElapsedNs - camera.firstReceivedNs) / 1e9
+    fun rate(count: Long) = if (duration > 0) String.format(Locale.ROOT, "%.1f Hz", count / duration) else "—"
+    fun ms(ns: Long?) = ns?.let { String.format(Locale.ROOT, "%.1f ms", it / 1e6) } ?: "—"
+    Dialog(onDismissRequest = onClose) {
+        Surface(shape = MaterialTheme.shapes.large) {
+            Column(Modifier.fillMaxWidth().heightIn(max = LocalConfiguration.current.screenHeightDp.dp * .85f)
+                .padding(16.dp).testTag("perceptionDiagnostics")) {
+                Text("Development diagnostics", style = MaterialTheme.typography.titleLarge)
+                Text("Experimental perception · $state")
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (live) {
+                        DisposableEffect(camera) { onDispose { camera.showPreview(null) } }
+                        AndroidView(factory = { context -> PreviewView(context).also {
+                            it.implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+                            it.importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                            camera.showPreview(it)
+                        } }, modifier = Modifier.fillMaxWidth().height(130.dp))
+                    }
+                    Text("Model and resources", style = MaterialTheme.typography.titleSmall)
+                    Text("${pipeline?.model?.id ?: selected.id} · ONNX Runtime CPU · ${pipeline?.modelStatus ?: "idle"}")
+                    if (pipeline == null) {
+                        for (model in DetectorModel.entries) TextButton(onClick = {
+                            camera.selectedModel = model
+                            selected = model
+                        }) { Text(if (selected == model) "${model.id} selected" else "Use ${model.id}") }
+                    }
+                    if (pipeline != null) {
+                        Text("Camera delivered ${capture?.observationSequence ?: 0} · ${rate((capture?.observationSequence ?: 1)-1)}")
+                        Text("Quality ${camera.qualitySamples} · ${rate((camera.qualitySamples-1).coerceAtLeast(0))}" +
+                            " · evaluation ${ms(quality?.evaluationDurationNs)}")
+                        Text("Perception ${pipeline.completed} · ${rate(pipeline.completed)} · busy skips ${pipeline.busySkipped}" +
+                            " · quality skips ${pipeline.qualitySkipped} · rejected ${pipeline.rejected}")
+                        Text("Detector worker ${if (pipeline.workerOccupied) "occupied" else "idle"}" +
+                            " · load ${ms(pipeline.modelLoadNs)} · camera producer drops unavailable")
+                        pipeline.failure?.let { Text("Latest rejection $it") }
+                        quality?.assessment?.let {
+                            Text("Quality ${it.decision} · ${it.findings.joinToString().ifEmpty { "no findings" }}")
+                            it.metrics?.let { m -> Text(String.format(Locale.ROOT,
+                                "Mean luma %.1f · dark %.1f%% · bright %.1f%% · detail %.1f",
+                                m.meanLuma, m.darkFraction * 100, m.brightFraction * 100, m.detailVariance)) }
+                        }
+                        Text("Occlusion, framing and evidence sufficiency unknown.")
+                        Text("Observation ${batch?.observation?.observationId ?: capture?.observationId ?: "waiting"}")
+                        if (update != null && batch != null) {
+                            Text("Preprocess ${ms(update.preprocessNs)} · ${if (update.coldInference) "cold" else "warm"} " +
+                                "inference ${ms(update.inferenceNs)} · decode ${ms(update.decodeNs)} · track ${ms(update.trackerNs)}" +
+                                " · receipt to update ${ms(update.endToEndNs)}")
+                            Text("Analysis map · unrotated source", style = MaterialTheme.typography.titleSmall)
+                            val roi = ocr?.request?.takeIf { it.observation.observationId == batch.observation.observationId }
+                            CandidateMap(batch.detections.map { it.box }, roi?.let {
+                                ImageBox(it.roi.left.toDouble() / it.sourceWidth, it.roi.top.toDouble() / it.sourceHeight,
+                                    it.roi.right.toDouble() / it.sourceWidth, it.roi.bottom.toDouble() / it.sourceHeight)
+                            }, batch.mapping.sourceWidth.toFloat() / batch.mapping.sourceHeight)
+                            Text("${batch.detections.size} detection candidates · camera continuity unknown")
+                            for (candidate in batch.detections) {
+                                val id = TrackingInputs.candidateId(candidate)
+                                val track = trackUpdate?.tracks?.firstOrNull { it.supports.lastOrNull()?.let { link ->
+                                    link.observationId == batch.observation.observationId && link.candidateId == id
+                                } == true }
+                                Text("${classes[candidate.classIndex]} · raw ${String.format(Locale.ROOT, "%.3f", candidate.scoreRaw)}" +
+                                    (track?.let { " · #${it.id.sequence} ${it.lifecycle}" } ?: ""))
+                            }
+                            trackUpdate?.tracks?.forEach { Text("#${it.id.sequence} ${it.lifecycle} · ${it.uncertainty.joinToString()}") }
+                        }
+                        Text("On-demand OCR · $ocrStatus", style = MaterialTheme.typography.titleSmall)
+                        if (live) {
+                            TextButton(onClick = { pipeline.requestOcr(OcrSelection.CENTER); actionRevision++ }) {
+                                Text("Read center of next sample")
+                            }
+                            TextButton(onClick = { pipeline.requestOcr(OcrSelection.TOP_DETECTION); actionRevision++ }) {
+                                Text("Read top detection on next sample")
+                            }
+                        }
+                        if (ocr != null) {
+                            val r = ocr.request.roi
+                            Text("ROI ${r.left}, ${r.top} to ${r.right}, ${r.bottom} · ${ms(ocr.elapsedNs)}")
+                            Text("OCR observation ${ocr.request.observation.observationId}")
+                            if (ocr.result is OcrResult.Candidates) {
+                                val lines = ocr.result.lines
+                                if (lines.isEmpty()) Text("No text returned")
+                                for (line in lines) Text("${line.text} · ${line.uncertainty.joinToString()}")
+                                val linked = lines.filter { it.candidateObjectIds.size == 1 }
+                                    .groupBy { it.candidateObjectIds.single() }
+                                if (linked.values.any { linesForObject -> linesForObject.map { it.text.trim() }.distinct().size > 1 })
+                                    Text("Multiple distinct lines for at least one candidate. Label remains uncertain.")
+                            }
+                        }
+                    } else Text("Start a session and allow local camera capture to run perception.")
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(onClick = onClose) { Text("Close") }
+                    if (state != "INACTIVE") TextButton(onClick = onEnd) { Text("End session") }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CandidateMap(detections: List<ImageBox>, roi: ImageBox?, ratio: Float) {
+    Canvas(Modifier.fillMaxWidth().height(105.dp).background(Color(0xFF242924))) {
+        val width = minOf(size.width, size.height * ratio)
+        val height = width / ratio
+        val left = (size.width - width) / 2
+        val top = (size.height - height) / 2
+        fun box(b: ImageBox, color: Color) = drawRect(color,
+            Offset(left + (b.left * width).toFloat(), top + (b.top * height).toFloat()),
+            Size(((b.right - b.left) * width).toFloat(), ((b.bottom - b.top) * height).toFloat()), style = Stroke(2.dp.toPx()))
+        box(ImageBox(0.0, 0.0, 1.0, 1.0), Color.Gray)
+        detections.forEach { box(it, Color(0xFFB4DDBC)) }
+        roi?.let { box(it, Color(0xFFFFCF77)) }
+    }
+}

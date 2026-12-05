@@ -1,5 +1,11 @@
 # Beside engineering instructions
 
+## Integrated handset perception release — 2026-12-05
+
+PR #17 merged at `7a41115` and PR #18 merged at `3b07942`. The owner released bounded camera, quality, local detector, OCR and tracking candidate integration on `feature/handset-perception`. Review and CI are required before merge. Public visibility remains required. This release leaves downstream workstreams, final model/runtime selection and device acceptance pending. Keep the 1,922.70 ms OCR and 83.478 ms UI emulator p95 misses. Preserve the approved design and all 22 engineering IDs. See `docs/handset-perception.md`.
+
+After implementing and testing each increment, extend the existing private *Beside — Understanding What We Have Built, Volume 1* editable source and PDF in `C:/Beside-Learning/`. Record the exact source revision, actual executable behavior, worked examples, test and experiment results, and limitations. Update earlier affected chapters, contents and source references. Keep the book and its private source material outside Git.
+
 ## TRK-001 and UI owner continuation — 2026-12-04
 
 The owner directly authorized PR #16 merge after review and successful final-head Foundation CI 47379730145 (all four jobs). It merged at `bf36bcb11dd78bdeb2534247c9e460887fc37d2f`. OCR comparison now rejects cross-observation candidate-ID reuse; terminal callbacks run outside the adapter monitor. OCR-001 remains IN_PROGRESS. Preserve the measured 1922.70 ms emulator p95 as a missed 1500 ms provisional target, and all OCR/DET/QLT/ARC acceptance gaps.

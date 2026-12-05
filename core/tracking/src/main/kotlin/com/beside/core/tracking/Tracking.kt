@@ -29,7 +29,7 @@ data class TrackingPolicy(
 
 enum class TrackLifecycle { TENTATIVE, CONFIRMED, LOST, EXPIRED }
 enum class TrackVisibility { VISIBLE, NOT_VISIBLE, UNKNOWN }
-enum class TrackUncertainty { IDENTITY_UNVERIFIED, ASSOCIATION_AMBIGUOUS, SUSPECTED_SWITCH, CAMERA_MOVED, GAP, PREDICTED_OUT_OF_FRAME, DUPLICATE_LABEL, CONFLICTING_LABEL }
+enum class TrackUncertainty { IDENTITY_UNVERIFIED, ASSOCIATION_AMBIGUOUS, SUSPECTED_SWITCH, CAMERA_MOVED, CAMERA_CONTINUITY_UNKNOWN, GAP, PREDICTED_OUT_OF_FRAME, DUPLICATE_LABEL, CONFLICTING_LABEL }
 enum class TrackingFailure { CANCELLED, EXPIRED, STALE, CLOCK_DOMAIN, INVALID_INPUT, RESOURCE_LIMIT }
 data class TrackId(val token: CaptureToken, val sequence: Long, val trackerNamespace: String)
 data class ObservationLink(val observationId: String, val candidateId: String)
@@ -46,7 +46,7 @@ data class ReassociationLink(val previousTrack: TrackId, val newTrack: TrackId, 
 
 data class TrackingFrame(val observation: DetectionObservation, val candidates: List<TrackingCandidate>,
     val cameraMoved: Boolean = false, val reassociation: List<ReassociationSupport> = emptyList(),
-    val supportDeadlineElapsedNs: Long? = null)
+    val supportDeadlineElapsedNs: Long? = null, val cameraContinuityUnknown: Boolean = false)
 
 class TrackCandidateState(val id: TrackId, val lifecycle: TrackLifecycle, val visibility: TrackVisibility,
     val lastBox: ImageBox, val predictedBox: ImageBox?, val lastSeenCaptureNs: Long,
@@ -98,6 +98,7 @@ class SessionCandidateTracker(private val token: CaptureToken, private val polic
     private var sequence = 0L
     private var lastCapture = -1L
     private var clockDomain: String? = null
+    private var lastObservationId: String? = null
     private val observationIds = mutableSetOf<String>()
     private var closed = false
 
@@ -242,12 +243,45 @@ class SessionCandidateTracker(private val token: CaptureToken, private val polic
         rejected(obs)?.let { return TrackingResult.Rejected(it) }
         if(supportExpired()) return TrackingResult.Rejected(TrackingFailure.EXPIRED)
         tracks=work.toList();sequence=nextSequence;lastCapture=obs.captureTimestampNs
-        clockDomain=obs.captureClockDomainId;observationIds.add(obs.observationId)
+        clockDomain=obs.captureClockDomainId;lastObservationId=obs.observationId;observationIds.add(obs.observationId)
         return TrackingResult.Candidates(obs,tracks.map { t -> TrackCandidateState(t.id,t.state,
             if(t.state==TrackLifecycle.TENTATIVE || t.state==TrackLifecycle.CONFIRMED) TrackVisibility.VISIBLE
-            else if(t.state==TrackLifecycle.LOST && TrackUncertainty.CAMERA_MOVED !in t.flags) TrackVisibility.NOT_VISIBLE else TrackVisibility.UNKNOWN,
-            t.box,if(t.state==TrackLifecycle.EXPIRED || frame.cameraMoved) null else predict(t,obs.captureTimestampNs),t.seen,
-            t.supports.toList(),t.flags.toSet()) },links.toList(),policy.version)
+            else if(t.state==TrackLifecycle.LOST && TrackUncertainty.CAMERA_MOVED !in t.flags &&
+                !frame.cameraContinuityUnknown) TrackVisibility.NOT_VISIBLE else TrackVisibility.UNKNOWN,
+            t.box,if(t.state==TrackLifecycle.EXPIRED || frame.cameraMoved || frame.cameraContinuityUnknown ||
+                TrackUncertainty.CAMERA_MOVED in t.flags) null else predict(t,obs.captureTimestampNs),t.seen,
+            t.supports.toList(),if (frame.cameraContinuityUnknown) t.flags + TrackUncertainty.CAMERA_CONTINUITY_UNKNOWN
+                else t.flags.toSet()) },links.toList(),policy.version)
+    }
+
+    /** A late sidecar can inform the next association only while its exact capture is still current. */
+    @Synchronized fun annotateCurrent(batch: DetectionResult.Candidates, ocr: OcrResult.Candidates): Boolean {
+        val observation = batch.observation
+        fun current(): Boolean =
+            !closed && observation.token == token && admits(token) &&
+                lastCapture == observation.captureTimestampNs && lastObservationId == observation.observationId &&
+                clockDomain == observation.captureClockDomainId &&
+                nowNs() in ocr.finishedElapsedNs until minOf(observation.deadlineNs, ocr.request.deadlineElapsedNs)
+        if (!current()) return false
+        val candidates = try { TrackingInputs.fromDetection(batch, ocr).candidates }
+            catch (_: IllegalArgumentException) { return false }
+        val byId = candidates.filter { it.labels.isNotEmpty() }.associateBy { it.candidateId }
+        val duplicate = byId.values.flatMap { it.labels }.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
+        val updated = tracks.map { track ->
+            val link = track.supports.last()
+            val candidate = byId[link.candidateId]
+            if (link.observationId != observation.observationId || candidate == null ||
+                track.state !in setOf(TrackLifecycle.TENTATIVE, TrackLifecycle.CONFIRMED)) track
+            else if (candidate.labels.size > 1 || labelConflict(track, candidate)) {
+                track.copy(state = TrackLifecycle.LOST, vx = 0.0, vy = 0.0,
+                    flags = track.flags + setOf(TrackUncertainty.CONFLICTING_LABEL, TrackUncertainty.SUSPECTED_SWITCH))
+            } else if (candidate.labels.any { it in duplicate }) {
+                track.copy(flags = track.flags + TrackUncertainty.DUPLICATE_LABEL)
+            } else track.copy(labels = candidate.labels)
+        }
+        if (!current()) return false
+        tracks = updated
+        return true
     }
     @Synchronized override fun close() { closed=true;tracks=emptyList();observationIds.clear() }
     private companion object { const val BLOCKED=1e6;const val UNMATCHED=2.01 }

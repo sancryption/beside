@@ -108,11 +108,18 @@ class OcrJobFence(private val nowNs: () -> Long, private val admits: (CaptureTok
     private var active: OcrRequest? = null
     private var cancelled = false
     private var closed = false
+    private var requestToken: CaptureToken? = null
     private val usedIds = mutableSetOf<String>()
     @Synchronized fun begin(request: OcrRequest): OcrFailure? {
         if (closed) return OcrFailure.CLOSED
         invalid(request)?.let { return it }
         if (active != null) return OcrFailure.BUSY
+        if (requestToken != request.observation.token) {
+            // The controller admits at most one capture generation. Retire its request IDs together.
+            requestToken?.takeIf(admits)?.let { return OcrFailure.CANCELLED }
+            usedIds.clear()
+            requestToken = request.observation.token
+        }
         if (request.requestId in usedIds) return OcrFailure.DUPLICATE_REQUEST
         if (usedIds.size >= 256) return OcrFailure.RESOURCE_LIMIT
         // Snapshot caller-owned collections before asynchronous use.

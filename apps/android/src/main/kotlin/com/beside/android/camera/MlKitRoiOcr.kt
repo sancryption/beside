@@ -18,6 +18,7 @@ import java.util.concurrent.Executors
 class MlKitRoiOcr(
     private val admits: (CaptureToken) -> Boolean,
     private val nowNs: () -> Long = SystemClock::elapsedRealtimeNanos,
+    private val releaseClientAfterRun: Boolean = false,
 ) : AutoCloseable {
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
@@ -60,6 +61,17 @@ class MlKitRoiOcr(
             try { Bitmap.createBitmap(pixels, request.roi.width, request.roi.height, Bitmap.Config.ARGB_8888) }
             finally { pixels.fill(0) } // Best effort; no secure heap-erasure claim.
         }
+
+    /** Source storage contains exactly the CameraX crop. Bitmap creation copies only the requested ROI. */
+    @Synchronized internal fun submitPackedCrop(request: OcrRequest, crop: PixelRegion, pixels: IntArray,
+        callback: (OcrResult) -> Unit): OcrFailure? = submit(request, callback) {
+        val roi = request.roi
+        require(crop.right <= request.sourceWidth && crop.bottom <= request.sourceHeight &&
+            roi.left >= crop.left && roi.top >= crop.top && roi.right <= crop.right && roi.bottom <= crop.bottom)
+        require(pixels.size == crop.width * crop.height)
+        val offset = (roi.top - crop.top) * crop.width + roi.left - crop.left
+        Bitmap.createBitmap(pixels, offset, crop.width, roi.width, roi.height, Bitmap.Config.ARGB_8888)
+    }
 
     /** Null means accepted, with one terminal callback on main; rejection means no callback. */
     private fun submit(request: OcrRequest, callback: (OcrResult) -> Unit, copy: () -> Bitmap): OcrFailure? {
@@ -129,6 +141,11 @@ class MlKitRoiOcr(
             closed
         }
         if (dispose) disposeRecognizer()
+        else if (releaseClientAfterRun) {
+            val client = recognizer
+            recognizer = null
+            try { client?.close() } catch (_: RuntimeException) { /* Terminal delivery still owns the result. */ }
+        }
         main.post { deliver(run, result) }
     }
 

@@ -42,17 +42,39 @@ data class DetectionPolicy(val scoreThreshold: Float, val nmsIou: Float, val pre
 }
 
 /** Maps network pixels to normalized, unrotated source IMAGE coordinates; no USER/TABLE claim. */
-data class DetectionImageMapping(val sourceWidth: Int, val sourceHeight: Int, val inputSide: Int, val topLeftLetterbox: Boolean) {
-    init { require(sourceWidth in 1..32768 && sourceHeight in 1..32768 && inputSide in 32..640) }
+data class DetectionImageMapping(
+    val sourceWidth: Int, val sourceHeight: Int, val inputSide: Int, val topLeftLetterbox: Boolean,
+    val cropLeft: Int = 0, val cropTop: Int = 0, val cropWidth: Int = sourceWidth,
+    val cropHeight: Int = sourceHeight, val rotationDegrees: Int = 0,
+) {
+    init {
+        require(sourceWidth in 1..32768 && sourceHeight in 1..32768 && inputSide in 32..640)
+        require(cropWidth in 1..sourceWidth && cropHeight in 1..sourceHeight &&
+            cropLeft in 0..sourceWidth - cropWidth && cropTop in 0..sourceHeight - cropHeight)
+        require(rotationDegrees in listOf(0, 90, 180, 270))
+    }
+    val uprightWidth get() = if (rotationDegrees % 180 == 0) cropWidth else cropHeight
+    val uprightHeight get() = if (rotationDegrees % 180 == 0) cropHeight else cropWidth
+    private val sharedScale get() = minOf(inputSide.toDouble() / uprightWidth, inputSide.toDouble() / uprightHeight)
+    val scaleX get() = if (topLeftLetterbox) sharedScale else inputSide.toDouble() / uprightWidth
+    val scaleY get() = if (topLeftLetterbox) sharedScale else inputSide.toDouble() / uprightHeight
+
     fun sourceBox(left: Double, top: Double, right: Double, bottom: Double): ImageBox? {
-        val scaleX = if (topLeftLetterbox) minOf(inputSide.toDouble() / sourceWidth, inputSide.toDouble() / sourceHeight)
-            else inputSide.toDouble() / sourceWidth
-        val scaleY = if (topLeftLetterbox) scaleX else inputSide.toDouble() / sourceHeight
-        val l = (left / scaleX / sourceWidth).coerceIn(0.0, 1.0)
-        val t = (top / scaleY / sourceHeight).coerceIn(0.0, 1.0)
-        val r = (right / scaleX / sourceWidth).coerceIn(0.0, 1.0)
-        val b = (bottom / scaleY / sourceHeight).coerceIn(0.0, 1.0)
-        return if (l < r && t < b) ImageBox(l, t, r, b) else null
+        val l = (left / scaleX / uprightWidth).coerceIn(0.0, 1.0)
+        val t = (top / scaleY / uprightHeight).coerceIn(0.0, 1.0)
+        val r = (right / scaleX / uprightWidth).coerceIn(0.0, 1.0)
+        val b = (bottom / scaleY / uprightHeight).coerceIn(0.0, 1.0)
+        if (!(l < r && t < b)) return null
+        val upright = when (rotationDegrees) {
+            90 -> ImageBox(t, 1 - r, b, 1 - l)
+            180 -> ImageBox(1 - r, 1 - b, 1 - l, 1 - t)
+            270 -> ImageBox(1 - b, l, 1 - t, r)
+            else -> ImageBox(l, t, r, b)
+        }
+        return ImageBox((cropLeft + upright.left * cropWidth) / sourceWidth,
+            (cropTop + upright.top * cropHeight) / sourceHeight,
+            (cropLeft + upright.right * cropWidth) / sourceWidth,
+            (cropTop + upright.bottom * cropHeight) / sourceHeight)
     }
 }
 

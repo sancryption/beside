@@ -31,6 +31,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import com.beside.android.camera.SessionCamera
+import com.beside.android.camera.PerceptionDiagnostics
 import com.beside.android.ui.*
 import com.beside.core.safety.*
 
@@ -45,6 +46,7 @@ class MainActivity : ComponentActivity() {
     private var preview by mutableStateOf(false)
     private var menu by mutableStateOf(false)
     private var diagnostics by mutableStateOf(false)
+    private var diagnosticRevision by mutableIntStateOf(0)
     private var reduceMotion by mutableStateOf(false)
     private var permissionPending: CaptureToken? = null
     private val animationSettings = object : ContentObserver(Handler(Looper.getMainLooper())) {
@@ -93,7 +95,7 @@ class MainActivity : ComponentActivity() {
                                 modifier=Modifier.semantics { heading() })
                             Spacer(Modifier.height(16.dp))
                             Column(Modifier.weight(1f,fill=false).verticalScroll(rememberScrollState())) {
-                                Text("Capture and measure basic image quality locally for this session, for up to 10 minutes. Frames are released after analysis. No images are saved or uploaded. Recognition and physical guidance are not available. You can pause or end at any time.",
+                                Text("Use the camera locally for up to 10 minutes. Beside measures basic image quality and can run experimental object recognition when a model is installed. Development OCR reads only regions you request. No images are saved or uploaded. You can pause or end at any time.",
                                     style=MaterialTheme.typography.bodyMedium)
                             }
                             Spacer(Modifier.height(12.dp))
@@ -145,18 +147,10 @@ class MainActivity : ComponentActivity() {
                             endSession(); menu = false
                         }) { Text("End session") }
                     } }, confirmButton = { TextButton(onClick = { menu = false }) { Text("Close") } })
-                if (diagnostics && BuildConfig.DEBUG) AlertDialog(onDismissRequest = { diagnostics = false },
-                    title = { Text("Development diagnostics") },
-                    text = { Text("Local capture and quality development shell\nState: ${snapshot.state}\n" +
-                        "Latest metadata: ${camera.diagnostic ?: "No frame"}\n" +
-                        "Latest quality sample: ${camera.qualityDiagnostic ?: "Not sampled"}\n" +
-                        "Quality thresholds are experimental. Occlusion, framing and evidence sufficiency remain UNKNOWN. Candidates are not spoken.\n" +
-                        "Sensor timestamp and process elapsed time are separate clock fields. No latency inference.\n" +
-                        "No task execution, speech, cloud or media storage.") },
-                    confirmButton = { TextButton(onClick = { diagnostics = false }) { Text("Close") } },
-                    dismissButton = { if (snapshot.state != CaptureState.INACTIVE) TextButton(onClick = {
+                if (diagnostics && BuildConfig.DEBUG) PerceptionDiagnostics(camera, snapshot.cameraConfirmed,
+                    snapshot.state.name, diagnosticRevision, onEnd = {
                         endSession(); diagnostics = false
-                    }) { Text("End session") } })
+                    }, onClose = { diagnostics = false })
             }
         }
     }
@@ -206,6 +200,7 @@ class MainActivity : ComponentActivity() {
 
     private fun refresh() {
         snapshot = boundary.snapshot()
+        if (diagnostics) diagnosticRevision++
         if (!snapshot.cameraConfirmed) preview = false
     }
 }

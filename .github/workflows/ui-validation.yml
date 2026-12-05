@@ -4,6 +4,8 @@ on:
     paths:
       - 'apps/android/**'
       - 'scripts/run_ui_validation.sh'
+      - 'scripts/run_handset_feasibility.sh'
+      - 'scripts/stage_handset_models.py'
       - '.github/workflows/ui-validation.yml'
   workflow_dispatch:
 permissions:
@@ -38,7 +40,7 @@ jobs:
           ram-size: 2048M
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated -camera-front none
-          script: bash scripts/run_ui_validation.sh
+          script: bash scripts/run_ui_validation.sh && bash scripts/run_handset_feasibility.sh
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:

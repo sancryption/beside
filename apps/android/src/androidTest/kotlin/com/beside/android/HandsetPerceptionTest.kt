@@ -1,0 +1,142 @@
+package com.beside.android
+
+import android.Manifest
+import android.os.SystemClock
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.platform.app.InstrumentationRegistry
+import com.beside.android.camera.*
+import com.beside.core.detection.*
+import com.beside.core.ocr.OcrResult
+import com.beside.core.safety.CaptureToken
+import com.beside.core.safety.SessionBoundary
+import com.beside.core.tracking.TrackingResult
+import org.junit.Assert.*
+import org.junit.Assume.assumeTrue
+import org.junit.Rule
+import org.junit.Test
+import java.io.File
+import java.util.Locale
+import kotlin.math.ceil
+
+/** Opt-in. The harness stages exact verified upstream models and supplies an emulator camera. */
+class HandsetPerceptionTest {
+    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val directory get() = File(compose.activity.noBackupFilesDir, "perception-models")
+    private val now = SystemClock::elapsedRealtimeNanos
+
+    private fun enabled() = assumeTrue(InstrumentationRegistry.getArguments().getString("handsetPerception") == "true")
+    private fun ms(ns: Long) = String.format(Locale.ROOT, "%.3f", ns / 1e6)
+    private fun p95(times: List<Long>) = times.sorted()[ceil(.95 * times.size).toInt() - 1]
+
+    @Test fun bothPinnedModelsRunOnAndroidAndReportColdAndWarmTimings() {
+        enabled()
+        val width = 640
+        val height = 480
+        val pixels = IntArray(width * height) { i ->
+            if ((i % width / 32 + i / width / 32) % 2 == 0) 0xFF443320.toInt() else 0xFFD0C098.toInt()
+        }
+        val token = CaptureToken("android-detector-fixture", 1, 1)
+        for (model in DetectorModel.entries) {
+            val loadStart = now()
+            OnnxDetector.load(directory, model).use { engine ->
+                val loadNs = now() - loadStart
+                val adapter = CandidateDetectorAdapter(model.artifact, DetectionPolicy(.08f, .5f, 200, 16), now) { it == token }
+                val mapping = DetectionImageMapping(width, height, model.artifact.inputSide, model.letterbox)
+                val preprocess = mutableListOf<Long>()
+                val inference = mutableListOf<Long>()
+                val decode = mutableListOf<Long>()
+                val total = mutableListOf<Long>()
+                repeat(11) { index ->
+                    val start = now()
+                    val tensor = DetectorTensor.build(pixels, mapping) { true }!!
+                    val afterPreprocess = now()
+                    var nativeFinish = afterPreprocess
+                    var nativeNs = 0L
+                    val result = adapter.detect(tensor, DetectionObservation("android-checker-$index", token, start,
+                        start + 15_000_000_000L, start, "synthetic-clock"), mapping) {
+                        val before = now()
+                        val output = engine.infer(it)
+                        nativeFinish = now()
+                        nativeNs = nativeFinish - before
+                        output
+                    }
+                    val finished = now()
+                    assertTrue("${model.id} returned $result", result is DetectionResult.Candidates)
+                    preprocess.add(afterPreprocess - start)
+                    inference.add(nativeNs)
+                    decode.add(finished - nativeFinish)
+                    total.add(finished - start)
+                    tensor.fill(0f)
+                }
+                println("HANDSET_BENCH model=${model.id} load_ms=${ms(loadNs)} cold_infer_ms=${ms(inference.first())}" +
+                    " warm_n=10 warm_infer_p95_ms=${ms(p95(inference.drop(1)))} preprocess_p95_ms=${ms(p95(preprocess.drop(1)))}" +
+                    " decode_p95_ms=${ms(p95(decode.drop(1)))} total_p95_ms=${ms(p95(total.drop(1)))}")
+            }
+        }
+    }
+
+    @Test fun realCameraRunsQualityDetectionTrackingAndAnExplicitHistoricalOcrRequest() {
+        enabled()
+        instrumentation.uiAutomation.grantRuntimePermission(compose.activity.packageName, Manifest.permission.CAMERA)
+        val boundary = SessionBoundary(now)
+        lateinit var camera: SessionCamera
+        lateinit var token: CaptureToken
+        compose.runOnUiThread {
+            boundary.foreground(true)
+            boundary.start()
+            boundary.permissions(true)
+            token = boundary.enableCamera(true).token!!
+            camera = SessionCamera(compose.activity, compose.activity, boundary) {}
+            camera.start(token)
+        }
+        try {
+            compose.waitUntil(30_000) { camera.perception?.latest?.tracking is TrackingResult.Candidates }
+            compose.runOnUiThread { camera.perception!!.requestOcr(OcrSelection.CENTER) }
+            compose.waitUntil(10_000) { camera.perception?.ocr?.result != null }
+            compose.runOnUiThread {
+                val pipeline = camera.perception!!
+                val latest = pipeline.latest!!
+                val ocr = pipeline.ocr!!
+                assertTrue("Integrated OCR rejected: ${ocr.result}", ocr.result is OcrResult.Candidates)
+                assertNotNull(camera.qualityDiagnostic!!.assessment.metrics)
+                assertEquals(token, ocr.request.observation.token)
+                assertEquals(latest.detections.observation.captureClockDomainId, ocr.request.observation.captureClockDomain)
+                assertTrue(ocr.request.observation.captureTimestampNs <= latest.detections.observation.captureTimestampNs)
+                println("HANDSET_LIVE model=${pipeline.model!!.id} camera_delivered=${camera.diagnostic!!.observationSequence}" +
+                    " quality_samples=${camera.qualitySamples} detector_completions=${pipeline.completed}" +
+                    " busy_skips=${pipeline.busySkipped} quality_skips=${pipeline.qualitySkipped}" +
+                    " quality_eval_ms=${ms(camera.qualityDiagnostic!!.evaluationDurationNs)}" +
+                    " receipt_to_track_ms=${ms(latest.endToEndNs)} ocr_request_ms=${ms(ocr.elapsedNs!!)}")
+                boundary.permissions(false)
+            }
+            compose.waitUntil(10_000) { boundary.snapshot().cameraConfirmed.not() && camera.perception == null }
+        } finally {
+            compose.runOnUiThread { boundary.stop(); camera.stop() }
+        }
+    }
+
+    @Test fun capturesTheRealDebugDiagnosticsSurface() {
+        enabled()
+        instrumentation.uiAutomation.grantRuntimePermission(compose.activity.packageName, Manifest.permission.CAMERA)
+        compose.onNodeWithContentDescription("Start").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Camera").performScrollTo().performClick()
+        compose.onNodeWithText("Allow local camera").performClick()
+        compose.waitUntil(15_000) {
+            compose.onAllNodes(androidx.compose.ui.test.hasText("CAMERA ACTIVE")).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithContentDescription("Menu").performClick()
+        compose.onNodeWithText("Development diagnostics").performClick()
+        compose.waitUntil(20_000) {
+            compose.onAllNodes(androidx.compose.ui.test.hasText("READY", substring = true)).fetchSemanticsNodes().isNotEmpty()
+        }
+        val file = File(compose.activity.filesDir, "handset-diagnostics.png")
+        val screenshot = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
+        try { file.outputStream().use { assertTrue(screenshot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)) } }
+        finally { screenshot.recycle() }
+    }
+}
