@@ -22,6 +22,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import com.beside.core.detection.ImageBox
 import com.beside.core.ocr.OcrResult
+import com.beside.core.spatial.SpatialResult
 import com.beside.core.tracking.TrackingInputs
 import com.beside.core.tracking.TrackingResult
 import java.util.Locale
@@ -106,7 +107,8 @@ internal fun PerceptionDiagnostics(camera: SessionCamera, live: Boolean, state: 
                         if (update != null && batch != null) {
                             Text("Preprocess ${ms(update.preprocessNs)} · ${if (update.coldInference) "cold" else "warm"} " +
                                 "inference ${ms(update.inferenceNs)} · decode ${ms(update.decodeNs)} · track ${ms(update.trackerNs)}" +
-                                " · receipt to update ${ms(update.endToEndNs)}")
+                                " · spatial ${ms(update.spatialNs)}" +
+                                " · receipt to spatial update ${ms(update.endToEndNs + update.spatialNs)}")
                             Text("Analysis map · unrotated source", style = MaterialTheme.typography.titleSmall)
                             val roi = ocr?.request?.takeIf { it.observation.observationId == batch.observation.observationId }
                             CandidateMap(batch.detections.map { it.box }, roi?.let {
@@ -119,10 +121,25 @@ internal fun PerceptionDiagnostics(camera: SessionCamera, live: Boolean, state: 
                                 val track = trackUpdate?.tracks?.firstOrNull { it.supports.lastOrNull()?.let { link ->
                                     link.observationId == batch.observation.observationId && link.candidateId == id
                                 } == true }
-                                Text("${classes[candidate.classIndex]} · raw ${String.format(Locale.ROOT, "%.3f", candidate.scoreRaw)}" +
+                                Text("${classes[candidate.classIndex]} · $id · raw ${String.format(Locale.ROOT, "%.3f", candidate.scoreRaw)}" +
                                     (track?.let { " · #${it.id.sequence} ${it.lifecycle}" } ?: ""))
                             }
                             trackUpdate?.tracks?.forEach { Text("#${it.id.sequence} ${it.lifecycle} · ${it.uncertainty.joinToString()}") }
+                            Text("Spatial · captured IMAGE", style = MaterialTheme.typography.titleSmall)
+                            when (val spatial = update.spatial) {
+                                is SpatialResult.Rejected -> Text("Spatial unavailable · ${spatial.reason}")
+                                is SpatialResult.Candidates -> {
+                                    Text("TABLE ${spatial.tableAvailability} · ${spatial.pairs.size} captured pairs")
+                                    for (pair in spatial.pairs.take(12)) {
+                                        val subject = pair.subject.detection.candidateId
+                                        val reference = pair.reference.detection.candidateId
+                                        Text("$subject → $reference · " +
+                                            pair.image.relations.joinToString().ifEmpty { "geometry unknown" })
+                                        Text(pair.image.uncertainty.joinToString())
+                                    }
+                                    if (spatial.pairs.size > 12) Text("Showing the first 12 pairs")
+                                }
+                            }
                         }
                         Text("On-demand OCR · $ocrStatus", style = MaterialTheme.typography.titleSmall)
                         if (live) {

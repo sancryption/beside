@@ -8,6 +8,8 @@ import com.beside.core.detection.*
 import com.beside.core.ocr.*
 import com.beside.core.quality.CaptureQualityDecision
 import com.beside.core.safety.CaptureToken
+import com.beside.core.spatial.SpatialProcessor
+import com.beside.core.spatial.SpatialResult
 import com.beside.core.tracking.*
 import java.io.File
 import java.util.UUID
@@ -20,10 +22,12 @@ import kotlin.math.floor
 internal data class PerceptionUpdate(
     val detections: DetectionResult.Candidates,
     val tracking: TrackingResult,
+    val spatial: SpatialResult,
     val preprocessNs: Long,
     val inferenceNs: Long,
     val decodeNs: Long,
     val trackerNs: Long,
+    val spatialNs: Long,
     val endToEndNs: Long,
     val coldInference: Boolean,
 )
@@ -50,6 +54,7 @@ internal class HandsetPerception(
         .08f, .30f, .22, .02, .10, 2, 850_000_000L, 2_000_000_000L,
         DETECTION_DEADLINE_NS, 128, 16, 10_000,
     ), now, ::admits)
+    private val spatial = SpatialProcessor(now, ::admits)
 
     @Volatile private var retired = false
     private var lastOfferNs = -DETECTION_INTERVAL_NS // Analyzer thread only.
@@ -61,8 +66,9 @@ internal class HandsetPerception(
         private set
     @Volatile var modelLoadNs: Long? = null
         private set
-    @Volatile var latest: PerceptionUpdate? = null
-        private set
+    @Volatile private var published: PerceptionUpdate? = null
+    val latest: PerceptionUpdate?
+        get() = published?.takeIf { admits(token) && now() < it.detections.observation.deadlineNs }
     @Volatile var ocr: OcrDiagnostic? = null
         private set
     @Volatile var ocrStatus = "Idle"
@@ -219,15 +225,18 @@ internal class HandsetPerception(
                 val changedGeometry = previousMapping?.let { it != mapping } ?: false
                 val tracking = tracker.update(TrackingInputs.fromDetection(result, cameraMoved = changedGeometry)
                     .copy(cameraContinuityUnknown = true))
+                val afterTrack = now()
+                val spatialResult = spatial.evaluate(result, tracking, observation)
                 val finished = now()
                 if (fresh()) {
                     detections = result
                     if (tracking is TrackingResult.Candidates) previousMapping = mapping
-                    latest = PerceptionUpdate(result, tracking, preprocessed - started, inferenceNs,
-                        beforeTrack - inferenceEnd, finished - beforeTrack, finished - frame.receivedElapsedNs, cold)
+                    published = PerceptionUpdate(result, tracking, spatialResult, preprocessed - started, inferenceNs,
+                        beforeTrack - inferenceEnd, afterTrack - beforeTrack, finished - afterTrack,
+                        afterTrack - frame.receivedElapsedNs, cold)
                     completed++
                     failure = (tracking as? TrackingResult.Rejected)?.reason?.name
-                } else reject("Detector/tracker deadline or cancellation")
+                } else reject("Perception deadline or cancellation")
             } else reject((result as DetectionResult.Rejected).reason.name)
         }
         if (request != null && admits(token) && demand.compareAndSet(request, null)) {
@@ -279,7 +288,7 @@ internal class HandsetPerception(
         retired = true
         owner.compareAndSet(this, null)
         cancelOcr()
-        latest = null
+        published = null
         if (nativeOwner.get() === this) worker.execute { cleanupRetired() }
     }
 
@@ -293,7 +302,7 @@ internal class HandsetPerception(
         if (!retired) return
         if (nativeOwner.compareAndSet(this, null)) closeRuntime()
         tracker.close()
-        latest = null
+        published = null
         ocr = null
     }
 

@@ -44,3 +44,5 @@ Fixture records must include initial evidence/world/task state, event order, clo
 The mapping has been audited against the external source; independent review remains pending. Full canonical types/events and legal transitions remain later ARC-001 packages. Decision entries ARC-D01–D16 remain open unless explicitly dispositioned; first-package proposals cover D01/D02 only. See [review responsibilities](../safety/ARC-001-review-responsibilities.md) for unassigned review gates. No downstream work is authorized by coverage in this matrix.
 
 The [integrated perception increment](../handset-perception.md) joins FR-C03–C05 and FR-C07 candidates in the CameraX path. Calibration, handset and full accessibility acceptance remain pending.
+
+[SPA-001](../spa-001.md) advances FR-C09 with handset IMAGE candidates and synthetic TABLE fit, scope, plane-support and invalidation checks. Live TABLE calibration, acceptance criteria and real-world accuracy remain pending.

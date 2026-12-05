@@ -107,7 +107,19 @@ class HandsetPerceptionTest {
                 throw AssertionError("No integrated result. Model ${state?.modelStatus}, last failure ${state?.failure}," +
                     " busy skips ${state?.busySkipped}, quality skips ${state?.qualitySkipped}, rejects ${state?.rejected}", timeout)
             }
-            compose.runOnUiThread { camera.perception!!.requestOcr(OcrSelection.CENTER) }
+            compose.runOnUiThread {
+                val pipeline = camera.perception!!
+                val latest = checkNotNull(pipeline.latest)
+                val spatial = latest.spatial as com.beside.core.spatial.SpatialResult.Candidates
+                assertEquals(latest.detections.observation, spatial.observation)
+                assertEquals(com.beside.core.spatial.TableAvailability.UNAVAILABLE, spatial.tableAvailability)
+                val n = latest.detections.detections.size
+                assertEquals(n * (n - 1) / 2, spatial.pairs.size)
+                assertTrue(spatial.pairs.all { it.subject.detection.observationId == spatial.observation.observationId &&
+                    it.reference.detection.observationId == spatial.observation.observationId && it.table == null })
+                println("SPA_LIVE pairs=${spatial.pairs.size} spatial_ms=${ms(latest.spatialNs)}")
+                pipeline.requestOcr(OcrSelection.CENTER)
+            }
             compose.waitUntil(10_000) { camera.perception?.ocr?.result != null }
             compose.runOnUiThread {
                 val pipeline = camera.perception!!
