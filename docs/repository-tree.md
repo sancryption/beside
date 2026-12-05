@@ -240,6 +240,7 @@ Beside/
 │   │                       ├── README.md
 │   │                       ├── SessionBoundaryTest.kt
 │   │                       ├── SpatialTest.kt
+│   │                       ├── TaskEngineTest.kt
 │   │                       ├── TrackingTest.kt
 │   │                       ├── WorldModelExperiment.kt
 │   │                       └── WorldModelTest.kt
@@ -251,7 +252,9 @@ Beside/
 │   │   │               └── beside/
 │   │   │                   └── core/
 │   │   │                       └── tasks/
-│   │   │                           └── Package.kt
+│   │   │                           ├── Package.kt
+│   │   │                           ├── TaskContracts.kt
+│   │   │                           └── TaskEngine.kt
 │   │   └── README.md
 │   ├── temporal/
 │   │   ├── src/
@@ -371,6 +374,7 @@ Beside/
 │   ├── sch-001.md
 │   ├── spa-001.md
 │   ├── trk-001.md
+│   ├── tsk-001.md
 │   ├── ui-refinement.md
 │   └── wm-001.md
 ├── evaluation/
@@ -412,6 +416,9 @@ Beside/
 │   │   │   ├── nanodet-plus-m-320.json
 │   │   │   ├── requirements-resolved-windows.txt
 │   │   │   └── yolox-nano.json
+│   │   ├── tsk-001-synthetic-2026-12-06/
+│   │   │   ├── construction.csv
+│   │   │   └── transitions.csv
 │   │   ├── evi-001-synthetic-2026-12-05.json
 │   │   ├── experiment-template.md
 │   │   ├── goal-001-synthetic-2026-12-05.json
@@ -422,6 +429,7 @@ Beside/
 │   │   ├── sch-001-synthetic-2026-12-06.json
 │   │   ├── spa-001-synthetic-2026-12-05.json
 │   │   ├── trk-001-host-2026-12-04.json
+│   │   ├── tsk-001-synthetic-2026-12-06.json
 │   │   ├── ui-refinement-emulator-2026-12-04.json
 │   │   └── wm-001-synthetic-2026-12-05.json
 │   ├── literature/
@@ -436,6 +444,7 @@ Beside/
 │   ├── check_repository.py
 │   ├── collect_goal_experiment.py
 │   ├── collect_scheduler_experiment.py
+│   ├── collect_task_experiment.py
 │   ├── detection_metrics.py
 │   ├── README.md
 │   ├── repository_tree.py
