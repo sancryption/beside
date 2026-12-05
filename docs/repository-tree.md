@@ -117,6 +117,10 @@ Beside/
 │   │   │               └── beside/
 │   │   │                   └── core/
 │   │   │                       └── evidence/
+│   │   │                           ├── Evidence.kt
+│   │   │                           ├── EvidenceLedger.kt
+│   │   │                           ├── EvidenceNormalizer.kt
+│   │   │                           ├── EvidenceValidation.kt
 │   │   │                           └── Package.kt
 │   │   └── README.md
 │   ├── goals/
@@ -223,6 +227,8 @@ Beside/
 │   │                   └── core/
 │   │                       ├── CaptureQualityTest.kt
 │   │                       ├── DetectionTest.kt
+│   │                       ├── EvidenceLedgerExperiment.kt
+│   │                       ├── EvidenceLedgerTest.kt
 │   │                       ├── FrameOwnerTest.kt
 │   │                       ├── HandsetIntegrationTest.kt
 │   │                       ├── OcrTest.kt
@@ -347,6 +353,7 @@ Beside/
 │   ├── det-001.md
 │   ├── development-increment.md
 │   ├── development.md
+│   ├── evi-001.md
 │   ├── handset-perception.md
 │   ├── ocr-001.md
 │   ├── qlt-001.md
@@ -394,6 +401,7 @@ Beside/
 │   │   │   ├── nanodet-plus-m-320.json
 │   │   │   ├── requirements-resolved-windows.txt
 │   │   │   └── yolox-nano.json
+│   │   ├── evi-001-synthetic-2026-12-05.json
 │   │   ├── experiment-template.md
 │   │   ├── handset-perception-emulator-2026-12-05.json
 │   │   ├── ocr-001-emulator-2026-12-04.json

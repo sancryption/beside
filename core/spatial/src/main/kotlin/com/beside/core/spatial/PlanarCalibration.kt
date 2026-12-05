@@ -2,6 +2,7 @@ package com.beside.core.spatial
 
 import com.beside.core.detection.DetectionImageMapping
 import com.beside.core.detection.DetectionObservation
+import java.util.Collections
 import kotlin.math.abs
 import kotlin.math.hypot
 
@@ -105,7 +106,7 @@ class PlanarCalibration private constructor(
             val maxError = checks.maxOf { error(matrix, center, it) }
             if (maxError > MAX_CHECK_ERROR) return CalibrationFit.Rejected(CalibrationFailure.CHECK_RESIDUAL)
             return CalibrationFit.Valid(PlanarCalibration(source, image, center, matrix,
-                all.map { it.supportId }, maxError))
+                Collections.unmodifiableList(all.map { it.supportId }), maxError))
         }
 
         private fun cross(a: PlanePoint, b: PlanePoint, p: PlanePoint) =

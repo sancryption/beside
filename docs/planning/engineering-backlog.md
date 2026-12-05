@@ -6,6 +6,8 @@ Status: ARC-001 ACTIVE; third package accepted as working baseline with explicit
 
 [SPA-001](../spa-001.md) is IN_PROGRESS with same-capture IMAGE candidates and an independently exercised TABLE geometry foundation. Physical calibration and acceptance remain pending.
 
+[EVI-001](../evi-001.md) is IN_PROGRESS with draft-compatible Kotlin normalization and a bounded session history. ARC-001 contract freeze, handset validation and EVI-001 acceptance remain pending.
+
 The [handset perception feasibility increment](../handset-perception.md) connects the camera, quality, detector, OCR and tracker implementations. The existing task IDs, dependency releases and acceptance gates still apply.
 
 The source calls this a P0/P1 backlog without assigning each row. Proposed P0 is the local accessible EWGTL, safety, evaluation foundations, and required acceptance evidence. Proposed P1 is optional cloud assistance; it may be removed before weakening the core loop. ETH-001 is a mandatory conditional gate before participant research, regardless of scheduling priority. Priority allocation is a proposal for ARC-001 review, not an architectural change or validated estimate.

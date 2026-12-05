@@ -46,3 +46,5 @@ The mapping has been audited against the external source; independent review rem
 The [integrated perception increment](../handset-perception.md) joins FR-C03–C05 and FR-C07 candidates in the CameraX path. Calibration, handset and full accessibility acceptance remain pending.
 
 [SPA-001](../spa-001.md) advances FR-C09 with handset IMAGE candidates and synthetic TABLE fit, scope, plane-support and invalidation checks. Live TABLE calibration, acceptance criteria and real-world accuracy remain pending.
+
+[EVI-001](../evi-001.md) advances FR-C06, FR-C08 and FR-C18 through typed normalization, bounded immutable history, explicit expiry and stop/deletion fencing. This does not close AT-06, AT-08 or AT-18. Draft schema approval, world-predicate semantics, actual storage/network inspection and complete deletion policy remain pending.

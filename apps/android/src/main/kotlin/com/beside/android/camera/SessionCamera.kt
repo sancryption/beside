@@ -25,6 +25,7 @@ import com.beside.core.safety.SessionBoundary
 import com.beside.core.safety.DevelopmentCapturePolicy
 import com.beside.core.quality.*
 import com.beside.core.ocr.PixelRegion
+import java.time.Instant
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
@@ -38,6 +39,7 @@ data class CaptureDiagnostic(
     val height: Int,
     val crop: PixelRegion,
     val rotationDegrees: Int,
+    val receivedUtc: Instant,
 )
 
 data class CaptureQualityDiagnostic(
@@ -87,7 +89,7 @@ class SessionCamera(
         stop()
         if (!boundary.admits(token)) return
         active = token
-        val pipeline = HandsetPerception(context, token, selectedModel) { expected ->
+        val pipeline = HandsetPerception(context, token, selectedModel, boundary) { expected ->
             active == expected && hasPermission() && boundary.admits(expected)
         }
         perception = pipeline
@@ -139,7 +141,7 @@ class SessionCamera(
                                         "${token.processNamespace}:${token.session}:${token.generation}:$sequence",
                                         sequence, image.imageInfo.timestamp, received, image.width, image.height,
                                         PixelRegion(rect.left, rect.top, rect.right, rect.bottom),
-                                        image.imageInfo.rotationDegrees,
+                                        image.imageInfo.rotationDegrees, Instant.now(),
                                     )
                                     val started = SystemClock.elapsedRealtimeNanos()
                                     val assessment = assess(image)
@@ -208,6 +210,8 @@ class SessionCamera(
 
     private fun hasPermission() =
         ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+
+    internal fun evidenceDiagnostics() = boundary.evidenceDiagnostics()
 
     private fun assess(image: ImageProxy): CaptureQualityAssessment {
         if (image.format != ImageFormat.YUV_420_888) return quality.unavailable(QualityFinding.UNSUPPORTED_FORMAT)

@@ -21,19 +21,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import com.beside.core.detection.ImageBox
+import com.beside.core.evidence.EvidenceId
+import com.beside.core.evidence.EvidenceValue
 import com.beside.core.ocr.OcrResult
 import com.beside.core.spatial.SpatialResult
 import com.beside.core.tracking.TrackingInputs
 import com.beside.core.tracking.TrackingResult
 import java.util.Locale
 import kotlinx.coroutines.delay
-
-private val classes = ("person,bicycle,car,motorcycle,airplane,bus,train,truck,boat,traffic light,fire hydrant," +
-    "stop sign,parking meter,bench,bird,cat,dog,horse,sheep,cow,elephant,bear,zebra,giraffe,backpack,umbrella," +
-    "handbag,tie,suitcase,frisbee,skis,snowboard,sports ball,kite,baseball bat,baseball glove,skateboard,surfboard," +
-    "tennis racket,bottle,wine glass,cup,fork,knife,spoon,bowl,banana,apple,sandwich,orange,broccoli,carrot," +
-    "hot dog,pizza,donut,cake,chair,couch,potted plant,bed,dining table,toilet,tv,laptop,mouse,remote,keyboard," +
-    "cell phone,microwave,oven,toaster,sink,refrigerator,book,clock,vase,scissors,teddy bear,hair drier,toothbrush").split(',')
 
 @Composable
 internal fun PerceptionDiagnostics(camera: SessionCamera, live: Boolean, state: String, revision: Int,
@@ -55,6 +50,7 @@ internal fun PerceptionDiagnostics(camera: SessionCamera, live: Boolean, state: 
         Triple(latest, pipeline?.ocr, text)
     }
     val (update, ocr, ocrStatus) = snapshot
+    val ledger = camera.evidenceDiagnostics()
     val batch = update?.detections
     val trackUpdate = update?.tracking as? TrackingResult.Candidates
     val quality = camera.qualityDiagnostic
@@ -121,7 +117,7 @@ internal fun PerceptionDiagnostics(camera: SessionCamera, live: Boolean, state: 
                                 val track = trackUpdate?.tracks?.firstOrNull { it.supports.lastOrNull()?.let { link ->
                                     link.observationId == batch.observation.observationId && link.candidateId == id
                                 } == true }
-                                Text("${classes[candidate.classIndex]} · $id · raw ${String.format(Locale.ROOT, "%.3f", candidate.scoreRaw)}" +
+                                Text("${detectorClassNames[candidate.classIndex]} · $id · raw ${String.format(Locale.ROOT, "%.3f", candidate.scoreRaw)}" +
                                     (track?.let { " · #${it.id.sequence} ${it.lifecycle}" } ?: ""))
                             }
                             trackUpdate?.tracks?.forEach { Text("#${it.id.sequence} ${it.lifecycle} · ${it.uncertainty.joinToString()}") }
@@ -145,7 +141,23 @@ internal fun PerceptionDiagnostics(camera: SessionCamera, live: Boolean, state: 
                         if (live) {
                             TextButton(onClick = { pipeline.requestOcr(OcrSelection.CENTER); actionRevision++ }) {
                                 Text("Read center of next sample")
-                            }
+                    }
+                    if (ledger != null) {
+                        Text("Evidence history · ${ledger.size} of ${ledger.capacity}", Modifier.testTag("evidenceHistory"),
+                            style = MaterialTheme.typography.titleSmall)
+                        Text("Last admission ${ms(ledger.lastAdmissionNs)} · Rejections " +
+                            ledger.rejected.entries.joinToString { "${it.key} ${it.value}" }.ifEmpty { "none" })
+                        for (record in ledger.recent) {
+                            val e = record.evidence
+                            val value = (e.value as? EvidenceValue.Text)?.text ?: e.value?.toString() ?: "unknown"
+                            Text("#${record.commitSequence} · ${e.id.description()} · $value")
+                            Text("${e.source.provider} · ${e.epistemicStatus} · Admission ${record.admittedElapsedNs} ns" +
+                                " · Expiry ${record.expiresElapsedNs} ns · ${record.freshnessAtAdmission}")
+                            e.detail?.let { Text(it.toString()) }
+                            if (e.supports.isNotEmpty()) Text("Supports ${e.supports.joinToString { it.description() }}")
+                            if (e.contradicts.isNotEmpty()) Text("Contradicts ${e.contradicts.joinToString { it.description() }}")
+                        }
+                    }
                             TextButton(onClick = { pipeline.requestOcr(OcrSelection.TOP_DETECTION); actionRevision++ }) {
                                 Text("Read top detection on next sample")
                             }
@@ -174,6 +186,8 @@ internal fun PerceptionDiagnostics(camera: SessionCamera, live: Boolean, state: 
         }
     }
 }
+
+private fun EvidenceId.description() = "$observationId / $producer / $producerKey / $predicate"
 
 @Composable
 private fun CandidateMap(detections: List<ImageBox>, roi: ImageBox?, ratio: Float) {

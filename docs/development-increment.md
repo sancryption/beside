@@ -30,6 +30,8 @@ Permission prompts can suspend the activity. A granted permission after suspensi
 
 ## Downstream reconciliation
 
+[EVI-001](evi-001.md) adds validated observation history to the local capture shell. The immutable draft records keep exact observation and source context with no goal or task activation. The prior integration and device acceptance record remains in force.
+
 VerificationRequest is produced once by TaskEngine after the completed-delivery barrier; the later POST_EVIDENCE_READY transition must dispatch the existing request, not create a second request. See corrected lifecycle specification. Native output start remains distinct from local START_COMMITTED authorization. No speech adapter is implemented: native start acknowledgement, cancellation latency and platform delivery remain separate future AUD-001 checks. The local control-status vocabulary does not claim a full communication-dispatch implementation.
 
 ## Validation record

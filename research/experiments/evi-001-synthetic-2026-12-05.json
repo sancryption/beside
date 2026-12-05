@@ -1,0 +1,34 @@
+{
+  "task": "EVI-001",
+  "date_ist": "2026-12-05",
+  "source_revision": "3b54e707d3371a7c323c736e98c4c59cef6c2f20",
+  "baseline": "55b9dc685e12779aef874e0751a1baced4de24ca",
+  "schema_direction": "0.2.0-draft process-local Kotlin subset",
+  "fixture": "One synthetic class and IMAGE box per named capture with unchanged model, quality and clocks",
+  "runner": "core/src/test/kotlin/com/beside/core/EvidenceLedgerExperiment.kt",
+  "reproduce": "gradlew :core:test --tests com.beside.core.EvidenceLedgerExperiment --rerun-tasks",
+  "results_path": "core/build/test-results/test/TEST-com.beside.core.EvidenceLedgerExperiment.xml",
+  "environment": {
+    "os": "Windows x86_64",
+    "cpu": "Intel Core i3-1215U",
+    "jvm": "Microsoft OpenJDK 17.0.21.1",
+    "measurement_clock": "System.nanoTime",
+    "inputs": "Literal synthetic producer outputs. No random seed, model execution, camera, media or network.",
+    "elapsed_admission_clock_ns": 200
+  },
+  "timing": {
+    "warmup_batches": 1000,
+    "records_per_batch": 2,
+    "quantile": "nearest-rank p95 over per-batch samples",
+    "normalization": "Prebuilt detector output through collection of normalized drafts",
+    "admission": "Caller invokes ledger admission through returned batch result; excludes Android session and worker waits",
+    "lookup": "One ID, one observation and one subject/predicate lookup measured together",
+    "heap": "Difference between JVM used-heap estimates before and after filling each bounded ledger, following explicit GC requests. Small readings can be negative because the process includes unrelated allocations and collection."
+  },
+  "workloads": [
+    {"capacity": 128, "records": 128, "batches": 64, "normalize_p95_ns": 51799, "admit_p95_ns": 114000, "three_lookups_p95_ns": 130001, "heap_delta_bytes": -56688, "idempotent_records": 2, "conflicting_id_batches": 1, "capacity_rejections": 1},
+    {"capacity": 1024, "records": 1024, "batches": 512, "normalize_p95_ns": 33200, "admit_p95_ns": 81800, "three_lookups_p95_ns": 29600, "heap_delta_bytes": 702880, "idempotent_records": 2, "conflicting_id_batches": 1, "capacity_rejections": 1},
+    {"capacity": 4096, "records": 4096, "batches": 2048, "normalize_p95_ns": 18700, "admit_p95_ns": 39899, "three_lookups_p95_ns": 7901, "heap_delta_bytes": 2846448, "idempotent_records": 2, "conflicting_id_batches": 1, "capacity_rejections": 1}
+  ],
+  "limitations": "One warmed host JVM run. Timing varies with JIT, scheduling and allocation. Fixtures do not establish camera, OCR or tracking accuracy, handset throughput, calibrated freshness, or world-model correctness."
+}
