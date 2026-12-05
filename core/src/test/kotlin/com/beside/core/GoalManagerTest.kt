@@ -201,6 +201,10 @@ class GoalManagerTest {
         val card=w.objects.values.first { it.text.isNotEmpty() }
         val missing=w.copy(objects=w.objects+(card.id to card.copy(text=emptyList())))
         assertTrue(GoalFailure.EVIDENCE in validate(m,d,missing).failures)
+        validate(m,d,w)
+        val category=card.text.single().record.evidence.id
+        val expired=w.copy(assessments=w.assessments+(category to w.assessments.getValue(category).copy(applicability=Applicability.EXPIRED)))
+        assertEquals(GoalStatus.AWAITING_CLARIFICATION,m.activate(d.ref,expired,consent)!!.status)
         validate(m,d,w); m.activate(d.ref,w,consent)
         m.revalidate(w.copy(revision=2))
         assertEquals(GoalStatus.AWAITING_CLARIFICATION,m.diagnostic()!!.status)
