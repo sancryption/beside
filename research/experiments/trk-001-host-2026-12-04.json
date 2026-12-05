@@ -1,0 +1,61 @@
+{
+  "schema_version": "trk-experiment-0.1.0",
+  "date": "2026-12-04",
+  "base_revision": "bf36bcb11dd78bdeb2534247c9e460887fc37d2f",
+  "source_sha256": {
+    "core/tracking/src/main/kotlin/com/beside/core/tracking/Tracking.kt": "fa4952ad60bceab46c01eceb57c84253e93676655750d80c92a34fa872f897be",
+    "core/src/test/kotlin/com/beside/core/TrackingTest.kt": "e48165e3edd79b540d5f5a80cbeb4226b23ef79ad1c2e84548e29e1d4568add8"
+  },
+  "command": "gradlew.bat --offline --no-daemon --max-workers=2 :core:check :apps:android:assembleDebug",
+  "tests": 23,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "fixture": "separated-sine-16-v1",
+  "seed": "deterministic sine; no random source",
+  "frames": 1020,
+  "objects": 16,
+  "warmup_frames": 20,
+  "timed_frames": 1000,
+  "capture_spacing_ns": 20000000,
+  "continuous_associations": 16304,
+  "id_changes": 0,
+  "lost_track_events": 0,
+  "latency_ns": {
+    "p50": 375699,
+    "p95": 1206900,
+    "max": 5843200
+  },
+  "host": {
+    "os": "Windows 11",
+    "arch": "amd64",
+    "java": "17.0.21.1",
+    "processor": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+    "logical_processors": 8
+  },
+  "measurement_boundary": "Synchronous tracker update only, including validation/association/candidate snapshots. No detector/OCR/camera/native inference. No handset or combined detector/tracker target claim.",
+  "limitations": [
+    "Single separated synthetic fixture; not photographic or occlusion accuracy",
+    "Full detector/tracker p95 <=400 ms target and handset stability/calibration remain pending",
+    "Adversarial correctness cases are deterministic unit fixtures, not representative measured accuracy"
+  ],
+  "followup_validation": {
+    "base_revision": "e17a432ec4f7d0da762aff12b58e1a759969cbee",
+    "change": "Independent-instance ID namespace plus collision regression; deterministic namespace injection for replay",
+    "tracking_tests": 24,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "source_sha256": {
+      "core/tracking/src/main/kotlin/com/beside/core/tracking/Tracking.kt": "71ab1fe3e1f10bee65b68f0a8f495094b52bc8ca9470455437cff01c66f5f10f",
+      "core/src/test/kotlin/com/beside/core/TrackingTest.kt": "f914b92d431629647f2c06d5d69e314fd0ec13ddd0c1809909a8fe7a8935867c"
+    },
+    "latency_ns": {
+      "p50": 324200,
+      "p95": 949600,
+      "max": 5711900
+    },
+    "id_changes": 0,
+    "lost_track_events": 0
+  }
+}

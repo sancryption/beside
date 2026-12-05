@@ -1,5 +1,11 @@
 # Beside engineering instructions
 
+## TRK-001 and UI owner continuation — 2026-12-04
+
+The owner directly authorized PR #16 merge after review and successful final-head Foundation CI 47379730145 (all four jobs). It merged at `bf36bcb11dd78bdeb2534247c9e460887fc37d2f`. OCR comparison now rejects cross-observation candidate-ID reuse; terminal callbacks run outside the adapter monitor. OCR-001 remains IN_PROGRESS. Preserve the measured 1922.70 ms emulator p95 as a missed 1500 ms provisional target, and all OCR/DET/QLT/ARC acceptance gaps.
+
+From clean synchronized main, the owner released actual TRK-001 on `feature/trk-001` and native visual refinement on `feature/ui-refinement`, with separate commits and PRs. Work sequentially or in separate worktrees. TRK-001 permits bounded ByteTrack-style candidate association, motion/lifecycle/ambiguity, provenance and deterministic synthetic experiments; no authoritative world-state mutation, identity proof, final runtime selection or downstream task release. The supplied new symbol, screen and iris references supersede conflicting old visual direction; preserve genuine controls, CameraX, accessibility, reduced motion and truthful states. Public visibility remains explicitly required. New TRK/UI PRs require review and CI and must not be automatically merged. Prepare an integrated handset quality/detection/OCR/tracking milestone; device evidence and all existing pending acceptance requirements remain open.
+
 ## OCR-001 owner continuation release — 2026-12-04
 
 The owner explicitly authorized review and merge of PR #15 as an incremental development baseline after correctness/regression/confidentiality/dependency review and successful CI. Review found no substantive issues within its declared scope; Foundation run 47368439626 passed all three jobs. PR #15 was merged at `53aa62271b61d8df6feac16c96b801a7a7f80c43`. DET-001 remains IN_PROGRESS, not complete or accepted. Handset inference, accuracy/calibration, camera-worker integration, model/runtime selection and all other pending requirements in `docs/det-001.md` remain open.
