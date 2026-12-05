@@ -1,9 +1,3 @@
 # Task orchestration
 
-Status: scaffold only; ARC-001 not started.
-
-Responsibility: Own deterministic task-transition and instruction-candidate boundaries.
-
-Boundary: No unrestricted autonomous agent; instruction delivery never proves success.
-
-Package: `com.beside.core.tasks`. Future tests must cover normal, invalid, stale and cancellation paths relevant to the approved contract.
+TSK-001 implements a deterministic task engine for the PACK-A and SORT-B synthetic fixtures. SessionBoundary owns serialization and hard fences, and TaskEngine owns step and task progress. See [TSK-001](../../docs/tsk-001.md) for the graph, transition guards, evidence and scheduler contracts, and pending production work.

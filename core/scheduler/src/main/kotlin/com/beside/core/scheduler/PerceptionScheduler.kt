@@ -4,6 +4,8 @@ import com.beside.core.evidence.*
 import com.beside.core.goals.*
 import com.beside.core.ocr.PixelRegion
 import com.beside.core.safety.CaptureToken
+import com.beside.core.tasks.AcquisitionPurpose
+import com.beside.core.tasks.TaskAcquisition
 import com.beside.core.world_model.*
 
 class PerceptionJob internal constructor(val id: Long, val token: CaptureToken,
@@ -11,9 +13,13 @@ class PerceptionJob internal constructor(val id: Long, val token: CaptureToken,
     val requirement: Requirement, val capture: EvidenceCapture, val roi: PixelRegion?,
     dependencies: Collection<EvidenceId>, val createdNs: Long, val deadlineNs: Long,
     val utility: Double, val consent: ConsentContext, val policyReference: String,
-    val budgetReference: String) {
+    val budgetReference: String, val taskRequest: TaskAcquisition? = null) {
     val dependencies = immutable(dependencies)
     val coordinateFrame = EvidenceFrame.Image(capture.observationId)
+    val taskSource = taskRequest?.context?.let { FutureRequirementSource.TaskStep(it.task, it.step, it.attempt) }
+    val verificationSource = taskRequest?.takeIf {
+        it.purpose in setOf(AcquisitionPurpose.POST_DELIVERY, AcquisitionPurpose.FINAL_OVERVIEW)
+    }?.let { FutureRequirementSource.Verification(it.context.task) }
 }
 data class JobView(val job: PerceptionJob, val state: JobState, val nativeReading: Boolean)
 data class SchedulingDecision(val requirement: Requirement, val deficiency: Deficiency,
@@ -39,6 +45,7 @@ class PerceptionScheduler internal constructor(private val session: EvidenceSess
     private var context: RevisionRef? = null
     private var scope: AcquisitionScope? = null
     private var spec: GoalSpec? = null
+    private var taskWork: TaskAcquisition? = null
     private var token: CaptureToken? = null
     private var consent: ConsentContext? = null
     private var until = 0L
@@ -80,6 +87,20 @@ class PerceptionScheduler internal constructor(private val session: EvidenceSess
         return true
     }
 
+    internal fun bindTask(request: TaskAcquisition?, now: Long): Boolean {
+        val goal = spec
+        val valid = request != null && goal != null && request.context.token == token &&
+            request.context.goal == goal.ref && request.context.consent == consent &&
+            request.policies.freshness == policy?.freshnessReference && now in request.issuedNs until request.expiresNs &&
+            request.requirements.all { r -> goal.bindings.any { it.role == r.role && it.objectId == r.entity } }
+        val next = request.takeIf { valid }
+        if (next !== taskWork) {
+            entries.values.filter { it.job.taskRequest !== next }.forEach { terminate(it, JobState.SUPERSEDED) }
+            taskWork = next
+        }
+        return valid
+    }
+
     private fun requirements(): List<Requirement> {
         scope?.let { s -> return s.subjects.flatMap { role -> listOf(Requirement(role,Need.CLASS), Requirement(role,Need.TEXT)) } }
         return spec?.let { g -> g.requirements.evidence.map { r -> Requirement(r.subject,when(r.kind) {
@@ -102,7 +123,8 @@ class PerceptionScheduler internal constructor(private val session: EvidenceSess
             return diagnostic()
         }
         // The override is internal for isolated deterministic fixtures; production supplies only compiled requirements.
-        val requirements = (fixtureRequirements ?: requirements()).map { r ->
+        val task = taskWork
+        val requirements = (fixtureRequirements ?: task?.requirements ?: requirements()).map { r ->
             if(r.entity != null) r else {
                 val matches = world.objects.values.filter { obj -> (obj.classes + obj.text).any {
                     (it.record.evidence.value as? EvidenceValue.Text)?.text == r.role.label } }
@@ -132,14 +154,15 @@ class PerceptionScheduler internal constructor(private val session: EvidenceSess
             val deps = frame?.detectorDependencies.orEmpty()
             val problem = when {
                 !allowed -> Blocker.CONTEXT
+                task != null && (now >= task.expiresNs ||
+                    task.dependencies.any { !RequirementAnalyzer.supported(it, world, active, p.freshnessReference) }) -> Blocker.DEPENDENCY
                 a.blocker != null -> a.blocker
                 world.capacityExhausted || !resources.ledgerAvailable -> Blocker.CAPACITY
                 a.deficiency == Deficiency.SUFFICIENT -> Blocker.SUFFICIENT
                 op == null -> Blocker.UNSUPPORTED
                 frame == null || frame.capture.token != active || frame.capture.receivedElapsedNs > now || now >= frame.expiresNs -> Blocker.FRAME
                 !frame.qualityEligible -> Blocker.QUALITY
-                r.diversity.excludedObservation == frame.capture.observationId ||
-                    r.diversity.afterElapsedNs?.let { frame.capture.receivedElapsedNs <= it } == true -> Blocker.DIVERSITY
+                !r.diversity.permits(frame.capture) -> Blocker.DIVERSITY
                 op == Operation.OCR_ROI && frame.rois[r.role] == null -> Blocker.ROI
                 op in setOf(Operation.TRACK,Operation.SPATIAL) &&
                     (deps.count { it.predicate == EvidencePredicate.BBOX } < (if(op==Operation.SPATIAL) 2 else 1) || deps.any {
@@ -152,7 +175,8 @@ class PerceptionScheduler internal constructor(private val session: EvidenceSess
                 consumed + reserved >= p.budget.maxOperations -> Blocker.BUDGET
                 entries.values.any { it.job.context == context && it.job.requirement == r && it.job.operation == op &&
                     it.job.capture == frame.capture && it.job.roi == frame.rois[r.role] &&
-                    it.job.policyReference == p.reference && it.job.dependencies == deps } -> Blocker.DUPLICATE
+                    it.job.policyReference == p.reference && it.job.taskRequest === task &&
+                    it.job.dependencies == (deps + task?.dependencies.orEmpty()).distinct() } -> Blocker.DUPLICATE
                 entries.values.count { it.state == JobState.PENDING } >= p.maxPending -> Blocker.QUEUE
                 else -> null
             }
@@ -163,9 +187,10 @@ class PerceptionScheduler internal constructor(private val session: EvidenceSess
                 score = p.terms(op!!,r)?.score()
                 if (score == null) finalProblem = Blocker.POLICY else {
                     id = Math.addExact(serial,1); serial = id
-                    val job = PerceptionJob(id,active,context!!,if(scope != null) EvidenceContext() else EvidenceContext(context),
-                        op,r,frame!!.capture,frame.rois[r.role],deps,now,minOf(until,frame.expiresNs),score,
-                        consent!!,p.reference,p.budget.reference)
+                    val job = PerceptionJob(id,active,context!!,if(scope != null) EvidenceContext() else EvidenceContext(context,task?.context?.task),
+                        op,r,frame!!.capture,frame.rois[r.role],(deps + task?.dependencies.orEmpty()).distinct(),
+                        now,minOf(until,frame.expiresNs,task?.expiresNs ?: Long.MAX_VALUE),score,
+                        consent!!,p.reference,p.budget.reference,task)
                     entries[id] = Entry(job)
                 }
             }
@@ -211,6 +236,7 @@ class PerceptionScheduler internal constructor(private val session: EvidenceSess
     }
     internal fun applicable(job: PerceptionJob, world: WorldSnapshot, now: Long): Boolean =
         !closed && token == job.token && context == job.context && consent == job.consent && now >= job.createdNs &&
+            job.taskRequest === taskWork &&
             world.evaluatedElapsedNs == now &&
             world.objects.keys.all { it.session == session } &&
             world.assessments.keys.all { EvidenceSession(it.token) == session } &&
@@ -232,7 +258,7 @@ class PerceptionScheduler internal constructor(private val session: EvidenceSess
     internal fun cancel(job: PerceptionJob) { entries[job.id]?.takeIf { it.job === job }?.let { terminate(it,JobState.CANCELLED) } }
     internal fun invalidate(state: JobState = JobState.CANCELLED) {
         entries.values.forEach { terminate(it,state) }
-        context = null; token = null; consent = null; scope = null; spec = null
+        context = null; token = null; consent = null; scope = null; spec = null; taskWork = null
     }
     internal fun close() { invalidate(); closed = true }
     private fun terminate(e: Entry, state: JobState) {
