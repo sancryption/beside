@@ -1,6 +1,7 @@
 package com.beside.android
 
 import android.Manifest
+import android.os.Build
 import android.os.SystemClock
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -51,6 +52,7 @@ class HandsetPerceptionTest {
                 val inference = mutableListOf<Long>()
                 val decode = mutableListOf<Long>()
                 val total = mutableListOf<Long>()
+                var endpointCorrections = 0
                 repeat(11) { index ->
                     val start = now()
                     val tensor = DetectorTensor.build(pixels, mapping) { true }!!
@@ -61,6 +63,7 @@ class HandsetPerceptionTest {
                         start + 15_000_000_000L, start, "synthetic-clock"), mapping) {
                         val before = now()
                         val output = engine.infer(it)
+                        endpointCorrections += engine.lastScoreCorrections
                         nativeFinish = now()
                         nativeNs = nativeFinish - before
                         output
@@ -75,7 +78,8 @@ class HandsetPerceptionTest {
                 }
                 println("HANDSET_BENCH model=${model.id} load_ms=${ms(loadNs)} cold_infer_ms=${ms(inference.first())}" +
                     " warm_n=10 warm_infer_p95_ms=${ms(p95(inference.drop(1)))} preprocess_p95_ms=${ms(p95(preprocess.drop(1)))}" +
-                    " decode_p95_ms=${ms(p95(decode.drop(1)))} total_p95_ms=${ms(p95(total.drop(1)))}")
+                    " decode_p95_ms=${ms(p95(decode.drop(1)))} total_p95_ms=${ms(p95(total.drop(1)))}" +
+                    " score_endpoint_corrections=$endpointCorrections")
             }
         }
     }
@@ -95,7 +99,13 @@ class HandsetPerceptionTest {
             camera.start(token)
         }
         try {
-            compose.waitUntil(30_000) { camera.perception?.latest?.tracking is TrackingResult.Candidates }
+            try {
+                compose.waitUntil(30_000) { camera.perception?.latest?.tracking is TrackingResult.Candidates }
+            } catch (timeout: androidx.compose.ui.test.ComposeTimeoutException) {
+                val state = camera.perception
+                throw AssertionError("No integrated result. Model ${state?.modelStatus}, last failure ${state?.failure}," +
+                    " busy skips ${state?.busySkipped}, quality skips ${state?.qualitySkipped}, rejects ${state?.rejected}", timeout)
+            }
             compose.runOnUiThread { camera.perception!!.requestOcr(OcrSelection.CENTER) }
             compose.waitUntil(10_000) { camera.perception?.ocr?.result != null }
             compose.runOnUiThread {
@@ -122,6 +132,8 @@ class HandsetPerceptionTest {
 
     @Test fun capturesTheRealDebugDiagnosticsSurface() {
         enabled()
+        assumeTrue("Diagnostic screenshot fixtures use the generated emulator camera only",
+            Build.HARDWARE in setOf("ranchu", "goldfish"))
         instrumentation.uiAutomation.grantRuntimePermission(compose.activity.packageName, Manifest.permission.CAMERA)
         compose.onNodeWithContentDescription("Start").performScrollTo().performClick()
         compose.onNodeWithContentDescription("Camera").performScrollTo().performClick()
@@ -134,9 +146,18 @@ class HandsetPerceptionTest {
         compose.waitUntil(20_000) {
             compose.onAllNodes(androidx.compose.ui.test.hasText("READY", substring = true)).fetchSemanticsNodes().isNotEmpty()
         }
-        val file = File(compose.activity.filesDir, "handset-diagnostics.png")
-        val screenshot = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
-        try { file.outputStream().use { assertTrue(screenshot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)) } }
-        finally { screenshot.recycle() }
+        fun capture(name: String) {
+            val file = File(compose.activity.filesDir, name)
+            val screenshot = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
+            try { file.outputStream().use { assertTrue(screenshot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)) } }
+            finally { screenshot.recycle() }
+        }
+        capture("handset-diagnostics.png")
+        compose.waitUntil(20_000) {
+            compose.onAllNodes(androidx.compose.ui.test.hasText("Analysis map · unrotated source"))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithText("Analysis map · unrotated source").performScrollTo()
+        capture("handset-candidate-map.png")
     }
 }

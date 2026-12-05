@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
@@ -72,9 +73,10 @@ internal fun PerceptionDiagnostics(camera: SessionCamera, live: Boolean, state: 
                         DisposableEffect(camera) { onDispose { camera.showPreview(null) } }
                         AndroidView(factory = { context -> PreviewView(context).also {
                             it.implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+                            it.scaleType = PreviewView.ScaleType.FIT_CENTER
                             it.importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
                             camera.showPreview(it)
-                        } }, modifier = Modifier.fillMaxWidth().height(130.dp))
+                        } }, modifier = Modifier.fillMaxWidth().height(130.dp).clipToBounds())
                     }
                     Text("Model and resources", style = MaterialTheme.typography.titleSmall)
                     Text("${pipeline?.model?.id ?: selected.id} · ONNX Runtime CPU · ${pipeline?.modelStatus ?: "idle"}")

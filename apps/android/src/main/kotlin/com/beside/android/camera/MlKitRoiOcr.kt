@@ -18,11 +18,11 @@ import java.util.concurrent.Executors
 class MlKitRoiOcr(
     private val admits: (CaptureToken) -> Boolean,
     private val nowNs: () -> Long = SystemClock::elapsedRealtimeNanos,
-    private val releaseClientAfterRun: Boolean = false,
+    private val reuseAcrossGenerations: Boolean = false,
 ) : AutoCloseable {
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
-    private val fence = OcrJobFence(nowNs, admits)
+    private val fence = OcrJobFence(nowNs, admits, retireGenerationIds = reuseAcrossGenerations)
     private var recognizer: TextRecognizer? = null // Only accessed on the worker.
     private var closed = false
     private class Run(val request: OcrRequest, var callback: ((OcrResult) -> Unit)?) {
@@ -141,7 +141,7 @@ class MlKitRoiOcr(
             closed
         }
         if (dispose) disposeRecognizer()
-        else if (releaseClientAfterRun) {
+        else if (reuseAcrossGenerations) {
             val client = recognizer
             recognizer = null
             try { client?.close() } catch (_: RuntimeException) { /* Terminal delivery still owns the result. */ }

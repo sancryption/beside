@@ -39,6 +39,8 @@ internal class OnnxDetector private constructor(
     private val inputShape = inputShape(model)
     private val input = ByteBuffer.allocateDirect(4 * 3 * model.artifact.inputSide * model.artifact.inputSide)
         .order(ByteOrder.nativeOrder()).asFloatBuffer()
+    var lastScoreCorrections = 0
+        private set
 
     override fun infer(inputNchwBgr: FloatArray): FloatArray {
         require(inputNchwBgr.size == input.capacity())
@@ -50,7 +52,9 @@ internal class OnnxDetector private constructor(
                     val result = outputs[0] as OnnxTensor
                     require(result.info.isFloatShape(outputShape(model)))
                     val floats = checkNotNull(result.floatBuffer)
-                    return FloatArray(floats.remaining()).also(floats::get)
+                    val output = FloatArray(floats.remaining()).also(floats::get)
+                    lastScoreCorrections = normalizeOrtScoreEndpoints(output, model.artifact)
+                    return output
                 }
             }
         } finally {
@@ -104,4 +108,23 @@ internal class OnnxDetector private constructor(
             }
         }
     }
+}
+
+/** ORT 1.22 MLAS uses a float32 polynomial sigmoid with bounded endpoint roundoff. */
+internal fun normalizeOrtScoreEndpoints(output: FloatArray, artifact: DetectorArtifact): Int {
+    require(output.size == artifact.rows * artifact.columns)
+    val epsilon = 4 * Math.ulp(1f)
+    val scoreStart = if (artifact.encoding == DetectorEncoding.YOLOX_GRID) 4 else 0
+    val scoreEnd = if (artifact.encoding == DetectorEncoding.YOLOX_GRID) artifact.columns else artifact.classCount
+    var corrected = 0
+    for (row in 0 until artifact.rows) for (column in scoreStart until scoreEnd) {
+        val index = row * artifact.columns + column
+        val raw = output[index]
+        // Larger excursions, NaNs and geometry/logit errors reach the strict decoder and are rejected.
+        if (raw in -epsilon..(1f + epsilon) && raw !in 0f..1f) {
+            output[index] = raw.coerceIn(0f, 1f)
+            corrected++
+        }
+    }
+    return corrected
 }

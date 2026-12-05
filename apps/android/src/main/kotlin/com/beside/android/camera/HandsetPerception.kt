@@ -314,6 +314,6 @@ internal class HandsetPerception(
         private val owner = AtomicReference<HandsetPerception?>()
         private val nativeOwner = AtomicReference<HandsetPerception?>()
         private val ocrAdapter by lazy { MlKitRoiOcr({ token -> owner.get()?.admits(token) == true },
-            releaseClientAfterRun = true) }
+            reuseAcrossGenerations = true) }
     }
 }

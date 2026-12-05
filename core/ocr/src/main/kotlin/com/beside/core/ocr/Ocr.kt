@@ -104,7 +104,8 @@ sealed interface OcrResult {
 }
 
 /** One outstanding native read. Cancellation fences admission; it does not release SDK-owned pixels. */
-class OcrJobFence(private val nowNs: () -> Long, private val admits: (CaptureToken) -> Boolean) {
+class OcrJobFence(private val nowNs: () -> Long, private val admits: (CaptureToken) -> Boolean,
+    private val retireGenerationIds: Boolean = false) {
     private var active: OcrRequest? = null
     private var cancelled = false
     private var closed = false
@@ -114,7 +115,7 @@ class OcrJobFence(private val nowNs: () -> Long, private val admits: (CaptureTok
         if (closed) return OcrFailure.CLOSED
         invalid(request)?.let { return it }
         if (active != null) return OcrFailure.BUSY
-        if (requestToken != request.observation.token) {
+        if (retireGenerationIds && requestToken != request.observation.token) {
             // The controller admits at most one capture generation. Retire its request IDs together.
             requestToken?.takeIf(admits)?.let { return OcrFailure.CANCELLED }
             usedIds.clear()
