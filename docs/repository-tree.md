@@ -217,7 +217,8 @@ Beside/
 │   │                       ├── FrameOwnerTest.kt
 │   │                       ├── OcrTest.kt
 │   │                       ├── README.md
-│   │                       └── SessionBoundaryTest.kt
+│   │                       ├── SessionBoundaryTest.kt
+│   │                       └── TrackingTest.kt
 │   ├── tasks/
 │   │   ├── src/
 │   │   │   └── main/
@@ -246,7 +247,8 @@ Beside/
 │   │   │               └── beside/
 │   │   │                   └── core/
 │   │   │                       └── tracking/
-│   │   │                           └── Package.kt
+│   │   │                           ├── Package.kt
+│   │   │                           └── Tracking.kt
 │   │   └── README.md
 │   ├── verification/
 │   │   ├── src/
@@ -338,6 +340,7 @@ Beside/
 │   ├── qlt-001.md
 │   ├── repository-setup.md
 │   ├── repository-tree.md
+│   ├── trk-001.md
 │   └── ui-refinement.md
 ├── evaluation/
 │   ├── ablations/
@@ -381,6 +384,7 @@ Beside/
 │   │   ├── experiment-template.md
 │   │   ├── ocr-001-emulator-2026-12-04.json
 │   │   ├── README.md
+│   │   ├── trk-001-host-2026-12-04.json
 │   │   └── ui-refinement-emulator-2026-12-04.json
 │   ├── literature/
 │   │   └── README.md
