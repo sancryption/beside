@@ -13,7 +13,7 @@ iris_status=0
 timeout 120s adb shell am instrument -w -e timeout_msec 70000 -e handsetPerception true \
   -e class com.beside.android.HandsetIrisWorkloadTest com.beside.android.test/androidx.test.runner.AndroidJUnitRunner \
   >"$output/handset-iris-instrumentation.txt" || iris_status=$?
-adb logcat -d -s System.out:I '*:S' | awk '/HANDSET_BENCH|HANDSET_LIVE|HANDSET_IRIS|HANDSET_OCR_EXPIRED|SPA_LIVE|EVI_LIVE/ {print}' >"$output/handset-measurements.txt"
+adb logcat -d -s System.out:I '*:S' | awk '/HANDSET_BENCH|HANDSET_LIVE|HANDSET_IRIS|HANDSET_OCR_EXPIRED|SPA_LIVE|EVI_LIVE|WM_LIVE/ {print}' >"$output/handset-measurements.txt"
 adb shell dumpsys gfxinfo com.beside.android >"$output/handset-gfxinfo.txt"
 for screenshot in handset-diagnostics.png handset-candidate-map.png; do
   if adb shell run-as com.beside.android test -f "files/$screenshot"; then

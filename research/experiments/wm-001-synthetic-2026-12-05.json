@@ -1,0 +1,132 @@
+{
+  "task": "WM-001",
+  "date": "2026-12-05",
+  "source_revision": "bf6bc0d736577b97447d4c10c6cb47ac1976dbfa",
+  "command": "./gradlew :core:test --tests '*WorldModelExperiment' --rerun-tasks",
+  "environment": "Windows host, JDK 17 Gradle test worker; no camera, inference, Android device or participant data",
+  "warmup_updates": 100,
+  "workload": "Each named synthetic observation contributes two class/box pairs followed by two IMAGE relations via SpatialProcessor. Four volumes are independent. Default unresolved freshness. Replay compares objects, relations and assessments at equal elapsed time.",
+  "measurement_boundaries": {
+    "update": "world refresh after committed detector records",
+    "lookup": "synchronized object lookup using a preselected ID",
+    "relation_update": "world refresh after committed spatial records",
+    "invalidation": "30 repeats of reverse traversal and subsequent evaluation",
+    "heap": "post-GC process heap difference including ledger, world, replay and harness objects"
+  },
+  "summary_method": "nearest-rank p50 and p95, and observed max",
+  "world_update_target_p95_ns": 100000000,
+  "results": [
+    {
+      "observations": 16,
+      "objects": 32,
+      "relations": 32,
+      "records": 96,
+      "heap_delta_bytes": 175928,
+      "replay_equal": true,
+      "update": {
+        "p50_ns": 1818500,
+        "p95_ns": 11406800,
+        "max_ns": 11406800
+      },
+      "lookup": {
+        "p50_ns": 5400,
+        "p95_ns": 28200,
+        "max_ns": 28200
+      },
+      "relation_update": {
+        "p50_ns": 2039600,
+        "p95_ns": 24807001,
+        "max_ns": 24807001
+      },
+      "invalidation": {
+        "p50_ns": 931800,
+        "p95_ns": 8067301,
+        "max_ns": 11479799
+      }
+    },
+    {
+      "observations": 64,
+      "objects": 128,
+      "relations": 128,
+      "records": 384,
+      "heap_delta_bytes": 678920,
+      "replay_equal": true,
+      "update": {
+        "p50_ns": 2000799,
+        "p95_ns": 6627200,
+        "max_ns": 15734200
+      },
+      "lookup": {
+        "p50_ns": 7599,
+        "p95_ns": 12600,
+        "max_ns": 56001
+      },
+      "relation_update": {
+        "p50_ns": 2120999,
+        "p95_ns": 7609600,
+        "max_ns": 29975999
+      },
+      "invalidation": {
+        "p50_ns": 5112001,
+        "p95_ns": 16118901,
+        "max_ns": 25079500
+      }
+    },
+    {
+      "observations": 128,
+      "objects": 256,
+      "relations": 256,
+      "records": 768,
+      "heap_delta_bytes": 1354536,
+      "replay_equal": true,
+      "update": {
+        "p50_ns": 4806400,
+        "p95_ns": 13838400,
+        "max_ns": 30412300
+      },
+      "lookup": {
+        "p50_ns": 12199,
+        "p95_ns": 20000,
+        "max_ns": 173400
+      },
+      "relation_update": {
+        "p50_ns": 5156800,
+        "p95_ns": 13784899,
+        "max_ns": 50290400
+      },
+      "invalidation": {
+        "p50_ns": 11155000,
+        "p95_ns": 33417501,
+        "max_ns": 75333801
+      }
+    },
+    {
+      "observations": 256,
+      "objects": 512,
+      "relations": 512,
+      "records": 1536,
+      "heap_delta_bytes": 2709552,
+      "replay_equal": true,
+      "update": {
+        "p50_ns": 9968400,
+        "p95_ns": 53532599,
+        "max_ns": 143855700
+      },
+      "lookup": {
+        "p50_ns": 5499,
+        "p95_ns": 18100,
+        "max_ns": 88701
+      },
+      "relation_update": {
+        "p50_ns": 10548800,
+        "p95_ns": 35345200,
+        "max_ns": 145719600
+      },
+      "invalidation": {
+        "p50_ns": 21794501,
+        "p95_ns": 43448600,
+        "max_ns": 53041199
+      }
+    }
+  ]
+}

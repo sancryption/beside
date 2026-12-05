@@ -235,7 +235,9 @@ Beside/
 │   │                       ├── README.md
 │   │                       ├── SessionBoundaryTest.kt
 │   │                       ├── SpatialTest.kt
-│   │                       └── TrackingTest.kt
+│   │                       ├── TrackingTest.kt
+│   │                       ├── WorldModelExperiment.kt
+│   │                       └── WorldModelTest.kt
 │   ├── tasks/
 │   │   ├── src/
 │   │   │   └── main/
@@ -285,7 +287,8 @@ Beside/
 │   │   │               └── beside/
 │   │   │                   └── core/
 │   │   │                       └── world_model/
-│   │   │                           └── Package.kt
+│   │   │                           ├── Package.kt
+│   │   │                           └── WorldModel.kt
 │   │   └── README.md
 │   ├── build.gradle.kts
 │   └── README.md
@@ -361,7 +364,8 @@ Beside/
 │   ├── repository-tree.md
 │   ├── spa-001.md
 │   ├── trk-001.md
-│   └── ui-refinement.md
+│   ├── ui-refinement.md
+│   └── wm-001.md
 ├── evaluation/
 │   ├── ablations/
 │   │   └── README.md
@@ -408,7 +412,8 @@ Beside/
 │   │   ├── README.md
 │   │   ├── spa-001-synthetic-2026-12-05.json
 │   │   ├── trk-001-host-2026-12-04.json
-│   │   └── ui-refinement-emulator-2026-12-04.json
+│   │   ├── ui-refinement-emulator-2026-12-04.json
+│   │   └── wm-001-synthetic-2026-12-05.json
 │   ├── literature/
 │   │   └── README.md
 │   ├── patents/

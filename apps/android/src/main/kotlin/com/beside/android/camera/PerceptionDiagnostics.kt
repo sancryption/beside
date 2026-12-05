@@ -51,6 +51,7 @@ internal fun PerceptionDiagnostics(camera: SessionCamera, live: Boolean, state: 
     }
     val (update, ocr, ocrStatus) = snapshot
     val ledger = camera.evidenceDiagnostics()
+    val world = camera.worldSnapshot()
     val batch = update?.detections
     val trackUpdate = update?.tracking as? TrackingResult.Candidates
     val quality = camera.qualityDiagnostic
@@ -74,6 +75,22 @@ internal fun PerceptionDiagnostics(camera: SessionCamera, live: Boolean, state: 
                             it.importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
                             camera.showPreview(it)
                         } }, modifier = Modifier.fillMaxWidth().height(130.dp).clipToBounds())
+                    }
+                    world?.let { w ->
+                        Text("World revision ${w.revision}", Modifier.testTag("worldRevision"), style = MaterialTheme.typography.titleSmall)
+                        Text("${w.objects.size}/${w.objectCapacity} objects; ${w.relations.size}/${w.relationCapacity} relations; update ${ms(w.updateLatencyNs)}; full ${w.capacityExhausted}")
+                        for (obj in w.objects.values.take(16)) {
+                            Text("Object ${obj.id.sequence}: ${obj.lifecycle}, ${obj.visibility}, ${obj.identity}")
+                            Text("Candidates ${obj.candidates.joinToString { it.localId }}; tracks ${obj.tracks.joinToString { it.sequence.toString() }}")
+                            Text("Classes " + obj.classes.joinToString { (it.record.evidence.value as? EvidenceValue.Text)?.text ?: "unknown" })
+                            Text("Text " + obj.text.joinToString { (it.record.evidence.value as? EvidenceValue.Text)?.text ?: "unreadable" })
+                            Text("Current ${obj.currentGeometry?.record?.evidence?.value ?: "unknown"}; last seen ${obj.lastSeenGeometry?.record?.evidence?.value ?: "unknown"}")
+                            Text("Uncertainty ${obj.uncertainty.joinToString()}; evidence ${obj.evidence.joinToString { it.description() }}")
+                            Text("Geometry expires ${obj.lastSeenGeometry?.record?.expiresElapsedNs ?: 0} ns")
+                        }
+                        for (r in w.relations.take(16)) Text("${r.subject.sequence} to ${r.reference.sequence}: ${r.candidate.record.evidence.value}; ${r.candidate.assessment.applicability}")
+                        for (a in w.assessments.values.toList().takeLast(16)) Text("${a.evidenceId.description()}: ${a.applicability}; ${a.reasons.joinToString()}; conflicts ${a.contradictions.joinToString { it.description() }}")
+                        Text("Showing up to 16 objects, relations and recent assessments. Policy unresolved; no guidance.")
                     }
                     Text("Model and resources", style = MaterialTheme.typography.titleSmall)
                     Text("${pipeline?.model?.id ?: selected.id} · ONNX Runtime CPU · ${pipeline?.modelStatus ?: "idle"}")

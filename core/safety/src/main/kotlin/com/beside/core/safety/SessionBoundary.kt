@@ -8,6 +8,7 @@ import com.beside.core.evidence.EvidenceSession
 import com.beside.core.evidence.LedgerDiagnostics
 import com.beside.core.evidence.NormalizedEvidence
 import java.util.UUID
+import com.beside.core.world_model.*
 
 /** Implementation-local capture shell; does not activate a GoalSpec or TaskStep. */
 enum class CaptureState { INACTIVE, READY, CAPTURING, PAUSED, FAULT }
@@ -53,6 +54,7 @@ class SessionBoundary(
     private var deadline = 0L
     private var current = CaptureSnapshot()
     private var evidence: EvidenceLedger? = null
+    private var world: SessionWorldModel? = null
 
     @Synchronized fun snapshot(): CaptureSnapshot = current
 
@@ -63,6 +65,7 @@ class SessionBoundary(
         consent = false
         current = CaptureSnapshot(CaptureState.READY, token(), ControlMessage.SESSION_READY)
         evidence = EvidenceLedger(EvidenceSession(token()))
+        world = SessionWorldModel(EvidenceSession(token()))
         return current
     }
 
@@ -113,7 +116,9 @@ class SessionBoundary(
         return when (normalized) {
             is NormalizedEvidence.Batch -> {
                 if (normalized.capture.token != token) return AdmissionResult(rejection = EvidenceRejection.INVALID_CONTEXT)
-                ledger.admit(token, normalized.records, nowNs, ::authorized)
+                ledger.admit(token, normalized.records, nowNs, ::authorized).also {
+                    if (it.rejection == null) world?.refresh(ledger, nowNs(), current.token)
+                }
             }
             is NormalizedEvidence.Rejected -> {
                 val reason = if (authorized()) normalized.reason else EvidenceRejection.CANCELLED
@@ -121,6 +126,17 @@ class SessionBoundary(
                 AdmissionResult(rejection = reason)
             }
         }
+    }
+
+    @Synchronized fun worldSnapshot(): WorldSnapshot? {
+        val ledger = evidence ?: return null
+        current.token?.let { admits(it) }
+        return world?.refresh(ledger, nowNs(), current.token)
+    }
+
+    @Synchronized fun invalidateWorldGeometry(reason: InvalidationReason, tableOnly: Boolean = false) {
+        world?.invalidateGeometry(reason, tableOnly)
+        worldSnapshot()
     }
 
     @Synchronized fun evidenceDiagnostics(): LedgerDiagnostics? = evidence?.diagnostics()
@@ -147,6 +163,8 @@ class SessionBoundary(
     @Synchronized fun stop(): CaptureSnapshot {
         generation = Math.addExact(generation, 1)
         consent = false
+        world?.delete()
+        world = null
         evidence?.delete()
         evidence = null
         if (current.state != CaptureState.FAULT) current = CaptureSnapshot(message = ControlMessage.ENDED)
@@ -167,6 +185,8 @@ class SessionBoundary(
     @Synchronized fun cleanupFailed(): CaptureSnapshot {
         generation = Math.addExact(generation, 1)
         consent = false
+        world?.delete()
+        world = null
         evidence?.delete()
         evidence = null
         current = CaptureSnapshot(CaptureState.FAULT, token(), ControlMessage.CLEANUP_FAILED)

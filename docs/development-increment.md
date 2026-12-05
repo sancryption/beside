@@ -82,3 +82,7 @@ Visual fidelity, fibre motion and smoothness have not been inspected in a launch
 Feature branch: `codex/native-session-camera`. The owner authorized meaningful commits and publication of this integrated milestone for review. Publication and current CI results are reported in the pull request; no automatic merge is authorized. All 22 original engineering task IDs remain in place. Partial implementation affects FR-C01/C02/C03/C17/C18/C19/C20 only; none is accepted end to end.
 
 Next engineering work is device validation and fixes within FE-001/CAM-001/SAF-001, before requesting release of any downstream intelligence task. No device is connected. A Windows hypervisor is present, but the emulator's HypervisorPlatform feature is disabled; no OS feature or reboot changes were made. A connected test phone or separately configured supported emulator is the smallest runtime-validation unblocker.
+
+## WM-001 increment
+
+[Evidence-grounded world model](wm-001.md) adds session object hypotheses and immutable dependency-linked assessments for FR-C07/FR-C08/FR-C09, preserving evidence history and all pending acceptance. No guidance or downstream task release.

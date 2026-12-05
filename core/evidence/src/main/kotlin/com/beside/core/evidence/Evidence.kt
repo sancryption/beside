@@ -44,14 +44,14 @@ data class EvidenceSource(
     val policyVersion: String,
 )
 
-enum class EvidencePredicate { CLASS, LABEL_TEXT, BBOX, VISIBLE, RELATION }
+enum class EvidencePredicate { CLASS, LABEL_TEXT, BBOX, VISIBLE, RELATION, TRACK_STATE }
 enum class EpistemicStatus { OBSERVED_CURRENT, OBSERVED_STALE, INFERRED, CONTRADICTED, UNKNOWN, EXPIRED }
 enum class PrivacyClass { SESSION }
 enum class ScoreScale { YOLOX_OBJECTNESS_TIMES_CLASS, NANODET_CLASS, ML_KIT_CONFIDENCE }
 data class RawScore(val value: Double, val scale: ScoreScale)
 enum class Eligibility { UNKNOWN, INVALIDATED, EXPIRED, MISSING }
 
-enum class SubjectKind { DETECTION_CANDIDATE, OCR_LINE }
+enum class SubjectKind { DETECTION_CANDIDATE, OCR_LINE, TRACK }
 data class EvidenceSubject(val observationId: String, val kind: SubjectKind, val localId: String)
 data class EvidenceId(
     val token: CaptureToken,
@@ -67,6 +67,7 @@ sealed interface EvidenceValue {
         override fun toString() = "Text(REDACTED)"
     }
     data class Box(val box: ImageBox) : EvidenceValue
+    data class TrackState(val lifecycle: TrackLifecycle) : EvidenceValue
     data object Visible : EvidenceValue
     data class Relation(val kind: RelationKind, val reference: EvidenceSubject) : EvidenceValue
 }

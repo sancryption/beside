@@ -211,6 +211,8 @@ class SessionCamera(
     private fun hasPermission() =
         ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
 
+    internal fun worldSnapshot() = boundary.worldSnapshot()
+
     internal fun evidenceDiagnostics() = boundary.evidenceDiagnostics()
 
     private fun assess(image: ImageProxy): CaptureQualityAssessment {
