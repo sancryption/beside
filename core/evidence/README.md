@@ -1,9 +1,9 @@
 # Evidence ledger
 
-Status: scaffold only; ARC-001 not started.
+Status: EVI-001 IN_PROGRESS. See the [implementation and validation report](../../docs/evi-001.md).
 
 Responsibility: Normalize candidate observations and append provenance-bearing evidence.
 
-Boundary: No ledger schema frozen or persistence implemented; deletion policy still applies.
+Boundary: Process-local, session-owned history with explicit draft compatibility, expiry and deletion. World-state derivation and durable storage remain separate.
 
-Package: `com.beside.core.evidence`. Future tests must cover normal, invalid, stale and cancellation paths relevant to the approved contract.
+Package: `com.beside.core.evidence`. Run `:core:test --tests '*EvidenceLedger*'` for deterministic scenarios and the synthetic JVM workload.

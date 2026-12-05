@@ -1,5 +1,12 @@
 package com.beside.core.safety
 
+import com.beside.core.evidence.AdmissionResult
+import com.beside.core.evidence.EvidenceLedger
+import com.beside.core.evidence.EvidenceRecord
+import com.beside.core.evidence.EvidenceRejection
+import com.beside.core.evidence.EvidenceSession
+import com.beside.core.evidence.LedgerDiagnostics
+import com.beside.core.evidence.NormalizedEvidence
 import java.util.UUID
 
 /** Implementation-local capture shell; does not activate a GoalSpec or TaskStep. */
@@ -45,6 +52,7 @@ class SessionBoundary(
     private var foreground = false
     private var deadline = 0L
     private var current = CaptureSnapshot()
+    private var evidence: EvidenceLedger? = null
 
     @Synchronized fun snapshot(): CaptureSnapshot = current
 
@@ -54,6 +62,7 @@ class SessionBoundary(
         generation = Math.addExact(generation, 1)
         consent = false
         current = CaptureSnapshot(CaptureState.READY, token(), ControlMessage.SESSION_READY)
+        evidence = EvidenceLedger(EvidenceSession(token()))
         return current
     }
 
@@ -94,6 +103,30 @@ class SessionBoundary(
         return true
     }
 
+    /** Commit and stop/revocation share the control lock. The scoped check also fences individual jobs. */
+    @Synchronized fun admitEvidence(token: CaptureToken, normalized: NormalizedEvidence,
+        scopedPermission: () -> Boolean): AdmissionResult {
+        val ledger = evidence ?: return AdmissionResult(rejection = EvidenceRejection.DELETED)
+        if (EvidenceSession(token) != EvidenceSession(current.token ?: return AdmissionResult(
+                rejection = EvidenceRejection.DELETED))) return AdmissionResult(rejection = EvidenceRejection.FOREIGN_SESSION)
+        fun authorized() = admits(token) && scopedPermission()
+        return when (normalized) {
+            is NormalizedEvidence.Batch -> {
+                if (normalized.capture.token != token) return AdmissionResult(rejection = EvidenceRejection.INVALID_CONTEXT)
+                ledger.admit(token, normalized.records, nowNs, ::authorized)
+            }
+            is NormalizedEvidence.Rejected -> {
+                val reason = if (authorized()) normalized.reason else EvidenceRejection.CANCELLED
+                ledger.recordRejection(reason)
+                AdmissionResult(rejection = reason)
+            }
+        }
+    }
+
+    @Synchronized fun evidenceDiagnostics(): LedgerDiagnostics? = evidence?.diagnostics()
+    @Synchronized fun evidenceForObservation(observationId: String): List<EvidenceRecord> =
+        evidence?.observation(observationId).orEmpty()
+
     @Synchronized fun pause(reason: ControlMessage = ControlMessage.PAUSED): CaptureSnapshot {
         if (current.state in setOf(CaptureState.READY, CaptureState.CAPTURING)) {
             generation = Math.addExact(generation, 1)
@@ -114,6 +147,8 @@ class SessionBoundary(
     @Synchronized fun stop(): CaptureSnapshot {
         generation = Math.addExact(generation, 1)
         consent = false
+        evidence?.delete()
+        evidence = null
         if (current.state != CaptureState.FAULT) current = CaptureSnapshot(message = ControlMessage.ENDED)
         return current
     }
@@ -132,6 +167,8 @@ class SessionBoundary(
     @Synchronized fun cleanupFailed(): CaptureSnapshot {
         generation = Math.addExact(generation, 1)
         consent = false
+        evidence?.delete()
+        evidence = null
         current = CaptureSnapshot(CaptureState.FAULT, token(), ControlMessage.CLEANUP_FAILED)
         return current
     }

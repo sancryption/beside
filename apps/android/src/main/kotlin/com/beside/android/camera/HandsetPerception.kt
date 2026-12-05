@@ -5,9 +5,14 @@ import android.graphics.ImageFormat
 import android.os.SystemClock
 import androidx.camera.core.ImageProxy
 import com.beside.core.detection.*
+import com.beside.core.evidence.EvidenceCapture
+import com.beside.core.evidence.EvidenceNormalizer
+import com.beside.core.evidence.NormalizedEvidence
+import com.beside.core.evidence.QualitySnapshot
 import com.beside.core.ocr.*
 import com.beside.core.quality.CaptureQualityDecision
 import com.beside.core.safety.CaptureToken
+import com.beside.core.safety.SessionBoundary
 import com.beside.core.spatial.SpatialProcessor
 import com.beside.core.spatial.SpatialResult
 import com.beside.core.tracking.*
@@ -40,12 +45,14 @@ internal class HandsetPerception(
     context: Context,
     val token: CaptureToken,
     val model: DetectorModel?,
+    private val boundary: SessionBoundary,
     private val cameraAdmits: (CaptureToken) -> Boolean,
 ) {
     private data class OcrDemand(val selection: OcrSelection, val startedNs: Long)
     private val directory = File(context.noBackupFilesDir, "perception-models")
     private val demand = AtomicReference<OcrDemand?>()
     private val ocrOutstanding = AtomicBoolean()
+    private var ocrPermit: OcrDemand? = null // Guarded by this pipeline's monitor.
     private val pendingLabels = AtomicReference<Pair<DetectionResult.Candidates, OcrResult.Candidates>?>()
     private val clockDomain = UUID.randomUUID().toString()
     private val now = SystemClock::elapsedRealtimeNanos
@@ -96,15 +103,19 @@ internal class HandsetPerception(
         worker.execute { try { ensureRuntime() } finally { finishWork() } }
     }
 
-    fun requestOcr(selection: OcrSelection) {
+    @Synchronized fun requestOcr(selection: OcrSelection) {
         if (!admits(token) || owner.get() !== this) return
         if (!ocrOutstanding.compareAndSet(false, true)) return
         ocrStatus = "Waiting for an eligible camera observation"
         ocr = null
-        demand.set(OcrDemand(selection, now()))
+        val permit = OcrDemand(selection, now())
+        ocrPermit = permit
+        demand.set(permit)
     }
 
-    fun cancelOcr() {
+    @Synchronized fun cancelOcr() {
+        ocrPermit = null
+        ocr?.let { ocrAdapter.cancel(it.request.requestId) }
         demand.set(null)
         ocrOutstanding.set(false)
         ocr = null
@@ -112,10 +123,11 @@ internal class HandsetPerception(
         pendingLabels.set(null)
     }
 
-    fun ocrStatusNow(): String {
+    @Synchronized fun ocrStatusNow(): String {
         val request = demand.get()
         if (request != null && now() - request.startedNs >= OCR_DEADLINE_NS && demand.compareAndSet(request, null)) {
             ocrOutstanding.set(false)
+            ocrPermit = null
             ocrStatus = "Expired before frame admission"
         }
         return ocrStatus
@@ -153,7 +165,10 @@ internal class HandsetPerception(
             // Camera calls this once, after closing the frame, even if its lease expired.
             val dispatch: (Boolean) -> Unit = { leaseValid ->
                 if (leaseValid && admits(token)) worker.execute {
-                    try { process(candidate, observation, pixels, detectorEligible, request) }
+                    try {
+                        process(candidate, observation, pixels, detectorEligible, request,
+                            EvidenceNormalizer.quality(sample.assessment))
+                    }
                     catch (_: Exception) { reject("Invalid perception input or worker failure") }
                     finally { pixels.fill(0); finishWork() }
                 } else {
@@ -193,10 +208,12 @@ internal class HandsetPerception(
     }
 
     private fun process(candidate: DetectorModel, frame: CaptureDiagnostic, pixels: IntArray, detect: Boolean,
-        request: OcrDemand?) {
+        request: OcrDemand?, quality: QualitySnapshot) {
         if (!admits(token)) return
         val observation = DetectionObservation(frame.observationId, token, frame.receivedElapsedNs,
             frame.receivedElapsedNs + DETECTION_DEADLINE_NS, frame.captureTimestampNs, clockDomain)
+        val capture = EvidenceCapture(token, frame.observationId, frame.captureTimestampNs, clockDomain,
+            frame.receivedElapsedNs, frame.receivedUtc)
         if (frame.captureTimestampNs <= lastCaptureNs) { reject("Out-of-order capture"); return }
         lastCaptureNs = frame.captureTimestampNs
         var detections: DetectionResult.Candidates? = null
@@ -230,6 +247,15 @@ internal class HandsetPerception(
                 val spatialResult = spatial.evaluate(result, tracking, observation)
                 val finished = now()
                 if (fresh()) {
+                    val detectorRecords = EvidenceNormalizer.detector(capture, result, quality, detectorClassNames::getOrNull)
+                    if (admitEvidence(detectorRecords).rejection == null) {
+                        if (tracking is TrackingResult.Candidates) {
+                            admitEvidence(EvidenceNormalizer.tracking(capture, result, tracking, quality))
+                        }
+                        if (spatialResult is SpatialResult.Candidates) {
+                            admitEvidence(EvidenceNormalizer.image(capture, result, spatialResult, quality))
+                        }
+                    }
                     detections = result
                     if (tracking is TrackingResult.Candidates) previousMapping = mapping
                     published = PerceptionUpdate(result, tracking, spatialResult, preprocessed - started, inferenceNs,
@@ -241,13 +267,18 @@ internal class HandsetPerception(
             } else reject((result as DetectionResult.Rejected).reason.name)
         }
         if (request != null && admits(token) && demand.compareAndSet(request, null)) {
-            submitOcr(request, frame, pixels, detections)
+            submitOcr(request, frame, pixels, detections, capture, quality)
         }
     }
 
-    private fun submitOcr(demand: OcrDemand, frame: CaptureDiagnostic, pixels: IntArray,
-        detections: DetectionResult.Candidates?) {
-        fun finish(status: String) { ocrStatus = status; ocrOutstanding.set(false) }
+    @Synchronized private fun submitOcr(demand: OcrDemand, frame: CaptureDiagnostic, pixels: IntArray,
+        detections: DetectionResult.Candidates?, capture: EvidenceCapture, quality: QualitySnapshot) {
+        if (ocrPermit !== demand || !admits(token)) return
+        fun finish(status: String) {
+            ocrPermit = null
+            ocrStatus = status
+            ocrOutstanding.set(false)
+        }
         val deadline = demand.startedNs + OCR_DEADLINE_NS
         if (now() >= deadline) { finish("Expired before OCR submission"); return }
         val crop = frame.crop
@@ -270,11 +301,18 @@ internal class HandsetPerception(
         ocr = OcrDiagnostic(request, null, null)
         ocrStatus = "Reading requested ROI"
         val failure = ocrAdapter.submitPackedCrop(request, crop, pixels) { result ->
-            if (!admits(token) || ocr?.request?.requestId != request.requestId) return@submitPackedCrop
-            if (result is OcrResult.Candidates && detections != null && latest?.detections === detections &&
-                now() < detections.observation.deadlineNs) pendingLabels.set(detections to result)
-            ocr = OcrDiagnostic(request, result, now() - demand.startedNs)
-            finish(if (result is OcrResult.Rejected) result.reason.name else "Historical ROI result")
+            synchronized(this) {
+                if (!admits(token) || ocrPermit !== demand || ocr?.request?.requestId != request.requestId) {
+                    return@synchronized
+                }
+                if (result is OcrResult.Candidates) {
+                    admitEvidence(EvidenceNormalizer.ocr(capture, result, quality))
+                    if (detections != null && latest?.detections === detections &&
+                        now() < detections.observation.deadlineNs) pendingLabels.set(detections to result)
+                }
+                ocr = OcrDiagnostic(request, result, now() - demand.startedNs)
+                finish(if (result is OcrResult.Rejected) result.reason.name else "Historical ROI result")
+            }
         }
         if (failure != null) {
             ocr = OcrDiagnostic(request, OcrResult.Rejected(failure), now() - demand.startedNs)
@@ -282,10 +320,13 @@ internal class HandsetPerception(
         }
     }
 
+    @Synchronized private fun admitEvidence(normalized: NormalizedEvidence) =
+        boundary.admitEvidence(token, normalized) { admits(token) }
+
     private fun reject(reason: String) { rejected++; failure = reason }
 
     // Idle cleanup and native execution are serialized on the same process-wide worker.
-    fun stop() {
+    @Synchronized fun stop() {
         retired = true
         owner.compareAndSet(this, null)
         cancelOcr()

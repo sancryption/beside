@@ -117,6 +117,10 @@ Beside/
 │   │   │               └── beside/
 │   │   │                   └── core/
 │   │   │                       └── evidence/
+│   │   │                           ├── Evidence.kt
+│   │   │                           ├── EvidenceLedger.kt
+│   │   │                           ├── EvidenceNormalizer.kt
+│   │   │                           ├── EvidenceValidation.kt
 │   │   │                           └── Package.kt
 │   │   └── README.md
 │   ├── goals/
@@ -223,6 +227,8 @@ Beside/
 │   │                   └── core/
 │   │                       ├── CaptureQualityTest.kt
 │   │                       ├── DetectionTest.kt
+│   │                       ├── EvidenceLedgerExperiment.kt
+│   │                       ├── EvidenceLedgerTest.kt
 │   │                       ├── FrameOwnerTest.kt
 │   │                       ├── HandsetIntegrationTest.kt
 │   │                       ├── OcrTest.kt
@@ -347,6 +353,7 @@ Beside/
 │   ├── det-001.md
 │   ├── development-increment.md
 │   ├── development.md
+│   ├── evi-001.md
 │   ├── handset-perception.md
 │   ├── ocr-001.md
 │   ├── qlt-001.md

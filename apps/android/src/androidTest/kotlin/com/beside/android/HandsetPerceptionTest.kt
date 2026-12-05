@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.platform.app.InstrumentationRegistry
 import com.beside.android.camera.*
 import com.beside.core.detection.*
+import com.beside.core.evidence.EvidencePredicate
 import com.beside.core.ocr.OcrFailure
 import com.beside.core.ocr.OcrResult
 import com.beside.core.safety.CaptureToken
@@ -141,6 +142,16 @@ class HandsetPerceptionTest {
                 assertEquals(token, ocr.request.observation.token)
                 assertEquals(latest.detections.observation.captureClockDomainId, ocr.request.observation.captureClockDomain)
                 assertTrue(ocr.request.observation.captureTimestampNs <= latest.detections.observation.captureTimestampNs)
+                val history = checkNotNull(boundary.evidenceDiagnostics())
+                assertTrue(boundary.evidenceForObservation(ocr.request.observation.observationId).any { record ->
+                    val e = record.evidence
+                    e.id.predicate == EvidencePredicate.LABEL_TEXT &&
+                        e.capture.observationId == ocr.request.observation.observationId &&
+                        e.capture.captureNs == ocr.request.observation.captureTimestampNs &&
+                        e.capture.token == token && e.observationQuality != null && e.context.goal == null
+                })
+                println("EVI_LIVE retained=${history.size} capacity=${history.capacity}" +
+                    " admission_ms=${ms(checkNotNull(history.lastAdmissionNs))}")
                 println("HANDSET_LIVE model=${pipeline.model!!.id} camera_delivered=${camera.diagnostic!!.observationSequence}" +
                     " quality_samples=${camera.qualitySamples} detector_completions=${pipeline.completed}" +
                     " busy_skips=${pipeline.busySkipped} quality_skips=${pipeline.qualitySkipped}" +
@@ -151,6 +162,7 @@ class HandsetPerceptionTest {
             compose.waitUntil(10_000) { boundary.snapshot().cameraConfirmed.not() && camera.perception == null }
         } finally {
             compose.runOnUiThread { boundary.stop(); camera.stop() }
+            assertNull(boundary.evidenceDiagnostics())
         }
     }
 
