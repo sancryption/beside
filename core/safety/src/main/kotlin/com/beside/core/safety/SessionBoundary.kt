@@ -11,6 +11,7 @@ import java.util.UUID
 import com.beside.core.world_model.*
 import com.beside.core.goals.*
 import com.beside.core.evidence.RevisionRef
+import com.beside.core.scheduler.*
 
 /** Implementation-local capture shell; does not activate a GoalSpec or TaskStep. */
 enum class CaptureState { INACTIVE, READY, CAPTURING, PAUSED, FAULT }
@@ -61,6 +62,7 @@ class SessionBoundary(
     private var evidence: EvidenceLedger? = null
     private var world: SessionWorldModel? = null
     private var goals: GoalManager? = null
+    private var scheduler: PerceptionScheduler? = null
 
     @Synchronized fun snapshot(): CaptureSnapshot = current
 
@@ -73,6 +75,7 @@ class SessionBoundary(
         evidence = EvidenceLedger(EvidenceSession(token()))
         world = SessionWorldModel(EvidenceSession(token()))
         goals = GoalManager(token())
+        scheduler = PerceptionScheduler(EvidenceSession(token()))
         return current
     }
 
@@ -149,12 +152,26 @@ class SessionBoundary(
     @Synchronized fun evidenceDiagnostics(): LedgerDiagnostics? = evidence?.diagnostics()
     @Synchronized fun goalDiagnostics(): GoalDiagnostic? { worldSnapshot(); return goals?.diagnostic() }
     @Synchronized fun goalPredecessor(): GoalDiagnostic? = goals?.predecessor()
+    @Synchronized fun schedulerDiagnostics(): SchedulerDiagnostic? = scheduler?.diagnostic()
+    /** Metadata evaluation only. Production policy remains unresolved, so this cannot dispatch native work. */
+    @Synchronized fun schedulePerception(frame: SchedulerFrame?, resources: SchedulerResources): SchedulerDiagnostic? {
+        val active = current.token ?: return scheduler?.diagnostic()
+        val now = nowNs()
+        if (!admits(active)) { scheduler?.invalidate(); return scheduler?.diagnostic() }
+        val snapshot = if(scheduler?.diagnostic()?.policy == null) world?.snapshot() else worldSnapshot()
+        if(snapshot == null) return scheduler?.diagnostic()
+        scheduler?.bind(goals?.diagnostic(),active,ConsentContext("local-camera-consent",active.generation),now)
+        return scheduler?.evaluate(snapshot,frame,resources,maxOf(now,snapshot.evaluatedElapsedNs))
+    }
     @Synchronized fun submitGoal(text: String, category: TaskCategory = TaskCategory.BOUNDED_TABLETOP): GoalDiagnostic? {
         val active = current.token ?: return null
         if (!admits(active)) return goals?.diagnostic()
         return worldSnapshot()?.let { goals?.receive(text,it,category) }
     }
-    @Synchronized fun cancelGoal(ref: RevisionRef): GoalDiagnostic? = goals?.cancel(ref)
+    @Synchronized fun cancelGoal(ref: RevisionRef): GoalDiagnostic? {
+        if(goals?.diagnostic()?.ref == ref) scheduler?.invalidate()
+        return goals?.cancel(ref)
+    }
     @Synchronized fun modifyGoal(ref: RevisionRef, text: String): GoalDiagnostic? {
         val active = current.token ?: return null
         if (!admits(active)) return goals?.diagnostic()
@@ -188,6 +205,7 @@ class SessionBoundary(
             generation = Math.addExact(generation, 1)
             current = CaptureSnapshot(CaptureState.PAUSED, token(), reason)
             goals?.pause(token())
+            scheduler?.invalidate()
         }
         return current
     }
@@ -206,6 +224,8 @@ class SessionBoundary(
         generation = Math.addExact(generation, 1)
         consent = false
         goals?.delete()
+        scheduler?.close()
+        scheduler = null
         goals = null
         world?.delete()
         world = null
@@ -224,6 +244,7 @@ class SessionBoundary(
             CaptureState.PAUSED, token(), ControlMessage.CAMERA_UNAVAILABLE,
         )
         goals?.pause(token())
+        scheduler?.invalidate()
         return current
     }
 
@@ -231,6 +252,8 @@ class SessionBoundary(
         generation = Math.addExact(generation, 1)
         consent = false
         goals?.delete()
+        scheduler?.close()
+        scheduler = null
         goals = null
         world?.delete()
         world = null

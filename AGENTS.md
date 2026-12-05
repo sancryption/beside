@@ -1,5 +1,9 @@
 # Beside engineering instructions
 
+## SCH-001 owner continuation release — 2026-12-05
+
+GOAL-001 PR #23 merged at `9370b8f`. The owner explicitly released SCH-001 on `feature/sch-001`: bounded deterministic goal-conditioned acquisition, evidence analysis/suppression, versioned experimental utility, finite session accounting, cancellation/resource ownership, diagnostics and matched synthetic replay. Production identity/freshness/operational policies remain unresolved; compiled goals do not authorize execution. No TSK/VER/PRO/AUD/CLD work is released. Update private Volume 1 Chapter 20 outside Git. Preserve public visibility, all 22 IDs, earlier failures and latency misses. Review and CI are required; do not automatically merge. See `docs/sch-001.md`.
+
 ## GOAL-001 owner continuation release — 2026-12-05
 
 PR #22 merged at `e7eebb3`. The owner explicitly released GOAL-001 on `feature/goal-001`: bounded PACK-A/SORT-B intent compilation, immutable goal revisions, conservative world-snapshot role resolution, typed clarification/acquisition scopes, validation and session lifecycle integration. Production freshness/physical identity and finite operational budget policies remain unresolved; do not waive them for activation. Synthetic fixture authorization is test-only. No SCH/TSK/VER/PRO/AUD/CLD implementation is released. Update private Volume 1 Chapter 19 outside Git. Preserve public visibility, all 22 IDs, historical misses and pending acceptance. Open a separate PR with actual validation and CI; do not automatically merge. See `docs/goal-001.md`.

@@ -181,6 +181,16 @@ internal fun PerceptionDiagnostics(camera: SessionCamera, live: Boolean, state: 
                                 }
                             }
                         }
+                        pipeline.schedulerDiagnostics()?.let { scheduler ->
+                            Text("SCH-001 · ${scheduler.blocker ?: "eligible"}", style = MaterialTheme.typography.titleSmall)
+                            Text("Development perception · production scheduling policy unresolved")
+                            Text("Context ${scheduler.context} · policy ${scheduler.policy}")
+                            Text("Jobs ${scheduler.jobs.size} · reserved ${scheduler.reserved} · consumed ${scheduler.consumed}")
+                            Text("Dispatch ${scheduler.dispatched} · attempts ${scheduler.attempts} · completed ${scheduler.completed}")
+                            Text("Cancelled ${scheduler.cancelled} · expired ${scheduler.expired} · ${scheduler.latencyNs} ns")
+                            scheduler.decisions.forEach { Text("${it.requirement.need}: ${it.deficiency} · ${it.operation} · ${it.blocker} · utility ${it.utility}") }
+                            scheduler.jobs.forEach { Text("#${it.job.id} ${it.state} · deadline ${it.job.deadlineNs} · native reader ${it.nativeReading}") }
+                        }
                         Text("On-demand OCR · $ocrStatus", style = MaterialTheme.typography.titleSmall)
                         if (live) {
                             TextButton(onClick = { pipeline.requestOcr(OcrSelection.CENTER); actionRevision++ }) {
