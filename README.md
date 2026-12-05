@@ -26,4 +26,6 @@ Read `AGENTS.md` before contributing. The owner released these initial implement
 
 The [handset perception feasibility increment](docs/handset-perception.md) integrates CameraX, luma quality, two provisional Android detector configurations, temporal tracking and explicit ROI OCR as development candidates. Physical handset acceptance and final model/runtime selection remain pending.
 
+[SPA-001](docs/spa-001.md) adds capture-scoped IMAGE relations and a TABLE geometry foundation exercised on synthetic planar fixtures.
+
 See [current increment](docs/development-increment.md), [approved design](docs/design/DESIGN.md), [development commands](docs/development.md), [complete repository tree](docs/repository-tree.md), [contribution guidelines](CONTRIBUTING.md), [license status](LICENSE-STATUS.md) and [risk register](docs/safety/risk-register.md). This capture shell does not yet provide assistive task execution.

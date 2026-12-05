@@ -1,9 +1,9 @@
 # Spatial processing
 
-Status: scaffold only; ARC-001 not started.
+Status: SPA-001 in progress.
 
-Responsibility: Represent supported relations with explicit coordinate frames and transform validity.
+Responsibility: Evaluate same-capture IMAGE boxes and supported TABLE contact points with explicit provenance, deadlines and uncertainty.
 
-Boundary: Image overlap does not prove containment; no metric-depth dependency.
+Boundary: Candidates describe image geometry or ordinal positions on the declared plane. Physical containment, user axes and metric distance are outside this module.
 
-Package: `com.beside.core.spatial`. Future tests must cover normal, invalid, stale and cancellation paths relevant to the approved contract.
+See the [implementation and validation report](../../docs/spa-001.md).

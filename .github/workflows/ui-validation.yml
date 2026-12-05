@@ -15,8 +15,19 @@ concurrency:
   cancel-in-progress: true
 jobs:
   emulator-visuals:
+    name: Emulator ${{ matrix.suite }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - suite: visuals
+            script: bash scripts/run_ui_validation.sh
+            artifact: native-ui-validation
+          - suite: handset
+            script: ./gradlew --no-daemon --max-workers=2 :apps:android:installDebug :apps:android:installDebugAndroidTest && bash scripts/run_handset_feasibility.sh
+            artifact: handset-perception-validation
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -40,10 +51,10 @@ jobs:
           ram-size: 2048M
           disable-animations: false
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-back emulated -camera-front none
-          script: bash scripts/run_ui_validation.sh && bash scripts/run_handset_feasibility.sh
+          script: ${{ matrix.script }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: native-ui-validation
+          name: ${{ matrix.artifact }}
           path: ${{ runner.temp }}/ui-validation
           retention-days: 3

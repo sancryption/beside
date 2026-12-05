@@ -1,0 +1,46 @@
+{
+  "task": "SPA-001",
+  "requirement": "FR-C09",
+  "date_ist": "2026-12-05",
+  "source": {
+    "baseline": "6bb27d1",
+    "policy": "spa-experiment-0.1.0",
+    "fixture_and_runner": "core/src/test/kotlin/com/beside/core/SpatialTest.kt",
+    "reproduce": "gradlew :core:test --tests com.beside.core.SpatialTest --rerun-tasks",
+    "results": "core/build/test-results/test/TEST-com.beside.core.SpatialTest.xml"
+  },
+  "environment": {
+    "os": "Windows x86_64",
+    "cpu": "Intel Core i3-1215U",
+    "jvm": "Microsoft OpenJDK 17.0.21.1",
+    "clock": "System.nanoTime for latency; fixed injected elapsed clock for geometry admission",
+    "inputs": "Literal synthetic boxes and correspondences; no seed, external model, camera, image collection or network inputs"
+  },
+  "ground_truth": {
+    "definition": "One outcome per expected exact pair relation set. Correct means all expected relations and applicable unknown outcomes match. Expected unknown counts separately when the requested frame supplies no relation.",
+    "image": {
+      "fixtures": 10,
+      "types": ["LEFT_OF", "RIGHT_OF", "ABOVE", "BELOW", "OVERLAPS", "IMAGE_NEAR", "BOX_WITHIN", "BOX_ENCLOSES"],
+      "correct_known": 9,
+      "incorrect": 0,
+      "expected_unknown": 1
+    },
+    "table": {
+      "fixtures": 5,
+      "types": ["LOWER_TABLE_X", "HIGHER_TABLE_X", "LOWER_TABLE_Y", "HIGHER_TABLE_Y"],
+      "correct_known": 2,
+      "incorrect": 0,
+      "expected_unknown": 3,
+      "known_mapping": "u=x/(1+x), v=y/(1+x); one independent internal check after a four-anchor fit"
+    }
+  },
+  "timing": {
+    "unit": "ns",
+    "quantile": "nearest rank",
+    "boundary": "synchronous SpatialProcessor.evaluate, with prebuilt batch, no tracking candidates and pre-fitted TABLE transform where applicable",
+    "image_16_objects": {"pairs_per_iteration": 120, "warmup": 1000, "samples": 2000, "p50": 78600, "p95": 242000, "max": 2266100},
+    "image_table_2_objects": {"pairs_per_iteration": 1, "warmup": 1000, "samples": 2000, "p50": 7701, "p95": 14300, "max": 578800}
+  },
+  "additional_checks": ["calibration fit degeneracy and bad checks", "motion, rotation and calibration expiry", "track visibility, same-capture identity and similar objects", "supersession, deadline and cancellation", "unsupported USER directions"],
+  "limitations": "These are deterministic fixtures and one warm desktop JVM timing run. They do not estimate real-world relation accuracy, calibration quality or handset latency. Live TABLE plane support and calibration are unavailable."
+}

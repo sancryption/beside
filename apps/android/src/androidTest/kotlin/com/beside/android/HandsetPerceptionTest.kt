@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.test.platform.app.InstrumentationRegistry
 import com.beside.android.camera.*
 import com.beside.core.detection.*
+import com.beside.core.ocr.OcrFailure
 import com.beside.core.ocr.OcrResult
 import com.beside.core.safety.CaptureToken
 import com.beside.core.safety.SessionBoundary
@@ -107,8 +108,30 @@ class HandsetPerceptionTest {
                 throw AssertionError("No integrated result. Model ${state?.modelStatus}, last failure ${state?.failure}," +
                     " busy skips ${state?.busySkipped}, quality skips ${state?.qualitySkipped}, rejects ${state?.rejected}", timeout)
             }
-            compose.runOnUiThread { camera.perception!!.requestOcr(OcrSelection.CENTER) }
+            compose.runOnUiThread {
+                val pipeline = camera.perception!!
+                val latest = checkNotNull(pipeline.latest)
+                val spatial = latest.spatial as com.beside.core.spatial.SpatialResult.Candidates
+                assertEquals(latest.detections.observation, spatial.observation)
+                assertEquals(com.beside.core.spatial.TableAvailability.UNAVAILABLE, spatial.tableAvailability)
+                val n = latest.detections.detections.size
+                assertEquals(n * (n - 1) / 2, spatial.pairs.size)
+                assertTrue(spatial.pairs.all { it.subject.detection.observationId == spatial.observation.observationId &&
+                    it.reference.detection.observationId == spatial.observation.observationId && it.table == null })
+                println("SPA_LIVE pairs=${spatial.pairs.size} spatial_ms=${ms(latest.spatialNs)}")
+                pipeline.requestOcr(OcrSelection.CENTER)
+            }
             compose.waitUntil(10_000) { camera.perception?.ocr?.result != null }
+            val firstOcr = camera.perception?.ocr
+            if (firstOcr?.result == OcrResult.Rejected(OcrFailure.EXPIRED)) {
+                println("HANDSET_OCR_EXPIRED attempt=1 elapsed_ms=${firstOcr.elapsedNs?.let(::ms)}")
+                // The expired result stays rejected. Wait for SDK cleanup before requesting a new capture once.
+                compose.waitUntil(10_000) { camera.perception?.ocrWorkerOccupied == false }
+                compose.runOnUiThread { camera.perception!!.requestOcr(OcrSelection.CENTER) }
+                compose.waitUntil(10_000) {
+                    camera.perception?.ocr?.let { it.request != firstOcr.request && it.result != null } == true
+                }
+            }
             compose.runOnUiThread {
                 val pipeline = camera.perception!!
                 val latest = pipeline.latest!!

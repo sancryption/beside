@@ -211,7 +211,9 @@ Beside/
 │   │   │               └── beside/
 │   │   │                   └── core/
 │   │   │                       └── spatial/
-│   │   │                           └── Package.kt
+│   │   │                           ├── Package.kt
+│   │   │                           ├── PlanarCalibration.kt
+│   │   │                           └── SpatialCandidates.kt
 │   │   └── README.md
 │   ├── src/
 │   │   └── test/
@@ -226,6 +228,7 @@ Beside/
 │   │                       ├── OcrTest.kt
 │   │                       ├── README.md
 │   │                       ├── SessionBoundaryTest.kt
+│   │                       ├── SpatialTest.kt
 │   │                       └── TrackingTest.kt
 │   ├── tasks/
 │   │   ├── src/
@@ -349,6 +352,7 @@ Beside/
 │   ├── qlt-001.md
 │   ├── repository-setup.md
 │   ├── repository-tree.md
+│   ├── spa-001.md
 │   ├── trk-001.md
 │   └── ui-refinement.md
 ├── evaluation/
@@ -394,6 +398,7 @@ Beside/
 │   │   ├── handset-perception-emulator-2026-12-05.json
 │   │   ├── ocr-001-emulator-2026-12-04.json
 │   │   ├── README.md
+│   │   ├── spa-001-synthetic-2026-12-05.json
 │   │   ├── trk-001-host-2026-12-04.json
 │   │   └── ui-refinement-emulator-2026-12-04.json
 │   ├── literature/
