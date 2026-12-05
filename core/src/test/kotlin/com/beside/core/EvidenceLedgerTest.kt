@@ -250,6 +250,17 @@ class EvidenceLedgerTest {
         assertEquals(EvidenceRejection.DELETED, admit().rejection)
     }
 
+    @Test fun fullProducerOcrBatchFitsTheEvidenceAdapter() {
+        val request = OcrRequest("full-request", OcrObservation(capture.observationId, token, capture.captureNs,
+            capture.captureClockDomain, capture.receivedElapsedNs), 80, 80, PixelRegion(0, 0, 80, 80), 0, 700, true)
+        val raw = List(OcrCandidateMapper.MAX_LINES) { RawOcrLine("line-$it", null, null) }
+        val mapped = OcrCandidateMapper.map(request, raw, 110) as OcrResult.Candidates
+        val normalized = EvidenceNormalizer.ocr(capture, mapped, null) as NormalizedEvidence.Batch
+        val adequate = EvidenceLedger(EvidenceSession(token), OcrCandidateMapper.MAX_LINES)
+        assertEquals(128, adequate.admit(token, normalized.records, { 200 }) { true }.inserted)
+        assertEquals(128, adequate.observation(capture.observationId).size)
+    }
+
     @Test fun sessionBoundaryFencesRevocationStopAndSupersededCaptures() {
         val boundary = SessionBoundary({ 200 })
         boundary.foreground(true)

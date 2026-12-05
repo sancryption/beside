@@ -1,6 +1,7 @@
 package com.beside.core.evidence
 
 import com.beside.core.safety.CaptureToken
+import com.beside.core.ocr.OcrCandidateMapper
 
 internal fun validate(draft: EvidenceDraft, token: CaptureToken, now: Long): EvidenceRejection? {
     val capture = draft.capture
@@ -54,7 +55,7 @@ private fun ocrRecord(draft: EvidenceDraft): Boolean {
         } && when (draft.epistemicStatus) {
             EpistemicStatus.UNKNOWN -> draft.rawScore == null
             EpistemicStatus.INFERRED, EpistemicStatus.CONTRADICTED ->
-                (draft.value as? EvidenceValue.Text)?.text?.let { it.isNotBlank() && it.length <= 1024 } == true
+                (draft.value as? EvidenceValue.Text)?.text?.identifier(OcrCandidateMapper.MAX_LINE_CHARS) == true
             else -> false
         }
 }

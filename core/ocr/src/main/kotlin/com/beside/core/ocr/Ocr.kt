@@ -159,11 +159,16 @@ class OcrJobFence(private val nowNs: () -> Long, private val admits: (CaptureTok
 }
 
 object OcrCandidateMapper {
+    internal const val MAX_LINES = 128
+    internal const val MAX_LINE_CHARS = 512
+    internal const val MAX_TOTAL_CHARS = 8192
+
     fun map(request: OcrRequest, raw: List<RawOcrLine>, finishedNs: Long): OcrResult {
         if (finishedNs < request.observation.receivedElapsedNs || finishedNs >= request.deadlineElapsedNs)
             return OcrResult.Rejected(OcrFailure.EXPIRED)
-        if (raw.size > 128 || raw.sumOf { it.text.length.toLong() } > 8192) return OcrResult.Rejected(OcrFailure.RESOURCE_LIMIT)
-        if (raw.any { it.text.length > 512 || it.text.any { c -> c.isISOControl() } ||
+        if (raw.size > MAX_LINES || raw.sumOf { it.text.length.toLong() } > MAX_TOTAL_CHARS)
+            return OcrResult.Rejected(OcrFailure.RESOURCE_LIMIT)
+        if (raw.any { it.text.length > MAX_LINE_CHARS || it.text.any { c -> c.isISOControl() } ||
                 (it.confidenceRaw != null && (!it.confidenceRaw.isFinite() || it.confidenceRaw !in 0f..1f)) })
             return OcrResult.Rejected(OcrFailure.INVALID_OUTPUT)
         val nonempty = raw.filter { it.text.isNotBlank() }

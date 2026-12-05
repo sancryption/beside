@@ -4,6 +4,7 @@ import com.beside.core.detection.DetectorEncoding
 import com.beside.core.detection.DetectionObservation
 import com.beside.core.detection.DetectionResult
 import com.beside.core.ocr.OcrResult
+import com.beside.core.ocr.OcrCandidateMapper
 import com.beside.core.ocr.OcrUncertainty
 import com.beside.core.quality.CaptureQualityAssessment
 import com.beside.core.spatial.PairGeometry
@@ -71,7 +72,8 @@ object EvidenceNormalizer {
             capture.captureClockDomain != origin.captureClockDomain || capture.captureNs != origin.captureTimestampNs ||
             capture.receivedElapsedNs != origin.receivedElapsedNs || !request.localOcrConsent ||
             result.finishedElapsedNs !in origin.receivedElapsedNs until request.deadlineElapsedNs) return invalid
-        if (result.lines.size > 64) return capacity
+        if (result.lines.size > OcrCandidateMapper.MAX_LINES ||
+            result.lines.sumOf { it.text.length.toLong() } > OcrCandidateMapper.MAX_TOTAL_CHARS) return capacity
         val allowed = request.objects.map { it.candidateId }.toSet()
         val source = EvidenceSource(EvidenceProducer.OCR, result.provider, "bundled-latin", result.modelVersion,
             result.candidateContractVersion)
