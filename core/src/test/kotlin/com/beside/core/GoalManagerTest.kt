@@ -160,6 +160,8 @@ class GoalManagerTest {
         assertEquals(GoalStatus.CANCELLED,m.resolve(modified.ref,w)!!.status)
         val next=m.receive("PACK-A",w)!!; validate(m,next,w)
         m.pause(token.copy(generation=2)); assertNull(m.activate(next.ref,w,consent)!!.spec)
+        m.resume(token)
+        assertEquals(next.ref,m.receive("SORT-B",w)!!.ref)
         m.resume(token.copy(generation=2))
         assertTrue(GoalFailure.EVIDENCE in validate(m,next,w).failures)
         m.delete(); assertNull(m.diagnostic()); assertNull(m.receive("PACK-A",w))

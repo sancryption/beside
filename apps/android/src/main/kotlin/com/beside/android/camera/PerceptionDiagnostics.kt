@@ -77,6 +77,7 @@ internal fun PerceptionDiagnostics(camera: SessionCamera, live: Boolean, state: 
                     TextButton(enabled=live,onClick={camera.submitGoal(goalText); actionRevision++}) { Text("Compile goal") }
                     TextButton(enabled=goal!=null,onClick={camera.cancelGoal(); actionRevision++}) { Text("Cancel goal") }
                 }
+                TextButton(enabled=live && goal!=null,onClick={camera.checkGoalBlockers(); actionRevision++}) { Text("Check activation blockers") }
                 goal?.let { g ->
                     Text("${g.ref.id} revision ${g.ref.revision} · ${g.status} · ${g.requirements?.family ?: "unsupported"}")
                     Text("Failures ${g.failures.joinToString().ifEmpty { "none" }}")
@@ -89,6 +90,8 @@ internal fun PerceptionDiagnostics(camera: SessionCamera, live: Boolean, state: 
                     g.resolution?.candidates?.forEach { Text("Candidate ${it.role.label} → #${it.objectId.sequence} · ${it.problems}") }
                     Text("Resolved ${g.spec?.bindings?.size ?: 0} · unresolved ${g.resolution?.unresolved?.joinToString { it.label }}")
                     Text("Clarifications ${g.clarifications} · acquisition ${g.scope?.purpose ?: "none; budget policy unresolved"}")
+                    g.scope?.let { Text("${it.token} · consent ${it.consent} · ${it.issuedNs}..${it.expiresNs} ns · ${it.budget}" +
+                        " · ${it.subjects} · ${it.predicates} · ${it.operations} · cancels ${it.cancellation}") }
                     camera.goalPredecessor()?.let { Text("Previous ${it.ref} · ${it.status}") }
                 }
                     if (live) {

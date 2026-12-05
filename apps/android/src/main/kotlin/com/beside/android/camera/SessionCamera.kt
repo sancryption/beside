@@ -216,6 +216,10 @@ class SessionCamera(
     internal fun goalPredecessor() = boundary.goalPredecessor()
     internal fun submitGoal(text: String) = boundary.submitGoal(text)
     internal fun cancelGoal() = boundary.goalDiagnostics()?.let { boundary.cancelGoal(it.ref) }
+    internal fun checkGoalBlockers() = boundary.goalDiagnostics()?.let { goal ->
+        boundary.validateGoal(goal.ref, boundary.worldSnapshot()?.revision ?: -1,
+            goal.requirements?.policies.orEmpty().toSet(), emptyMap())
+    }
 
     internal fun evidenceDiagnostics() = boundary.evidenceDiagnostics()
 

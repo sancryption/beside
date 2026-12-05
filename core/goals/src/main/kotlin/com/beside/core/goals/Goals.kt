@@ -293,10 +293,15 @@ class GoalManager internal constructor(private var token: CaptureToken,
         return latest
     }
     fun pause(next: CaptureToken) {
+        if(closed || EvidenceSession(next) != EvidenceSession(token) || next.generation <= token.generation) return
         paused = true; token = next
         latest = latest?.let { GoalDiagnostic(it.ref,if(it.status in setOf(GoalStatus.CANCELLED,GoalStatus.REJECTED)) it.status
             else GoalStatus.AWAITING_CLARIFICATION,it.requirements,null,null,listOf(GoalFailure.PAUSED)) }
     }
-    fun resume(next: CaptureToken) { if (!closed && EvidenceSession(next) == EvidenceSession(token)) { token=next; paused=false } }
+    fun resume(next: CaptureToken) {
+        if (!closed && EvidenceSession(next) == EvidenceSession(token) && next.generation >= token.generation) {
+            token=next; paused=false
+        }
+    }
     fun delete() { closed=true; latest=null; previous=null }
 }
