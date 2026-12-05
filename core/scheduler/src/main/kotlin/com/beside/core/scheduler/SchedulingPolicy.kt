@@ -73,6 +73,15 @@ data class RequirementAssessment(val requirement: Requirement, val deficiency: D
     val dependencies: List<EvidenceId>, val operation: Operation?, val blocker: Blocker? = null)
 
 internal object RequirementAnalyzer {
+    internal fun supported(id: EvidenceId, world: WorldSnapshot, token: CaptureToken,
+        freshnessReference: String, path: Set<EvidenceId> = emptySet()): Boolean {
+        if (id in path) return false
+        val a = world.assessments[id] ?: return false
+        return id.token == token && a.evidenceId == id && a.applicability == Applicability.CURRENT &&
+            a.policy == freshnessReference && a.contradictions.isEmpty() &&
+            a.supports.all { supported(it,world,token,freshnessReference,path + id) }
+    }
+
     fun assess(r: Requirement, world: WorldSnapshot, token: CaptureToken, policy: SchedulerPolicy): RequirementAssessment {
         fun result(d: Deficiency, ids: List<EvidenceId> = emptyList(), b: Blocker? = null) =
             RequirementAssessment(r, d, immutable(ids), when(r.need) {
@@ -96,7 +105,11 @@ internal object RequirementAnalyzer {
             Need.IMAGE_RELATION -> EvidencePredicate.RELATION
             else -> return result(Deficiency.UNACQUIRABLE, b = Blocker.UNSUPPORTED)
         }
-        val candidates = obj.evidence.filter { it.predicate == predicate }
+        // Historical boxes may remain CURRENT under a freshness policy even after track loss.
+        // Only the world model's current geometry can suppress a new location observation.
+        val candidates = if (r.need == Need.GEOMETRY)
+            listOfNotNull(obj.currentGeometry?.record?.evidence?.id)
+        else obj.evidence.filter { it.predicate == predicate }
         if (candidates.isEmpty()) return result(Deficiency.MISSING)
         val applicable = candidates.filter { id ->
             val a = world.assessments[id]
@@ -106,14 +119,8 @@ internal object RequirementAnalyzer {
                 // Capture timestamp is not present on assessment: conservatively reacquire for temporal diversity.
                 r.diversity.afterElapsedNs == null
         }
-        fun supported(id: EvidenceId, seen: MutableSet<EvidenceId>): Boolean {
-            if (!seen.add(id)) return true
-            val a = world.assessments[id] ?: return false
-            return id.token == token && a.applicability == Applicability.CURRENT &&
-                a.policy == policy.freshnessReference && a.contradictions.isEmpty() && a.supports.all { supported(it,seen) }
-        }
         val states = candidates.mapNotNull { world.assessments[it]?.applicability }
-        if (Applicability.CONTRADICTED !in states && applicable.any { supported(it, hashSetOf()) })
+        if (Applicability.CONTRADICTED !in states && applicable.any { supported(it,world,token,policy.freshnessReference) })
             return result(Deficiency.SUFFICIENT, applicable)
         val d = when {
             Applicability.CONTRADICTED in states -> Deficiency.CONTRADICTED

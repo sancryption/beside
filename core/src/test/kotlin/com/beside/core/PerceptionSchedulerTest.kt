@@ -82,6 +82,14 @@ class PerceptionSchedulerTest {
         val w=world(status=Applicability.CURRENT).let { it.copy(assessments=it.assessments.mapValues { (_,a)->a.copy(policy="unresolved") }) }
         assertNotEquals(Blocker.SUFFICIENT,evaluate(scheduler(w),w).decisions.single().blocker)
     }
+    @Test fun lostTrackHistoricalBoxCannotSuppressLocationReacquisition() {
+        val current=world(status=Applicability.CURRENT)
+        assertEquals(Blocker.SUFFICIENT,evaluate(scheduler(current),current,Requirement(role,Need.GEOMETRY)).decisions.single().blocker)
+        val lost=current.copy(objects=current.objects.mapValues { (_,obj) -> obj.copy(
+            currentGeometry=null,lifecycle=TrackLifecycle.LOST,visibility=TrackVisibility.NOT_VISIBLE) })
+        val decision=evaluate(scheduler(lost),lost,Requirement(role,Need.GEOMETRY)).decisions.single()
+        assertNull(decision.blocker); assertNotNull(decision.jobId)
+    }
     @Test fun ambiguousIdentityAndUnsupportedTransformsStayUnresolved() {
         val w=world(status=Applicability.CURRENT,ambiguous=true)
         assertEquals(Deficiency.AMBIGUOUS_IDENTITY,evaluate(scheduler(w),w).decisions.single().deficiency)
@@ -201,6 +209,54 @@ class PerceptionSchedulerTest {
         evaluate(s,w,Requirement(role,Need.CONTINUITY),frame("first",deps=w.assessments.keys.toList()))
         val j=s.reserve(200,resources)!!
         assertFalse(s.dispatch(j,w.copy(assessments=emptyMap()),200))
+    }
+    @Test fun staleSnapshotsRejectDispatchStartAndCompletion() {
+        for(stage in 0..2) {
+            val s=scheduler(); val j=job(s)
+            if(stage>0) assertTrue(s.dispatch(j,world(),200))
+            if(stage>1) assertTrue(s.started(j,world(),200))
+            when(stage) {
+                0 -> { assertFalse(s.dispatch(j,world(),201)); assertEquals(0,s.diagnostic().consumed) }
+                1 -> { assertFalse(s.started(j,world(),201)); assertEquals(0L,s.diagnostic().attempts) }
+                2 -> { assertFalse(s.finished(j,true,world(),201)); assertFalse(s.diagnostic().jobs.single().nativeReading) }
+            }
+        }
+    }
+    @Test fun dependencyPolicyContradictionAndTransitiveSupportAreRevalidated() {
+        val w=world(status=Applicability.CURRENT)
+        val deps=w.assessments.keys.toList()
+        val root=deps.first { it.predicate==EvidencePredicate.BBOX }
+        val support=deps.first { it!=root }
+        val linked=w.copy(assessments=w.assessments + (root to w.assessments.getValue(root).copy(supports=listOf(support))))
+        val broken=listOf(
+            linked.copy(assessments=linked.assessments + (support to linked.assessments.getValue(support).copy(applicability=Applicability.STALE))),
+            linked.copy(assessments=linked.assessments + (root to linked.assessments.getValue(root).copy(policy="unresolved"))),
+            linked.copy(assessments=linked.assessments + (root to linked.assessments.getValue(root).copy(contradictions=listOf(support)))),
+            linked.copy(assessments=linked.assessments - support))
+        for(bad in broken) for(stage in 0..3) {
+            val s=scheduler(linked)
+            if(stage==0) {
+                assertEquals(Blocker.DEPENDENCY,evaluate(s,bad,Requirement(role,Need.CONTINUITY),frame("first",deps=listOf(root))).decisions.single().blocker)
+                continue
+            }
+            assertNull(evaluate(s,linked,Requirement(role,Need.CONTINUITY),frame("first",deps=listOf(root))).decisions.single().blocker)
+            val j=s.reserve(200,resources)!!
+            if(stage>1) assertTrue(s.dispatch(j,linked,200))
+            if(stage>2) assertTrue(s.started(j,linked,200))
+            when(stage) {
+                1 -> assertFalse(s.dispatch(j,bad,200))
+                2 -> assertFalse(s.started(j,bad,200))
+                3 -> { assertFalse(s.finished(j,true,bad,200)); assertFalse(s.diagnostic().jobs.single().nativeReading) }
+            }
+        }
+    }
+    @Test fun foreignSessionSnapshotCannotAuthorizeIndependentJob() {
+        val original=world(status=Applicability.CURRENT)
+        val foreign=original.copy(objects=original.objects.mapKeys { (id,_) ->
+            id.copy(session=EvidenceSession(token.copy(session=2))) })
+        val s=scheduler(); val j=job(s)
+        assertFalse(s.dispatch(j,foreign,200))
+        assertEquals(0,s.diagnostic().consumed)
     }
     @Test fun observationIdReuseCannotSpoofDetectorCaptureProvenance() {
         val w=world(status=Applicability.CURRENT)

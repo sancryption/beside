@@ -145,7 +145,7 @@ class PerceptionScheduler internal constructor(private val session: EvidenceSess
                     (deps.count { it.predicate == EvidencePredicate.BBOX } < (if(op==Operation.SPATIAL) 2 else 1) || deps.any {
                     it.token != active || it.observationId != frame.capture.observationId ||
                         records[it]?.evidence?.capture != frame.capture ||
-                        world.assessments[it]?.applicability != Applicability.CURRENT }) -> Blocker.DEPENDENCY
+                        !RequirementAnalyzer.supported(it,world,active,p.freshnessReference) }) -> Blocker.DEPENDENCY
                 resources.pressure == true || resources.batteryRestricted == true || resources.thermalRestricted == true ||
                     (op == Operation.DETECT && !resources.detectorAvailable) ||
                     (op == Operation.OCR_ROI && !resources.ocrAvailable) -> Blocker.RESOURCE
@@ -211,9 +211,12 @@ class PerceptionScheduler internal constructor(private val session: EvidenceSess
     }
     internal fun applicable(job: PerceptionJob, world: WorldSnapshot, now: Long): Boolean =
         !closed && token == job.token && context == job.context && consent == job.consent && now >= job.createdNs &&
+            world.evaluatedElapsedNs == now &&
+            world.objects.keys.all { it.session == session } &&
+            world.assessments.keys.all { EvidenceSession(it.token) == session } &&
             now < job.deadlineNs && now < until && !world.capacityExhausted &&
             entries[job.id]?.let { it.job === job && it.state in setOf(JobState.RESERVED,JobState.DISPATCHED,JobState.RUNNING) } == true &&
-            job.dependencies.all { world.assessments[it]?.applicability == Applicability.CURRENT }
+            job.dependencies.all { RequirementAnalyzer.supported(it,world,job.token,policy!!.freshnessReference) }
 
     /** Adapter calls only after actual native read exit; result admission remains an independent owner transaction. */
     internal fun finished(job: PerceptionJob, success: Boolean, world: WorldSnapshot, now: Long): Boolean {
