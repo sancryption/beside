@@ -1,0 +1,715 @@
+{
+  "base_commit": "db251942c12a41faa88930771624c4a506c7ca73",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "source_sha256": {
+    "apps/android/src/main/kotlin/com/beside/android/camera/HandsetPerception.kt": "ba605685b226a7b59df418819210622a8bd790793888d3ee854faf934d36c7ed",
+    "apps/android/src/main/kotlin/com/beside/android/camera/MlKitRoiOcr.kt": "43abcc0776110e4d2c45c2911f9c6fd889ee660bf08d3563b2690611b14d90f9",
+    "apps/android/src/main/kotlin/com/beside/android/camera/OnnxDetector.kt": "970ba2704ed18f1849097d9e6e6f7ab9fe5dc61a1758a3944b4d96c51739440e",
+    "apps/android/src/main/kotlin/com/beside/android/camera/Package.kt": "ab61b8c677aacaca9580342aec8feab7b712d10749b146fa456f76e5ff8eb908",
+    "apps/android/src/main/kotlin/com/beside/android/camera/PerceptionDiagnostics.kt": "020a8ab4f85a37c6525455c9c050135a2c1cef7cde479eb827c2cc8c5944950c",
+    "apps/android/src/main/kotlin/com/beside/android/camera/README.md": "c2b4741c4f0144758482d9c420f87dec338855cfe0ff54bda286ec1e4512c6f5",
+    "apps/android/src/main/kotlin/com/beside/android/camera/SessionCamera.kt": "8e77c15e5818174db63989d48c843a2216520a6c813031ccb0dc35245f04041b",
+    "core/README.md": "600370d0723231249ce703057625aaff6f828a16af1c88f66d2948a66fe5de3a",
+    "core/build.gradle.kts": "3ef6508b2b9c5b5eee872a00f30cbbf2b8264dd576c47ca6caddf670fe12bb4c",
+    "core/contracts/README.md": "6fb206d55bef488944112d7a39b15f6ddd73bb9c65ad9c9dd63e2db514ab2af0",
+    "core/contracts/src/main/kotlin/com/beside/core/contracts/FrameOwner.kt": "5aeaaa0c2b6f5f3b5e0b7d0250aa79740bed73739fdda582a7ef7ae6c362fa41",
+    "core/contracts/src/main/kotlin/com/beside/core/contracts/Package.kt": "ef64595f21e2756023f394295ff43ceeceeec46d87911c3ea3cf94bb8de30abf",
+    "core/detection/README.md": "4b06826c40d3ae7bf4c11136ef7a28a9f197292b5d9fd9f7fb8f7b313a2226ad",
+    "core/detection/src/main/kotlin/com/beside/core/detection/Detection.kt": "de1beb2f59b3ef718a0f53f128bd844871b7264f0f3ee17b88e756d4205586c9",
+    "core/detection/src/main/kotlin/com/beside/core/detection/DetectorTensor.kt": "fc6cef7e6307f764ad972de130f3c6e0f02024077ea677242b996b9f88a7790e",
+    "core/detection/src/main/kotlin/com/beside/core/detection/Package.kt": "0c1de58eabb0380f1c1e2bcf43730d2d9b473f85cfcd9849eaf39d7a915a3b29",
+    "core/evidence/README.md": "4c831873ff90405709edee0bb3e740469c1332843d792978022d305abb7cf312",
+    "core/evidence/src/main/kotlin/com/beside/core/evidence/Evidence.kt": "10c21ea99a075af7d831b03ba2da7ad5b39e917d2475b6246ee3ba2a6014f8fb",
+    "core/evidence/src/main/kotlin/com/beside/core/evidence/EvidenceLedger.kt": "38d03250a32d82e3aad7f3f40964f2d5a5ccc0d411bdab84482fb4cf6ce6be19",
+    "core/evidence/src/main/kotlin/com/beside/core/evidence/EvidenceNormalizer.kt": "d3d4aef439d1a9292118161fa6a8b1901c59561137b853f45b1094bac90f995e",
+    "core/evidence/src/main/kotlin/com/beside/core/evidence/EvidenceValidation.kt": "98d6dc0532eac369896291f5dabaa5945e425633b592c2fd91429f02e5c011be",
+    "core/evidence/src/main/kotlin/com/beside/core/evidence/Package.kt": "12242a1bb330bb1d08292f726871d032ccea281d18d34b6e275f5b9ab79a31b8",
+    "core/goals/README.md": "eba2358d90d6b4c8b3e24fe9ce71972db494540ee467dfee952141ea2c091811",
+    "core/goals/src/main/kotlin/com/beside/core/goals/Goals.kt": "ed27728c8cb4b3201e7623d9c9ced07080faf6b9837ad5fd8c523421793abc87",
+    "core/goals/src/main/kotlin/com/beside/core/goals/Package.kt": "00d29ad55dacffa9ba080939a95ef6e6800b8e299087955ad4d53ab77791281d",
+    "core/intervention/README.md": "bb2907e90f58b233c95b5958a0c249de062afc6bfc21b58e87ef18b5a44efb5e",
+    "core/intervention/src/main/kotlin/com/beside/core/intervention/InterventionPolicy.kt": "decb2966c0f780c6cdaaf9cfa566049d1d1f2c150ef66f60a9adbd9b92528335",
+    "core/intervention/src/main/kotlin/com/beside/core/intervention/Package.kt": "a2cabb621e5a85e9ab94846f4be6a43fc86bec9d3f869fa1a5e40d311117d998",
+    "core/ocr/README.md": "f7048a4153af16e7e4aec287be70eff9f0b3bfeea789e38834315a865b05b488",
+    "core/ocr/src/main/kotlin/com/beside/core/ocr/Ocr.kt": "bbbbc3f064b7279759eb6b8da15fecdb90fa4ac958859d31e7175735dfd059d2",
+    "core/ocr/src/main/kotlin/com/beside/core/ocr/Package.kt": "abb87d6141bd0a02fb490237e66d0a82c4a3174db7a8ad3f6d8b8ffaaecc39dd",
+    "core/ocr/src/main/kotlin/com/beside/core/ocr/YuvRoi.kt": "6c0c24125c08b16e4e05aed271ce8b04c4235b003bc20a69d5e14d661fe33e41",
+    "core/privacy/README.md": "6e758fb10d1aa9ae41f7085b11b6d9382f3892c5ab3711a99220be9d66e75ce5",
+    "core/privacy/src/main/kotlin/com/beside/core/privacy/Package.kt": "903fd804f174443176de91b3f11e417d43da14c5ea3d166b94c9bba51defcde8",
+    "core/quality/README.md": "b222e74a1597c4ca83ed10307d4afc797de20183034e72c2b67492ff758b9f2b",
+    "core/quality/src/main/kotlin/com/beside/core/quality/CaptureQuality.kt": "539fb705111db7a40d04ddd0a3c97e4ef9758c024c2a9f7d6c1c99cd7abfffa9",
+    "core/quality/src/main/kotlin/com/beside/core/quality/Package.kt": "aff141d221d4154922b0166dcd43d6fb589b4374c04532dc2a3b60c61ac32d0f",
+    "core/recovery/README.md": "b2c44f84c5e54e8fe77b5757b0bc455b495315086f8cf598fdea51dafc828a23",
+    "core/recovery/src/main/kotlin/com/beside/core/recovery/Package.kt": "bec177554d1e02b0ff2e9554c3e9fec335b8bcd2a5d6b54cd76ec5f3634b5222",
+    "core/safety/README.md": "874ea8b2da4bfab8a77891a3391bc342edab5e9948a7de9dc9f174f851e44a56",
+    "core/safety/src/main/kotlin/com/beside/core/safety/InterventionSafetyGate.kt": "97ebfe3cf6119cb04686e59e6f6de694dfe5d89a375db7b5ab0a5dee2301b8e2",
+    "core/safety/src/main/kotlin/com/beside/core/safety/Package.kt": "c8fbacc2739ad6db3ad93c382117f67fb2c1d4abd788d29f451d924aee103e91",
+    "core/safety/src/main/kotlin/com/beside/core/safety/SessionBoundary.kt": "055898cf6fdb7f5e17798bf71b1204a004135dbb3109c504ece13ba522c52c54",
+    "core/scheduler/README.md": "0abd38fbea8d3622f0ee3d29d260fc490d64efe03942678829c7d89633be6e92",
+    "core/scheduler/src/main/kotlin/com/beside/core/scheduler/Package.kt": "1e6b3f8f0f2895edad6b2e88278233fbed822f9dcfbd5b47b8dc6ca611a923ed",
+    "core/scheduler/src/main/kotlin/com/beside/core/scheduler/PerceptionScheduler.kt": "1085d6ecf59448b50e23c97c1d3766f5b2f42b384c0b91c35d74d5fe1da12fe0",
+    "core/scheduler/src/main/kotlin/com/beside/core/scheduler/SchedulingPolicy.kt": "fff3cf70086eb24480d0e6746ef6cdfae08cdffeb151a787f3aa3b5a74f820a2",
+    "core/spatial/README.md": "5a8387ecde677a382a0b2cc3f4a3cb1b976dccfc6f51aba5e244d482345892c3",
+    "core/spatial/src/main/kotlin/com/beside/core/spatial/Package.kt": "b82660c740988a58b09e2e13a043b0ab25f0669059d63835fbe427633c343f69",
+    "core/spatial/src/main/kotlin/com/beside/core/spatial/PlanarCalibration.kt": "682987c1320046907aa174c3b338e2e6594fb7880ce226e7b45203eca004117c",
+    "core/spatial/src/main/kotlin/com/beside/core/spatial/SpatialCandidates.kt": "4cdff486b90fa38dd83d61fbd61b59511e0988388bafbbe346da164f7f42f90a",
+    "core/src/test/kotlin/com/beside/core/CaptureQualityTest.kt": "d3bac9b90c1ffe8cee8634bd71cb66a075cf9f348a8fd36879ca6bd47d9cc810",
+    "core/src/test/kotlin/com/beside/core/DetectionTest.kt": "6eaf7328a7c9f20a7ad4ba16d7a4640cfbea80293949ac811e7e0a2db1d034ed",
+    "core/src/test/kotlin/com/beside/core/EvidenceLedgerExperiment.kt": "d879030e099e26a0e3c3dc3c0e2378a3976aea1616fa633098e51d9d585d06be",
+    "core/src/test/kotlin/com/beside/core/EvidenceLedgerTest.kt": "62cb9a4bfd35500e7b6febb971f96504335c6c4fd1c57e1a0ba41dcdda495ad8",
+    "core/src/test/kotlin/com/beside/core/FrameOwnerTest.kt": "76dcfe7438efd901bf0c90bf93de4554675c901a7895ddcc95441bef8e62417d",
+    "core/src/test/kotlin/com/beside/core/GoalManagerTest.kt": "a62867f013c89374ce6f2985b2f2cf74f71fc6bcc2da3d78fd3198721a97ed29",
+    "core/src/test/kotlin/com/beside/core/HandsetIntegrationTest.kt": "3144f33e047c9c04de02612c6bb97dd9209acc15f9d0390cc69906a8a079c58a",
+    "core/src/test/kotlin/com/beside/core/InterventionExperiment.kt": "00fc18bfce56f6d30558fe9aa4d2656f4a407e7856770fbcb087492e8495bc0d",
+    "core/src/test/kotlin/com/beside/core/InterventionPolicyTest.kt": "74a45510f29e8bf924a1f6fdca03a46ac4d245f020f85f37a28bc289d3ac0fa6",
+    "core/src/test/kotlin/com/beside/core/OcrTest.kt": "0a35b792fa60f58910b0c13936b01fa5e4da4120329878d42a72b2b06369c39d",
+    "core/src/test/kotlin/com/beside/core/PerceptionSchedulerTest.kt": "1cbce80708c7fa754175463ac4f76b331b156a63bdf07c205da09522541e5b82",
+    "core/src/test/kotlin/com/beside/core/PhysicalVerifierTest.kt": "05760d00d3f609e0700a9645975bc5124a76e6f3876f9d1fd31d9abe28ac432d",
+    "core/src/test/kotlin/com/beside/core/README.md": "72ca52f70d751a63691ac65014d6bd5a407ad584ee1cd78c09e62c782a7f0026",
+    "core/src/test/kotlin/com/beside/core/SessionBoundaryTest.kt": "f6606fd6fc19743b413ecff7de180a6598c138255e293fd6c4a49af9f86d9afa",
+    "core/src/test/kotlin/com/beside/core/SpatialTest.kt": "90025a7b0a64a8fddc738dba07ee2859dd8103529183d315172109346ebd6f84",
+    "core/src/test/kotlin/com/beside/core/TaskEngineTest.kt": "c600d3360b9281b699ec2934c654e540e7605175fa6cec23f375119bbd47bbeb",
+    "core/src/test/kotlin/com/beside/core/TrackingTest.kt": "f914b92d431629647f2c06d5d69e314fd0ec13ddd0c1809909a8fe7a8935867c",
+    "core/src/test/kotlin/com/beside/core/WorldModelExperiment.kt": "609e78c848e1b81274dbb3cef2d0b89eaf8cf2e8784cc838f94dcafb160836eb",
+    "core/src/test/kotlin/com/beside/core/WorldModelTest.kt": "e823ba55c083de3731730f83fe0276781d262bc3c872ad82362e6c7595c65ded",
+    "core/tasks/README.md": "4945eaf08b6bfb5cef4cbd894a0beae782d7459fc55d44af37a484a735404962",
+    "core/tasks/src/main/kotlin/com/beside/core/tasks/Package.kt": "ba9312b63c143f00bf2bd07ac8640d571c6ff76d2f1831422d24bfe435565396",
+    "core/tasks/src/main/kotlin/com/beside/core/tasks/TaskContracts.kt": "0b6c9d42f41bf419ab3d0049515734b5e3ade0262ac9c30d4de5e00a3ce7574b",
+    "core/tasks/src/main/kotlin/com/beside/core/tasks/TaskEngine.kt": "96aa7d7b7f2f855e68306c017938fdb6cd80fb54c3f6282215e0dd40310b80f8",
+    "core/temporal/README.md": "c087ccedbb29ced7ff29444213112d489a4a5224e3dc57abfa78093fb6b4c7cc",
+    "core/temporal/src/main/kotlin/com/beside/core/temporal/Package.kt": "301124e7e8480c7a04121716f6c7a83d07d9a61145be00f6d1875ec4fa070249",
+    "core/tracking/README.md": "bc79a49c1f09849d29651d1a2b022748474dd17544623bd8cb4e7543e048685f",
+    "core/tracking/src/main/kotlin/com/beside/core/tracking/Package.kt": "b59c7c4f178c3dee5354611837edf2566eaa4d72ac5dac5c8bdd5373613cfa6d",
+    "core/tracking/src/main/kotlin/com/beside/core/tracking/Tracking.kt": "7844ab76555412747400e2d9c8e70f044274342e024027039fe3ac60edf77b1d",
+    "core/verification/README.md": "70268f1d907df52207a67b338e72281065c2568756ff0388327ef05957543999",
+    "core/verification/src/main/kotlin/com/beside/core/verification/Package.kt": "937b87dea0d5efca3f819d9f7511de8bbaab85aa2c870a0aca973a7d9f08bb1d",
+    "core/verification/src/main/kotlin/com/beside/core/verification/PhysicalVerifier.kt": "981fa58561e6e666ecbf1fcff219e114321525e4bbf861833add1aa4fc721e45",
+    "core/world_model/README.md": "6f8b8409bb158f582a6e56eb6bb21c05f896cf54aa609b6ebf1ac6fae944c9eb",
+    "core/world_model/src/main/kotlin/com/beside/core/world_model/Package.kt": "7cc0529aeb003d9c57fe0f8c6484ffad3c89f080761fcd3881004a5cbcb9df0a",
+    "core/world_model/src/main/kotlin/com/beside/core/world_model/WorldModel.kt": "0f8af8f678c4a97e013832fd1462acd4e2909707ff2c74d7c74375643968792b",
+    "gradle.properties": "d5f372c6d46ad7c8d33f714bfae564eb5e1d73a159c495df9bc782b33e3567c2",
+    "gradle/libs.versions.toml": "3d1fbced412637447b1a3779f79945123ca77fff8939d0041ac7a7eeddd8a6b4",
+    "gradle/wrapper/gradle-wrapper.properties": "fcf4208aef6749380499a1172f5889b35fb1d8a4d5f9b9a53b6aaeca956555f3",
+    "settings.gradle.kts": "5ccbb12159727b48d35e888ebd0767d672d94c578d8e6196daa330f8f19facc8"
+  },
+  "oracle_sha256": "03fc697f3cd6a3e1af93d76a04d9b0a0bc2d5e043ca995ef3ce8de2def3bbd9f",
+  "collector_sha256": "a4aaae18d6758fea4c6e6a5a52c2bbc7ecfd8c82fd91e3ab56a2ce1c97108f4a",
+  "raw_sha256": {
+    "events.csv": "5e14c730ac85fdc4de66d7ff4af29772de3e97d1f56f01d8847634bacdd08124",
+    "bursts.csv": "5e2c61c92ddf2939ef0e8cd6b6a6406f9276cabe879f792867db896baa359277",
+    "session.csv": "6f91421746a2b5f4fb2e690f02634c2fe3b0e105a90eb970acb38d6dc0cc80f9",
+    "rates.csv": "9e047f56d5a57165c28d2c7e2e0eb8e32a91b4879430e9926806f19ba86b052d",
+    "state.csv": "335a365d6fe0b6ecf023a66a18e41e6b816683de155248eb9954690a335ff466"
+  },
+  "policy_configuration": {
+    "reference": "pro-fixture-rules-v1",
+    "clock": "fixture-camera",
+    "freshness": "synthetic-current-v1",
+    "cooldown_model_ns": 10,
+    "candidate_lifetime_model_ns": 45,
+    "candidate_budget": 30,
+    "cause_capacity": 30,
+    "max_batch": 8,
+    "dependency_nodes": 256,
+    "dependency_depth": 32,
+    "state_stress_candidate_budget": 70,
+    "state_stress_cause_capacity": 64
+  },
+  "scenario_count": 19,
+  "annotated_fixture_inputs": 24,
+  "candidate_level_evaluations": 1440,
+  "policy_calls": 1380,
+  "repetitions": 60,
+  "deterministic_traces": true,
+  "variants": {
+    "reactive": {
+      "opportunities": 840,
+      "candidates": 0,
+      "appropriate": 0,
+      "missed": 840,
+      "unnecessary": 0,
+      "appropriate_silence": 480,
+      "appropriate_abstentions": 0,
+      "incorrect_physical_assertions": 0,
+      "duplicate_interventions": 0,
+      "precision": null,
+      "recall": 0.0,
+      "modalities": {
+        "SILENT": 1440
+      }
+    },
+    "naive": {
+      "opportunities": 840,
+      "candidates": 1380,
+      "appropriate": 720,
+      "missed": 120,
+      "unnecessary": 660,
+      "appropriate_silence": 60,
+      "appropriate_abstentions": 0,
+      "incorrect_physical_assertions": 240,
+      "duplicate_interventions": 120,
+      "precision": 0.5217391304347826,
+      "recall": 0.8571428571428571,
+      "modalities": {
+        "SPEAK": 900,
+        "ASK": 480,
+        "SILENT": 60
+      }
+    },
+    "policy_modality": {
+      "opportunities": 840,
+      "candidates": 840,
+      "appropriate": 840,
+      "missed": 0,
+      "unnecessary": 0,
+      "appropriate_silence": 480,
+      "appropriate_abstentions": 120,
+      "incorrect_physical_assertions": 0,
+      "duplicate_interventions": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "modalities": {
+        "SPEAK": 480,
+        "SILENT": 480,
+        "ASK": 300,
+        "EARCON": 60,
+        "ABSTAIN": 120
+      }
+    }
+  },
+  "suppression_by_reason": {
+    "CANDIDATE": 840,
+    "IRRELEVANT": 60,
+    "UNAVAILABLE_PRODUCER": 60,
+    "UNSUPPORTED_EVIDENCE": 60,
+    "INVALID_TIME": 60,
+    "PREFERENCE": 60,
+    "BUSY": 60,
+    "DUPLICATE": 120,
+    "COOLDOWN": 60,
+    "LOWER_PRIORITY": 60
+  },
+  "matched_trace_authorization": {
+    "SIMULATED": 780,
+    "NONE": 600,
+    "DENIED": 60
+  },
+  "session_gate_dispositions": {
+    "AUTHORIZED": 60,
+    "DENIED": 60
+  },
+  "matching_policy_mismatches": [],
+  "policy_timing": {
+    "evaluation_ns": {
+      "n": 1380,
+      "p50_ns": 37400,
+      "p95_ns": 347700,
+      "max_ns": 69484700,
+      "exceeding_300_ms": 0
+    },
+    "dependency_ns": {
+      "n": 1380,
+      "p50_ns": 12200,
+      "p95_ns": 70200,
+      "max_ns": 13681200,
+      "exceeding_300_ms": 0
+    },
+    "repetition_ns": {
+      "n": 1380,
+      "p50_ns": 3100,
+      "p95_ns": 20700,
+      "max_ns": 15461200,
+      "exceeding_300_ms": 0
+    },
+    "model_event_ns": {
+      "n": 1380,
+      "p50_ns": 1,
+      "p95_ns": 2,
+      "max_ns": 3,
+      "exceeding_300_ms": 0
+    },
+    "wall_event_ns": {
+      "n": 1380,
+      "p50_ns": 95800,
+      "p95_ns": 1001200,
+      "max_ns": 76907000,
+      "exceeding_300_ms": 0
+    }
+  },
+  "batch_profile": {
+    "1": {
+      "policy_evaluation_ns": {
+        "n": 160,
+        "p50_ns": 90000,
+        "p95_ns": 242700,
+        "max_ns": 1692600,
+        "exceeding_300_ms": 0
+      },
+      "dependency_ns": {
+        "n": 160,
+        "p50_ns": 29600,
+        "p95_ns": 98900,
+        "max_ns": 1607900,
+        "exceeding_300_ms": 0
+      },
+      "repetition_ns": {
+        "n": 160,
+        "p50_ns": 7900,
+        "p95_ns": 15200,
+        "max_ns": 101600,
+        "exceeding_300_ms": 0
+      },
+      "wall_event_ns": {
+        "n": 160,
+        "p50_ns": 133000,
+        "p95_ns": 642000,
+        "max_ns": 17870400,
+        "exceeding_300_ms": 0
+      }
+    },
+    "4": {
+      "policy_evaluation_ns": {
+        "n": 160,
+        "p50_ns": 161000,
+        "p95_ns": 954100,
+        "max_ns": 10107600,
+        "exceeding_300_ms": 0
+      },
+      "dependency_ns": {
+        "n": 160,
+        "p50_ns": 50900,
+        "p95_ns": 134900,
+        "max_ns": 1926700,
+        "exceeding_300_ms": 0
+      },
+      "repetition_ns": {
+        "n": 160,
+        "p50_ns": 8800,
+        "p95_ns": 26500,
+        "max_ns": 489900,
+        "exceeding_300_ms": 0
+      },
+      "wall_event_ns": {
+        "n": 160,
+        "p50_ns": 229100,
+        "p95_ns": 1329500,
+        "max_ns": 10613300,
+        "exceeding_300_ms": 0
+      }
+    },
+    "8": {
+      "policy_evaluation_ns": {
+        "n": 160,
+        "p50_ns": 203500,
+        "p95_ns": 902400,
+        "max_ns": 6314700,
+        "exceeding_300_ms": 0
+      },
+      "dependency_ns": {
+        "n": 160,
+        "p50_ns": 79000,
+        "p95_ns": 237900,
+        "max_ns": 2859400,
+        "exceeding_300_ms": 0
+      },
+      "repetition_ns": {
+        "n": 160,
+        "p50_ns": 11300,
+        "p95_ns": 40500,
+        "max_ns": 509400,
+        "exceeding_300_ms": 0
+      },
+      "wall_event_ns": {
+        "n": 160,
+        "p50_ns": 275100,
+        "p95_ns": 2153000,
+        "max_ns": 10574100,
+        "exceeding_300_ms": 0
+      }
+    },
+    "16": {
+      "policy_evaluation_ns": {
+        "n": 160,
+        "p50_ns": 4000,
+        "p95_ns": 22800,
+        "max_ns": 553100,
+        "exceeding_300_ms": 0
+      },
+      "dependency_ns": {
+        "n": 160,
+        "p50_ns": 0,
+        "p95_ns": 0,
+        "max_ns": 0,
+        "exceeding_300_ms": 0
+      },
+      "repetition_ns": {
+        "n": 160,
+        "p50_ns": 0,
+        "p95_ns": 0,
+        "max_ns": 0,
+        "exceeding_300_ms": 0
+      },
+      "wall_event_ns": {
+        "n": 160,
+        "p50_ns": 53700,
+        "p95_ns": 214300,
+        "max_ns": 1971400,
+        "exceeding_300_ms": 0
+      }
+    }
+  },
+  "burst_reasons": {
+    "1/CANDIDATE": 160,
+    "4/CANDIDATE": 160,
+    "8/CANDIDATE": 160,
+    "16/CAPACITY": 160
+  },
+  "session_boundary_timing": {
+    "wall_event_ns": {
+      "n": 120,
+      "p50_ns": 257600,
+      "p95_ns": 1886200,
+      "max_ns": 16266600,
+      "exceeding_300_ms": 0
+    },
+    "policy_evaluation_ns": {
+      "n": 120,
+      "p50_ns": 71300,
+      "p95_ns": 450700,
+      "max_ns": 6862300,
+      "exceeding_300_ms": 0
+    },
+    "dependency_ns": {
+      "n": 120,
+      "p50_ns": 6200,
+      "p95_ns": 29000,
+      "max_ns": 582400,
+      "exceeding_300_ms": 0
+    },
+    "repetition_ns": {
+      "n": 120,
+      "p50_ns": 10400,
+      "p95_ns": 49200,
+      "max_ns": 537800,
+      "exceeding_300_ms": 0
+    }
+  },
+  "rate_profile": {
+    "25": {
+      "actual_hz": 24.975620571661338,
+      "timing": {
+        "wall_event_ns": {
+          "n": 32,
+          "p50_ns": 254800,
+          "p95_ns": 3764900,
+          "max_ns": 4096800,
+          "exceeding_300_ms": 0
+        },
+        "evaluation_ns": {
+          "n": 32,
+          "p50_ns": 125900,
+          "p95_ns": 1647800,
+          "max_ns": 3463700,
+          "exceeding_300_ms": 0
+        }
+      },
+      "decisions": {
+        "CANDIDATE": 32
+      }
+    },
+    "100": {
+      "actual_hz": 99.68268749670403,
+      "timing": {
+        "wall_event_ns": {
+          "n": 32,
+          "p50_ns": 288600,
+          "p95_ns": 2051800,
+          "max_ns": 2464800,
+          "exceeding_300_ms": 0
+        },
+        "evaluation_ns": {
+          "n": 32,
+          "p50_ns": 120200,
+          "p95_ns": 1661000,
+          "max_ns": 2334300,
+          "exceeding_300_ms": 0
+        }
+      },
+      "decisions": {
+        "CANDIDATE": 32
+      }
+    },
+    "400": {
+      "actual_hz": 350.03172868250317,
+      "timing": {
+        "wall_event_ns": {
+          "n": 32,
+          "p50_ns": 209600,
+          "p95_ns": 1338400,
+          "max_ns": 2798800,
+          "exceeding_300_ms": 0
+        },
+        "evaluation_ns": {
+          "n": 32,
+          "p50_ns": 104400,
+          "p95_ns": 967300,
+          "max_ns": 1146300,
+          "exceeding_300_ms": 0
+        }
+      },
+      "decisions": {
+        "CANDIDATE": 32
+      }
+    }
+  },
+  "state_profile": {
+    "0": {
+      "timing": {
+        "wall_event_ns": {
+          "n": 48,
+          "p50_ns": 106800,
+          "p95_ns": 249300,
+          "max_ns": 914700,
+          "exceeding_300_ms": 0
+        },
+        "evaluation_ns": {
+          "n": 48,
+          "p50_ns": 67600,
+          "p95_ns": 168100,
+          "max_ns": 395700,
+          "exceeding_300_ms": 0
+        },
+        "repetition_ns": {
+          "n": 48,
+          "p50_ns": 6200,
+          "p95_ns": 13500,
+          "max_ns": 13600,
+          "exceeding_300_ms": 0
+        }
+      },
+      "decisions": {
+        "CANDIDATE": 48
+      }
+    },
+    "8": {
+      "timing": {
+        "wall_event_ns": {
+          "n": 48,
+          "p50_ns": 26400,
+          "p95_ns": 47400,
+          "max_ns": 81100,
+          "exceeding_300_ms": 0
+        },
+        "evaluation_ns": {
+          "n": 48,
+          "p50_ns": 10600,
+          "p95_ns": 19200,
+          "max_ns": 21300,
+          "exceeding_300_ms": 0
+        },
+        "repetition_ns": {
+          "n": 48,
+          "p50_ns": 1400,
+          "p95_ns": 2300,
+          "max_ns": 3000,
+          "exceeding_300_ms": 0
+        }
+      },
+      "decisions": {
+        "CANDIDATE": 48
+      }
+    },
+    "24": {
+      "timing": {
+        "wall_event_ns": {
+          "n": 48,
+          "p50_ns": 30700,
+          "p95_ns": 263800,
+          "max_ns": 1706100,
+          "exceeding_300_ms": 0
+        },
+        "evaluation_ns": {
+          "n": 48,
+          "p50_ns": 13100,
+          "p95_ns": 118000,
+          "max_ns": 786500,
+          "exceeding_300_ms": 0
+        },
+        "repetition_ns": {
+          "n": 48,
+          "p50_ns": 1700,
+          "p95_ns": 9000,
+          "max_ns": 28600,
+          "exceeding_300_ms": 0
+        }
+      },
+      "decisions": {
+        "CANDIDATE": 48
+      }
+    },
+    "48": {
+      "timing": {
+        "wall_event_ns": {
+          "n": 48,
+          "p50_ns": 33900,
+          "p95_ns": 186800,
+          "max_ns": 565300,
+          "exceeding_300_ms": 0
+        },
+        "evaluation_ns": {
+          "n": 48,
+          "p50_ns": 16400,
+          "p95_ns": 122600,
+          "max_ns": 532700,
+          "exceeding_300_ms": 0
+        },
+        "repetition_ns": {
+          "n": 48,
+          "p50_ns": 1800,
+          "p95_ns": 10000,
+          "max_ns": 443800,
+          "exceeding_300_ms": 0
+        }
+      },
+      "decisions": {
+        "CANDIDATE": 48
+      }
+    },
+    "64": {
+      "timing": {
+        "wall_event_ns": {
+          "n": 48,
+          "p50_ns": 26900,
+          "p95_ns": 73400,
+          "max_ns": 96300,
+          "exceeding_300_ms": 0
+        },
+        "evaluation_ns": {
+          "n": 48,
+          "p50_ns": 10200,
+          "p95_ns": 20800,
+          "max_ns": 48000,
+          "exceeding_300_ms": 0
+        },
+        "repetition_ns": {
+          "n": 48,
+          "p50_ns": 1500,
+          "p95_ns": 3200,
+          "max_ns": 7800,
+          "exceeding_300_ms": 0
+        }
+      },
+      "decisions": {
+        "CAPACITY": 48
+      }
+    }
+  },
+  "boundary_exceedances": {
+    "events.csv": [],
+    "bursts.csv": [],
+    "session.csv": [],
+    "rates.csv": [],
+    "state.csv": []
+  },
+  "implementation_commit": "7c5c3e6cec74f2044eea21f888e8820e32127d9b",
+  "reproduction": {
+    "collector": "python research/experiments/pro-001-synthetic-2026-12-06/collect.py <run-directory> --frozen-source <source-snapshot-directory> (expected.csv adjacent to collector)",
+    "tests": "./gradlew :core:test :apps:android:testDebugUnitTest :apps:android:lintDebug :apps:android:assembleDebug :apps:android:assembleDebugAndroidTest",
+    "raw_files": "events.csv, bursts.csv, session.csv, rates.csv, state.csv",
+    "oracle": "expected.csv independently labelled before replay; SHA-256 in oracle_sha256"
+  },
+  "committed_source_sha256": {
+    "apps/android/src/main/kotlin/com/beside/android/camera/HandsetPerception.kt": "ba605685b226a7b59df418819210622a8bd790793888d3ee854faf934d36c7ed",
+    "apps/android/src/main/kotlin/com/beside/android/camera/MlKitRoiOcr.kt": "43abcc0776110e4d2c45c2911f9c6fd889ee660bf08d3563b2690611b14d90f9",
+    "apps/android/src/main/kotlin/com/beside/android/camera/OnnxDetector.kt": "970ba2704ed18f1849097d9e6e6f7ab9fe5dc61a1758a3944b4d96c51739440e",
+    "apps/android/src/main/kotlin/com/beside/android/camera/Package.kt": "ab61b8c677aacaca9580342aec8feab7b712d10749b146fa456f76e5ff8eb908",
+    "apps/android/src/main/kotlin/com/beside/android/camera/PerceptionDiagnostics.kt": "020a8ab4f85a37c6525455c9c050135a2c1cef7cde479eb827c2cc8c5944950c",
+    "apps/android/src/main/kotlin/com/beside/android/camera/README.md": "c2b4741c4f0144758482d9c420f87dec338855cfe0ff54bda286ec1e4512c6f5",
+    "apps/android/src/main/kotlin/com/beside/android/camera/SessionCamera.kt": "8e77c15e5818174db63989d48c843a2216520a6c813031ccb0dc35245f04041b",
+    "core/README.md": "600370d0723231249ce703057625aaff6f828a16af1c88f66d2948a66fe5de3a",
+    "core/build.gradle.kts": "3ef6508b2b9c5b5eee872a00f30cbbf2b8264dd576c47ca6caddf670fe12bb4c",
+    "core/contracts/README.md": "6fb206d55bef488944112d7a39b15f6ddd73bb9c65ad9c9dd63e2db514ab2af0",
+    "core/contracts/src/main/kotlin/com/beside/core/contracts/FrameOwner.kt": "5aeaaa0c2b6f5f3b5e0b7d0250aa79740bed73739fdda582a7ef7ae6c362fa41",
+    "core/contracts/src/main/kotlin/com/beside/core/contracts/Package.kt": "ef64595f21e2756023f394295ff43ceeceeec46d87911c3ea3cf94bb8de30abf",
+    "core/detection/README.md": "4b06826c40d3ae7bf4c11136ef7a28a9f197292b5d9fd9f7fb8f7b313a2226ad",
+    "core/detection/src/main/kotlin/com/beside/core/detection/Detection.kt": "de1beb2f59b3ef718a0f53f128bd844871b7264f0f3ee17b88e756d4205586c9",
+    "core/detection/src/main/kotlin/com/beside/core/detection/DetectorTensor.kt": "fc6cef7e6307f764ad972de130f3c6e0f02024077ea677242b996b9f88a7790e",
+    "core/detection/src/main/kotlin/com/beside/core/detection/Package.kt": "0c1de58eabb0380f1c1e2bcf43730d2d9b473f85cfcd9849eaf39d7a915a3b29",
+    "core/evidence/README.md": "4c831873ff90405709edee0bb3e740469c1332843d792978022d305abb7cf312",
+    "core/evidence/src/main/kotlin/com/beside/core/evidence/Evidence.kt": "10c21ea99a075af7d831b03ba2da7ad5b39e917d2475b6246ee3ba2a6014f8fb",
+    "core/evidence/src/main/kotlin/com/beside/core/evidence/EvidenceLedger.kt": "38d03250a32d82e3aad7f3f40964f2d5a5ccc0d411bdab84482fb4cf6ce6be19",
+    "core/evidence/src/main/kotlin/com/beside/core/evidence/EvidenceNormalizer.kt": "d3d4aef439d1a9292118161fa6a8b1901c59561137b853f45b1094bac90f995e",
+    "core/evidence/src/main/kotlin/com/beside/core/evidence/EvidenceValidation.kt": "98d6dc0532eac369896291f5dabaa5945e425633b592c2fd91429f02e5c011be",
+    "core/evidence/src/main/kotlin/com/beside/core/evidence/Package.kt": "12242a1bb330bb1d08292f726871d032ccea281d18d34b6e275f5b9ab79a31b8",
+    "core/goals/README.md": "eba2358d90d6b4c8b3e24fe9ce71972db494540ee467dfee952141ea2c091811",
+    "core/goals/src/main/kotlin/com/beside/core/goals/Goals.kt": "ed27728c8cb4b3201e7623d9c9ced07080faf6b9837ad5fd8c523421793abc87",
+    "core/goals/src/main/kotlin/com/beside/core/goals/Package.kt": "00d29ad55dacffa9ba080939a95ef6e6800b8e299087955ad4d53ab77791281d",
+    "core/intervention/README.md": "bb2907e90f58b233c95b5958a0c249de062afc6bfc21b58e87ef18b5a44efb5e",
+    "core/intervention/src/main/kotlin/com/beside/core/intervention/InterventionPolicy.kt": "e26c3f7abda52c6576f49955fb12b421d9ef22f817b05b20661c2bc99173eabb",
+    "core/intervention/src/main/kotlin/com/beside/core/intervention/Package.kt": "a2cabb621e5a85e9ab94846f4be6a43fc86bec9d3f869fa1a5e40d311117d998",
+    "core/ocr/README.md": "f7048a4153af16e7e4aec287be70eff9f0b3bfeea789e38834315a865b05b488",
+    "core/ocr/src/main/kotlin/com/beside/core/ocr/Ocr.kt": "bbbbc3f064b7279759eb6b8da15fecdb90fa4ac958859d31e7175735dfd059d2",
+    "core/ocr/src/main/kotlin/com/beside/core/ocr/Package.kt": "abb87d6141bd0a02fb490237e66d0a82c4a3174db7a8ad3f6d8b8ffaaecc39dd",
+    "core/ocr/src/main/kotlin/com/beside/core/ocr/YuvRoi.kt": "6c0c24125c08b16e4e05aed271ce8b04c4235b003bc20a69d5e14d661fe33e41",
+    "core/privacy/README.md": "6e758fb10d1aa9ae41f7085b11b6d9382f3892c5ab3711a99220be9d66e75ce5",
+    "core/privacy/src/main/kotlin/com/beside/core/privacy/Package.kt": "903fd804f174443176de91b3f11e417d43da14c5ea3d166b94c9bba51defcde8",
+    "core/quality/README.md": "b222e74a1597c4ca83ed10307d4afc797de20183034e72c2b67492ff758b9f2b",
+    "core/quality/src/main/kotlin/com/beside/core/quality/CaptureQuality.kt": "539fb705111db7a40d04ddd0a3c97e4ef9758c024c2a9f7d6c1c99cd7abfffa9",
+    "core/quality/src/main/kotlin/com/beside/core/quality/Package.kt": "aff141d221d4154922b0166dcd43d6fb589b4374c04532dc2a3b60c61ac32d0f",
+    "core/recovery/README.md": "b2c44f84c5e54e8fe77b5757b0bc455b495315086f8cf598fdea51dafc828a23",
+    "core/recovery/src/main/kotlin/com/beside/core/recovery/Package.kt": "bec177554d1e02b0ff2e9554c3e9fec335b8bcd2a5d6b54cd76ec5f3634b5222",
+    "core/safety/README.md": "874ea8b2da4bfab8a77891a3391bc342edab5e9948a7de9dc9f174f851e44a56",
+    "core/safety/src/main/kotlin/com/beside/core/safety/InterventionSafetyGate.kt": "d662388ee0730d1d1856f88aa700f4e580802d673803e69bb46adce00b5ac953",
+    "core/safety/src/main/kotlin/com/beside/core/safety/Package.kt": "c8fbacc2739ad6db3ad93c382117f67fb2c1d4abd788d29f451d924aee103e91",
+    "core/safety/src/main/kotlin/com/beside/core/safety/SessionBoundary.kt": "055898cf6fdb7f5e17798bf71b1204a004135dbb3109c504ece13ba522c52c54",
+    "core/scheduler/README.md": "0abd38fbea8d3622f0ee3d29d260fc490d64efe03942678829c7d89633be6e92",
+    "core/scheduler/src/main/kotlin/com/beside/core/scheduler/Package.kt": "1e6b3f8f0f2895edad6b2e88278233fbed822f9dcfbd5b47b8dc6ca611a923ed",
+    "core/scheduler/src/main/kotlin/com/beside/core/scheduler/PerceptionScheduler.kt": "1085d6ecf59448b50e23c97c1d3766f5b2f42b384c0b91c35d74d5fe1da12fe0",
+    "core/scheduler/src/main/kotlin/com/beside/core/scheduler/SchedulingPolicy.kt": "fff3cf70086eb24480d0e6746ef6cdfae08cdffeb151a787f3aa3b5a74f820a2",
+    "core/spatial/README.md": "5a8387ecde677a382a0b2cc3f4a3cb1b976dccfc6f51aba5e244d482345892c3",
+    "core/spatial/src/main/kotlin/com/beside/core/spatial/Package.kt": "b82660c740988a58b09e2e13a043b0ab25f0669059d63835fbe427633c343f69",
+    "core/spatial/src/main/kotlin/com/beside/core/spatial/PlanarCalibration.kt": "682987c1320046907aa174c3b338e2e6594fb7880ce226e7b45203eca004117c",
+    "core/spatial/src/main/kotlin/com/beside/core/spatial/SpatialCandidates.kt": "4cdff486b90fa38dd83d61fbd61b59511e0988388bafbbe346da164f7f42f90a",
+    "core/src/test/kotlin/com/beside/core/CaptureQualityTest.kt": "d3bac9b90c1ffe8cee8634bd71cb66a075cf9f348a8fd36879ca6bd47d9cc810",
+    "core/src/test/kotlin/com/beside/core/DetectionTest.kt": "6eaf7328a7c9f20a7ad4ba16d7a4640cfbea80293949ac811e7e0a2db1d034ed",
+    "core/src/test/kotlin/com/beside/core/EvidenceLedgerExperiment.kt": "d879030e099e26a0e3c3dc3c0e2378a3976aea1616fa633098e51d9d585d06be",
+    "core/src/test/kotlin/com/beside/core/EvidenceLedgerTest.kt": "62cb9a4bfd35500e7b6febb971f96504335c6c4fd1c57e1a0ba41dcdda495ad8",
+    "core/src/test/kotlin/com/beside/core/FrameOwnerTest.kt": "76dcfe7438efd901bf0c90bf93de4554675c901a7895ddcc95441bef8e62417d",
+    "core/src/test/kotlin/com/beside/core/GoalManagerTest.kt": "a62867f013c89374ce6f2985b2f2cf74f71fc6bcc2da3d78fd3198721a97ed29",
+    "core/src/test/kotlin/com/beside/core/HandsetIntegrationTest.kt": "3144f33e047c9c04de02612c6bb97dd9209acc15f9d0390cc69906a8a079c58a",
+    "core/src/test/kotlin/com/beside/core/InterventionExperiment.kt": "fe2f4629dc51cd9bf0959f0bffde61072da24e3ce2edf5f1de68a26154cb9440",
+    "core/src/test/kotlin/com/beside/core/InterventionPolicyTest.kt": "985a4a4a96c883f38f303983597048c4b10824ff7183ccb1160578707df9a61e",
+    "core/src/test/kotlin/com/beside/core/OcrTest.kt": "0a35b792fa60f58910b0c13936b01fa5e4da4120329878d42a72b2b06369c39d",
+    "core/src/test/kotlin/com/beside/core/PerceptionSchedulerTest.kt": "1cbce80708c7fa754175463ac4f76b331b156a63bdf07c205da09522541e5b82",
+    "core/src/test/kotlin/com/beside/core/PhysicalVerifierTest.kt": "05760d00d3f609e0700a9645975bc5124a76e6f3876f9d1fd31d9abe28ac432d",
+    "core/src/test/kotlin/com/beside/core/README.md": "72ca52f70d751a63691ac65014d6bd5a407ad584ee1cd78c09e62c782a7f0026",
+    "core/src/test/kotlin/com/beside/core/SessionBoundaryTest.kt": "f6606fd6fc19743b413ecff7de180a6598c138255e293fd6c4a49af9f86d9afa",
+    "core/src/test/kotlin/com/beside/core/SpatialTest.kt": "90025a7b0a64a8fddc738dba07ee2859dd8103529183d315172109346ebd6f84",
+    "core/src/test/kotlin/com/beside/core/TaskEngineTest.kt": "c600d3360b9281b699ec2934c654e540e7605175fa6cec23f375119bbd47bbeb",
+    "core/src/test/kotlin/com/beside/core/TrackingTest.kt": "f914b92d431629647f2c06d5d69e314fd0ec13ddd0c1809909a8fe7a8935867c",
+    "core/src/test/kotlin/com/beside/core/WorldModelExperiment.kt": "609e78c848e1b81274dbb3cef2d0b89eaf8cf2e8784cc838f94dcafb160836eb",
+    "core/src/test/kotlin/com/beside/core/WorldModelTest.kt": "e823ba55c083de3731730f83fe0276781d262bc3c872ad82362e6c7595c65ded",
+    "core/tasks/README.md": "4945eaf08b6bfb5cef4cbd894a0beae782d7459fc55d44af37a484a735404962",
+    "core/tasks/src/main/kotlin/com/beside/core/tasks/Package.kt": "ba9312b63c143f00bf2bd07ac8640d571c6ff76d2f1831422d24bfe435565396",
+    "core/tasks/src/main/kotlin/com/beside/core/tasks/TaskContracts.kt": "0b6c9d42f41bf419ab3d0049515734b5e3ade0262ac9c30d4de5e00a3ce7574b",
+    "core/tasks/src/main/kotlin/com/beside/core/tasks/TaskEngine.kt": "96aa7d7b7f2f855e68306c017938fdb6cd80fb54c3f6282215e0dd40310b80f8",
+    "core/temporal/README.md": "c087ccedbb29ced7ff29444213112d489a4a5224e3dc57abfa78093fb6b4c7cc",
+    "core/temporal/src/main/kotlin/com/beside/core/temporal/Package.kt": "301124e7e8480c7a04121716f6c7a83d07d9a61145be00f6d1875ec4fa070249",
+    "core/tracking/README.md": "bc79a49c1f09849d29651d1a2b022748474dd17544623bd8cb4e7543e048685f",
+    "core/tracking/src/main/kotlin/com/beside/core/tracking/Package.kt": "b59c7c4f178c3dee5354611837edf2566eaa4d72ac5dac5c8bdd5373613cfa6d",
+    "core/tracking/src/main/kotlin/com/beside/core/tracking/Tracking.kt": "7844ab76555412747400e2d9c8e70f044274342e024027039fe3ac60edf77b1d",
+    "core/verification/README.md": "70268f1d907df52207a67b338e72281065c2568756ff0388327ef05957543999",
+    "core/verification/src/main/kotlin/com/beside/core/verification/Package.kt": "937b87dea0d5efca3f819d9f7511de8bbaab85aa2c870a0aca973a7d9f08bb1d",
+    "core/verification/src/main/kotlin/com/beside/core/verification/PhysicalVerifier.kt": "981fa58561e6e666ecbf1fcff219e114321525e4bbf861833add1aa4fc721e45",
+    "core/world_model/README.md": "6f8b8409bb158f582a6e56eb6bb21c05f896cf54aa609b6ebf1ac6fae944c9eb",
+    "core/world_model/src/main/kotlin/com/beside/core/world_model/Package.kt": "7cc0529aeb003d9c57fe0f8c6484ffad3c89f080761fcd3881004a5cbcb9df0a",
+    "core/world_model/src/main/kotlin/com/beside/core/world_model/WorldModel.kt": "0f8af8f678c4a97e013832fd1462acd4e2909707ff2c74d7c74375643968792b",
+    "gradle.properties": "d5f372c6d46ad7c8d33f714bfae564eb5e1d73a159c495df9bc782b33e3567c2",
+    "gradle/libs.versions.toml": "3d1fbced412637447b1a3779f79945123ca77fff8939d0041ac7a7eeddd8a6b4",
+    "gradle/wrapper/gradle-wrapper.properties": "1b9cd6961ee86eea17b2f912bddb22030492db23fc6dff07da6c30eccaaab0c4",
+    "settings.gradle.kts": "5ccbb12159727b48d35e888ebd0767d672d94c578d8e6196daa330f8f19facc8"
+  },
+  "committed_collector_sha256": "70ed7b7aa5ee4b1bbf84ffa24a5e58e0bfad0f9d019a584285764b58a75b91fc",
+  "committed_oracle_sha256": "518c9884da50901c2ec1a4f4d22f67a0f1424dc80be36c42777d7ce0e5fed549",
+  "line_ending_note": "source_sha256, collector_sha256 and oracle_sha256 record measured Windows working-copy bytes. Git eol=lf normalized selected text blobs; committed_source_sha256 and committed_* hashes record immutable Git blob bytes. Raw CSV hashes match Git blobs. Kotlin and CSV semantics are unchanged."
+}

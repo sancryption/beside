@@ -202,6 +202,7 @@ internal interface SyntheticTaskAuthority {
 }
 
 internal sealed interface TaskEvent {
+    data object InvalidateInstructionForMovement : TaskEvent
     data object Evaluate : TaskEvent
     data object Prepare : TaskEvent
     data class Authorization(val candidate: InstructionCandidate, val granted: Boolean, val id: Long) : TaskEvent

@@ -142,6 +142,7 @@ Beside/
 │   │   │               └── beside/
 │   │   │                   └── core/
 │   │   │                       └── intervention/
+│   │   │                           ├── InterventionPolicy.kt
 │   │   │                           └── Package.kt
 │   │   └── README.md
 │   ├── ocr/
@@ -195,6 +196,7 @@ Beside/
 │   │   │               └── beside/
 │   │   │                   └── core/
 │   │   │                       └── safety/
+│   │   │                           ├── InterventionSafetyGate.kt
 │   │   │                           ├── Package.kt
 │   │   │                           └── SessionBoundary.kt
 │   │   └── README.md
@@ -235,6 +237,8 @@ Beside/
 │   │                       ├── FrameOwnerTest.kt
 │   │                       ├── GoalManagerTest.kt
 │   │                       ├── HandsetIntegrationTest.kt
+│   │                       ├── InterventionExperiment.kt
+│   │                       ├── InterventionPolicyTest.kt
 │   │                       ├── OcrTest.kt
 │   │                       ├── PerceptionSchedulerTest.kt
 │   │                       ├── PhysicalVerifierTest.kt
@@ -370,6 +374,7 @@ Beside/
 │   ├── goal-001.md
 │   ├── handset-perception.md
 │   ├── ocr-001.md
+│   ├── pro-001.md
 │   ├── qlt-001.md
 │   ├── repository-setup.md
 │   ├── repository-tree.md
@@ -419,6 +424,15 @@ Beside/
 │   │   │   ├── nanodet-plus-m-320.json
 │   │   │   ├── requirements-resolved-windows.txt
 │   │   │   └── yolox-nano.json
+│   │   ├── pro-001-synthetic-2026-12-06/
+│   │   │   ├── bursts.csv
+│   │   │   ├── collect.py
+│   │   │   ├── events.csv
+│   │   │   ├── expected.csv
+│   │   │   ├── manifest.json
+│   │   │   ├── rates.csv
+│   │   │   ├── session.csv
+│   │   │   └── state.csv
 │   │   ├── tsk-001-scene-review-2026-12-06/
 │   │   │   ├── construction.csv
 │   │   │   └── transitions.csv

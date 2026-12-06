@@ -14,6 +14,7 @@ import com.beside.core.evidence.RevisionRef
 import com.beside.core.scheduler.*
 import com.beside.core.tasks.*
 import com.beside.core.verification.*
+import com.beside.core.intervention.*
 
 /** Implementation-local capture lifecycle, separate from deterministic task progression. */
 enum class CaptureState { INACTIVE, READY, CAPTURING, PAUSED, FAULT }
@@ -50,7 +51,12 @@ data class DevelopmentCapturePolicy(
 
 internal data class SyntheticSessionPolicies(val goal: SyntheticGoalAuthorization, val task: SyntheticTaskAuthority,
     val freshness: FreshnessPolicy, val scheduler: SchedulerPolicy? = null,
-    val verificationPolicy: ExperimentalVerificationPolicy? = null, val cueSource: SyntheticCueSource? = null)
+    val verificationPolicy: ExperimentalVerificationPolicy? = null, val cueSource: SyntheticCueSource? = null,
+    val intervention: SyntheticInterventionSetup? = null)
+
+internal data class SyntheticInterventionSetup(val policy: ExperimentalInterventionPolicy,
+    val preferences: InterventionPreferences, val source: SyntheticInterventionSource? = null,
+    val authorization: SyntheticInterventionAuthorization? = null)
 
 /** Serialized control fence shared by capture admission and all UI state feedback. */
 class SessionBoundary internal constructor(
@@ -76,6 +82,12 @@ class SessionBoundary internal constructor(
     private var task: TaskEngine? = null
     private var verifier = PhysicalVerifier()
     private var verificationDiagnostic: VerificationDiagnostic? = null
+    private var intervention: InterventionPolicy? = null
+    private var interventionAuthorization: AuthorizedIntervention? = null
+    private var interventionTicket: InterventionDispatchTicket? = null
+    private var latestInterventionEvent: InterventionEvent? = null
+    private var latestInterventionState: TaskState? = null
+    private var invalidatedGuidance: InterventionEvent? = null
 
     @Synchronized fun snapshot(): CaptureSnapshot = current
 
@@ -92,6 +104,7 @@ class SessionBoundary internal constructor(
         task = TaskEngine(EvidenceSession(token()), nowNs(), synthetic?.task)
         verifier = PhysicalVerifier(synthetic?.verificationPolicy, synthetic?.cueSource)
         verificationDiagnostic = null
+        intervention = synthetic?.intervention?.let { InterventionPolicy(it.policy, it.source, it.preferences) }
         return current
     }
 
@@ -174,6 +187,91 @@ class SessionBoundary internal constructor(
         return task?.diagnostic()
     }
 
+    @Synchronized fun interventionDiagnostics(): InterventionDiagnostic? {
+        if (intervention != null) worldSnapshot()
+        return intervention?.diagnostic()
+    }
+
+    @Synchronized internal fun setInterventionPreferences(preferences: InterventionPreferences): Boolean {
+        val active = current.token ?: return false
+        if (!admits(active)) return false
+        val rules = intervention ?: return false
+        rules.setPreferences(preferences)
+        if (!rules.allowsAnotherView()) scheduler?.bindTask(null, nowNs())
+        pruneInterventionDispatch()
+        return true
+    }
+
+    /** Only an installed synthetic source can submit observational intervention events. */
+    @Synchronized internal fun evaluateInterventionEvents(events: List<InterventionEvent>): InterventionDiagnostic? {
+        val rules = intervention ?: return null
+        val live = liveIntervention() ?: return null
+        val now = live.world.evaluatedElapsedNs
+        val setup = requireNotNull(synthetic?.intervention)
+        if (events.size > setup.policy.maxBatch) return evaluateIntervention(events, live.world)
+        if (events.any { it.origin != InterventionOrigin.SYNTHETIC_OBSERVATION }) return null
+        val movement = events.filter {
+            rules.invalidatesInstruction(it, live, now)
+        }.minWithOrNull(compareBy<InterventionEvent> { it.observedNs }.thenBy { it.subject.sequence }
+            .thenBy { it.cause }.thenBy { it.producer })
+        if (movement != null) {
+            val engine = requireNotNull(task)
+            val context = requireNotNull(live.task.task)
+            if (engine.apply(context, TaskEvent.InvalidateInstructionForMovement, live.world, now)) {
+                scheduler?.bindTask(null, now)
+                invalidatedGuidance = movement
+                return evaluateIntervention(events, live.world)
+            }
+        }
+        return evaluateIntervention(events, live.world)
+    }
+
+    @Synchronized internal fun clarifyIntervention(): InterventionDiagnostic? {
+        val live = liveIntervention() ?: return null
+        val event = latestInterventionEvent ?: return null
+        if (latestInterventionState != live.task.state) return null
+        return evaluateIntervention(listOf(event), live.world, explicit = true)
+    }
+
+    @Synchronized internal fun authorizeIntervention(candidate: InterventionCandidate): AuthorizedIntervention? {
+        val live = liveIntervention() ?: return null
+        val rules = intervention ?: return null
+        if (rules.pendingCandidate() !== candidate || interventionAuthorization != null) return null
+        val now = live.world.evaluatedElapsedNs
+        val gate = InterventionSafetyGate(synthetic?.intervention?.authorization)
+        val authorized = gate.authorize(candidate, requireNotNull(live.task.task),
+            requireNotNull(live.task.step).policies, now)
+        val phase = if (authorized == null) InterventionDelivery.DENIED else InterventionDelivery.AUTHORIZED
+        if (!rules.transition(candidate, phase, now)) return null
+        interventionAuthorization = authorized
+        return authorized
+    }
+
+    @Synchronized internal fun acceptIntervention(authorized: AuthorizedIntervention): InterventionDispatchTicket? {
+        val live = liveIntervention() ?: return null
+        if (interventionAuthorization !== authorized || interventionTicket != null ||
+            intervention?.transition(authorized.candidate, InterventionDelivery.ACCEPTED, live.world.evaluatedElapsedNs)
+                != true) return null
+        return InterventionDispatchTicket(authorized).also { interventionTicket = it }
+    }
+
+    @Synchronized internal fun startIntervention(ticket: InterventionDispatchTicket): Boolean =
+        advanceInterventionDispatch(ticket, InterventionDelivery.START_COMMITTED)
+
+    @Synchronized internal fun acknowledgeIntervention(ticket: InterventionDispatchTicket,
+        phase: InterventionDelivery, reportedNs: Long): Boolean =
+        phase in interventionAcknowledgments && advanceInterventionDispatch(ticket, phase, reportedNs)
+
+    private fun advanceInterventionDispatch(ticket: InterventionDispatchTicket, phase: InterventionDelivery,
+        reportedNs: Long? = null): Boolean {
+        val live = liveIntervention() ?: return false
+        val now = live.world.evaluatedElapsedNs
+        if (interventionTicket !== ticket || (reportedNs != null && reportedNs !in 0..now)) return false
+        val accepted = intervention?.transition(ticket.authorized.candidate, phase, reportedNs ?: now) == true
+        pruneInterventionDispatch()
+        return accepted
+    }
+
     @Synchronized fun verificationDiagnostics(): VerificationDiagnostic? {
         val d = verificationDiagnostic ?: return null
         val context = d.request?.context ?: d.audit?.context
@@ -191,7 +289,7 @@ class SessionBoundary internal constructor(
         val snapshot = worldSnapshot() ?: return false
         val diagnostic = verifier.evaluate(request, task?.diagnostic()?.verification, cues, snapshot, snapshot.evaluatedElapsedNs)
         verificationDiagnostic = diagnostic
-        return taskEvent(request.context, TaskEvent.Verification(verifier.result(diagnostic)))
+        return taskEvent(request.context, TaskEvent.Verification(verifier.result(diagnostic)), diagnostic)
     }
 
     @Synchronized internal fun evaluateFinalAudit(request: FinalAuditRequest, cues: List<PhysicalCue>): Boolean {
@@ -200,7 +298,7 @@ class SessionBoundary internal constructor(
         val snapshot = worldSnapshot() ?: return false
         val diagnostic = verifier.audit(request, task?.diagnostic()?.audit, cues, snapshot, snapshot.evaluatedElapsedNs)
         verificationDiagnostic = diagnostic
-        return taskEvent(request.context, TaskEvent.Audit(verifier.auditResult(diagnostic)))
+        return taskEvent(request.context, TaskEvent.Audit(verifier.auditResult(diagnostic)), diagnostic)
     }
 
     private fun revalidate(snapshot: WorldSnapshot) {
@@ -209,12 +307,21 @@ class SessionBoundary internal constructor(
         val running = synthetic != null && goals?.diagnostic()?.status == GoalStatus.ACTIVATED
         if (!running) goals?.revalidate(snapshot)
         val active = task?.diagnostic()?.task
+        val before = if (intervention == null) null else task?.diagnostic()
         if (running && active != null && active.token == current.token &&
-            task?.apply(active, TaskEvent.Tick, snapshot, snapshot.evaluatedElapsedNs) == true)
+            task?.apply(active, TaskEvent.Tick, snapshot, snapshot.evaluatedElapsedNs) == true) {
             scheduler?.bindTask(null, snapshot.evaluatedElapsedNs)
+            before?.let { evaluateTaskIntervention(it, snapshot) }
+        }
+        reconcileIntervention(snapshot)
     }
 
-    @Synchronized internal fun taskEvent(context: TaskContext, event: TaskEvent): Boolean {
+    @Synchronized internal fun taskEvent(context: TaskContext, event: TaskEvent): Boolean =
+        taskEvent(context, event, null)
+
+    private fun taskEvent(context: TaskContext, event: TaskEvent, result: VerificationDiagnostic?): Boolean {
+        if (event == TaskEvent.InvalidateInstructionForMovement) return false
+        if (event == TaskEvent.RequestObservation && intervention?.allowsAnotherView() == false) return false
         if (synthetic == null || current.token != context.token || !admits(context.token) ||
             context.consent != cameraConsent(context.token) || goals?.diagnostic()?.ref != context.goal ||
             goals?.diagnostic()?.status != GoalStatus.ACTIVATED) return false
@@ -222,8 +329,13 @@ class SessionBoundary internal constructor(
         val now = nowNs()
         val snapshot = world?.refresh(ledger, now, current.token) ?: return false
         val engine = task ?: return false
+        val before = if (intervention == null) null else engine.diagnostic()
         val changed = engine.apply(context, event, snapshot, now)
-        if (changed) scheduler?.bindTask(engine.diagnostic().acquisition, now)
+        if (changed) {
+            scheduler?.bindTask(engine.diagnostic().acquisition, now)
+            reconcileIntervention(snapshot)
+            before?.let { evaluateTaskIntervention(it, snapshot, result) }
+        }
         return changed
     }
 
@@ -236,7 +348,9 @@ class SessionBoundary internal constructor(
         if(snapshot == null) return scheduler?.diagnostic()
         val at = maxOf(now,snapshot.evaluatedElapsedNs)
         scheduler?.bind(goals?.diagnostic(),active,cameraConsent(active),at)
-        val request = task?.diagnostic()?.acquisition
+        val request = task?.diagnostic()?.acquisition?.takeIf {
+            intervention?.allowsAnotherView() != false || it.purpose == AcquisitionPurpose.PRECONDITIONS
+        }
         if (synthetic != null && goals?.diagnostic()?.status == GoalStatus.ACTIVATED &&
             scheduler?.bindTask(request, at) != true) return scheduler?.diagnostic()
         return scheduler?.evaluate(snapshot,frame,resources,at)
@@ -292,6 +406,7 @@ class SessionBoundary internal constructor(
     @Synchronized fun pause(reason: ControlMessage = ControlMessage.PAUSED): CaptureSnapshot {
         if (current.state in setOf(CaptureState.READY, CaptureState.CAPTURING)) {
             verificationDiagnostic = null
+            fenceIntervention(InterventionCancellation.PAUSE)
             generation = Math.addExact(generation, 1)
             current = CaptureSnapshot(CaptureState.PAUSED, token(), reason)
             goals?.pause(token())
@@ -317,6 +432,8 @@ class SessionBoundary internal constructor(
 
     @Synchronized fun stop(): CaptureSnapshot {
         verificationDiagnostic = null
+        fenceIntervention(InterventionCancellation.STOP)
+        intervention = null
         generation = Math.addExact(generation, 1)
         consent = false
         task?.fence(TaskState.TERMINATED, TaskFailure.CANCELLED, nowNs())
@@ -343,6 +460,7 @@ class SessionBoundary internal constructor(
         if (cleanup) return cleanupFailed()
         if (current.token != token) return current
         verificationDiagnostic = null
+        fenceIntervention(InterventionCancellation.FAULT)
         generation = Math.addExact(generation, 1)
         consent = false
         current = CaptureSnapshot(
@@ -356,6 +474,8 @@ class SessionBoundary internal constructor(
 
     @Synchronized fun cleanupFailed(): CaptureSnapshot {
         verificationDiagnostic = null
+        fenceIntervention(InterventionCancellation.FAULT)
+        intervention = null
         generation = Math.addExact(generation, 1)
         consent = false
         task?.fence(TaskState.TERMINATED, TaskFailure.SENSOR_FAULT, nowNs())
@@ -383,7 +503,156 @@ class SessionBoundary internal constructor(
     private fun cameraConsent(token: CaptureToken) = ConsentContext("local-camera-consent", token.generation)
     private fun retireTask() {
         verificationDiagnostic = null
+        fenceIntervention(InterventionCancellation.CONTEXT)
         scheduler?.invalidate()
         if (task?.diagnostic()?.goal != null) task?.fence(TaskState.CANCELLED, TaskFailure.CANCELLED, nowNs())
+    }
+
+    private fun interventionContext(snapshot: WorldSnapshot): InterventionContext? {
+        val goal = goals?.diagnostic()?.takeIf { it.status == GoalStatus.ACTIVATED }?.spec ?: return null
+        val engine = task ?: return null
+        val diagnosis = engine.diagnostic()
+        val context = diagnosis.task ?: return null
+        if (goal.token != current.token || context.token != goal.token || context.goal != goal.ref ||
+            context.consent != cameraConsent(goal.token) || !permission || !consent || !foreground ||
+            current.state != CaptureState.CAPTURING || snapshot.evaluatedElapsedNs >= deadline) return null
+        return InterventionContext(diagnosis, goal.bindings.mapTo(mutableSetOf()) { it.objectId }, snapshot,
+            engine.interventionDeadline(), diagnosis.state == TaskState.AWAITING_DELIVERY, invalidatedGuidance)
+    }
+
+    private fun liveIntervention(): InterventionContext? {
+        if (intervention == null) return null
+        val snapshot = worldSnapshot() ?: return null
+        return interventionContext(snapshot)
+    }
+
+    private fun reconcileIntervention(snapshot: WorldSnapshot) {
+        val rules = intervention ?: return
+        val live = interventionContext(snapshot)
+        if (live == null) fenceIntervention(InterventionCancellation.CONTEXT)
+        else {
+            rules.reconcile(live, snapshot.evaluatedElapsedNs)
+            if (latestInterventionEvent?.context != live.task.task || latestInterventionState != live.task.state)
+                latestInterventionEvent = null
+            if (invalidatedGuidance?.context != live.task.task) invalidatedGuidance = null
+            pruneInterventionDispatch()
+        }
+    }
+
+    private fun evaluateIntervention(events: List<InterventionEvent>, snapshot: WorldSnapshot,
+        explicit: Boolean = false): InterventionDiagnostic? {
+        val rules = intervention ?: return null
+        val live = interventionContext(snapshot) ?: return null
+        return rules.evaluate(events, live, snapshot.evaluatedElapsedNs, explicit).also { decision ->
+            if (decision.relevant && decision.evidenceEligible && decision.reason != InterventionReason.SUPERSEDED) {
+                latestInterventionEvent = decision.event
+                latestInterventionState = live.task.state
+            }
+            pruneInterventionDispatch()
+        }
+    }
+
+    private fun evaluateTaskIntervention(before: TaskDiagnostic, snapshot: WorldSnapshot,
+        result: VerificationDiagnostic? = null) {
+        val live = interventionContext(snapshot) ?: return
+        val rules = synthetic?.intervention?.policy ?: return
+        val now = snapshot.evaluatedElapsedNs
+        val after = live.task
+        val context = after.task ?: return
+        val step = after.step ?: return
+        if (result?.outcome == VerificationOutcome.VERIFIED) return
+        val invalidated = after.verifiedSteps < before.verifiedSteps && after.failure == TaskFailure.VERIFICATION_FAILED
+        val failure = after.failure
+        if (result == null && !invalidated && (failure !in interventionFailures ||
+                failure == before.failure && after.acquisition === before.acquisition && after.state == before.state)) return
+        val acquisition = after.acquisition?.requirements.orEmpty()
+        val unresolved = when {
+            result?.audit != null -> listOf(Requirement(step.postcondition.item.role, Need.FINAL_OVERVIEW,
+                step.postcondition.item.id, diversity = Diversity(afterElapsedNs = result.audit.after.completedNs,
+                    captureClockDomain = result.audit.after.clockDomain)))
+            result?.request != null -> verificationInterventionRequirements(result, step)
+            acquisition.isNotEmpty() -> acquisition
+            invalidated -> listOf(Requirement(step.postcondition.item.role, Need.PHYSICAL_CONTAINMENT,
+                step.postcondition.item.id))
+            else -> after.requirements.filter { it.deficiency != Deficiency.SUFFICIENT }.map { it.requirement }
+        }
+        val origin = if (result == null) InterventionOrigin.TASK_ENGINE else InterventionOrigin.PHYSICAL_VERIFIER
+        val expires = minOf(live.phaseDeadlineNs, InterventionPolicy.deadline(now, rules.candidateLifetimeNs),
+            result?.request?.expiresNs ?: result?.audit?.expiresNs ?: Long.MAX_VALUE)
+        val trigger = when {
+            result != null || invalidated -> InterventionTrigger.VERIFICATION_FAILURE
+            else -> InterventionTrigger.INSUFFICIENT_EVIDENCE
+        }
+        val cause = "${context.task.id.takeLast(48)}/${context.task.revision}/${context.step.ordinal}/" +
+            "${context.attempt}/${after.acquisition?.sequence ?: 0}/${failure?.name}"
+        val proven = result?.provenContradictions.orEmpty().filter { proof ->
+            val cue = proof.cue
+            val conflicts = result?.provenContradictions.orEmpty().filter { it.cue.placement == cue.placement }
+            cue.kind != CueKind.WRONG_CONTAINER || conflicts.filter { it.cue.kind == cue.kind }
+                .map { it.cue.alternativeDestination }.distinct().size == 1
+        }
+        val events = if (proven.isNotEmpty()) proven.distinctBy { it.cue.kind to it.cue.placement }.map { proof ->
+            val cue = proof.cue
+            val kind = if (cue.kind == CueKind.WRONG_CONTAINER) InterventionTrigger.WRONG_DESTINATION else trigger
+            InterventionEvent(context, kind, cue.placement, cue.placement.item.id,
+                cue.capture.observationId, cue.capture.captureNs, now,
+                minOf(expires, proof.expiresNs),
+                rules.clock, origin, "PhysicalVerifier", proof.evidence, emptyList(),
+                InterventionEvidence.SUPPORTED_PHYSICAL, alternative = cue.alternativeDestination?.id,
+                appliesToEarlierPlacement = result?.audit != null)
+        } else {
+            val missing = result?.unresolved?.mapTo(mutableSetOf()) { it.reason }.orEmpty()
+            listOf(InterventionEvent(context, trigger, step.postcondition, step.postcondition.item.id,
+                cause, result?.evaluatedNs ?: now, now, expires, rules.clock, origin, origin.name,
+                after.requirements.flatMap { it.dependencies }.distinct(), unresolved,
+                if (invalidated) InterventionEvidence.INVALIDATED_CERTIFICATE else InterventionEvidence.UNRESOLVED,
+                missing = missing))
+        }
+        evaluateIntervention(events, snapshot)
+    }
+
+    private fun verificationInterventionRequirements(result: VerificationDiagnostic, step: TaskStep): List<Requirement> {
+        val request = requireNotNull(result.request)
+        val after = request.delivery.completed
+        val diversity = Diversity(afterElapsedNs = after.completedNs, captureClockDomain = after.clockDomain,
+            excludedObservations = request.excludedObservations)
+        return result.unresolved.map { failure ->
+            val entity = if (failure.kind == CueKind.DESTINATION_PHYSICAL_IDENTITY)
+                step.postcondition.destination else step.postcondition.item
+            val need = when (failure.kind) {
+                CueKind.ITEM_PHYSICAL_IDENTITY, CueKind.DESTINATION_PHYSICAL_IDENTITY -> Need.IDENTITY
+                CueKind.INFORMATIVE_VIEW -> Need.INFORMATIVE_VIEW
+                CueKind.CURRENT_MAPPING -> Need.GEOMETRY
+                CueKind.PHYSICAL_CONTINUITY, CueKind.SCENE_CORRESPONDENCE -> Need.PHYSICAL_CONTINUITY
+                CueKind.QUALITY_ADEQUATE -> Need.CAPTURE_QUALITY
+                else -> Need.PHYSICAL_CONTAINMENT
+            }
+            Requirement(entity.role, need, entity.id, diversity = diversity)
+        }.distinct()
+    }
+
+    private fun fenceIntervention(reason: InterventionCancellation) {
+        intervention?.fence(reason)
+        latestInterventionEvent = null
+        latestInterventionState = null
+        invalidatedGuidance = null
+        pruneInterventionDispatch()
+    }
+
+    private fun pruneInterventionDispatch() {
+        val pending = intervention?.pendingCandidate()
+        if (pending == null || interventionAuthorization?.candidate !== pending) {
+            interventionAuthorization = null
+            interventionTicket = null
+        }
+    }
+
+    private companion object {
+        val interventionAcknowledgments = setOf(InterventionDelivery.STARTED, InterventionDelivery.COMPLETED,
+            InterventionDelivery.INTERRUPTED, InterventionDelivery.UNKNOWN, InterventionDelivery.CANCELLED_BEFORE_START)
+        val interventionFailures = setOf(TaskFailure.MISSING_EVIDENCE, TaskFailure.EXPIRED_EVIDENCE,
+            TaskFailure.AMBIGUOUS_IDENTITY, TaskFailure.POOR_QUALITY, TaskFailure.OCCLUDED, TaskFailure.TRACK_LOST,
+            TaskFailure.CAMERA_MOVED, TaskFailure.SPATIAL_INVALID, TaskFailure.UNKNOWN_DELIVERY,
+            TaskFailure.RETRY_EXHAUSTED, TaskFailure.RESOURCE_EXHAUSTED, TaskFailure.CONTRADICTION)
     }
 }

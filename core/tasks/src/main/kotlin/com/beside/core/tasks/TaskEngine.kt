@@ -62,6 +62,7 @@ internal class TaskEngine(private val session: EvidenceSession, private val star
     private var recoverAfter = startedNs
 
     private val step get() = plan?.steps?.getOrNull(index)
+    fun interventionDeadline() = minOf(until, sessionUntil)
     private fun context(): TaskContext? = goal?.let { g -> step?.let {
         TaskContext(g.token, g.ref, RevisionRef("task-${session.processNamespace}-${session.number}-$serial", revision),
             it.id, attempt, g.consent)
@@ -117,6 +118,9 @@ internal class TaskEngine(private val session: EvidenceSession, private val star
         if (event == TaskEvent.Tick) return tick(world, now).also { if (it) assessmentNs = now }
         if (now >= until || now >= sessionUntil) return false
         val accepted = when (event) {
+            TaskEvent.InvalidateInstructionForMovement ->
+                state in setOf(TaskState.AWAITING_AUTHORIZATION, TaskState.AWAITING_DELIVERY) &&
+                    route(TaskFailure.SPATIAL_INVALID, now)
             TaskEvent.Evaluate -> state == TaskState.EVIDENCE_ACQUISITION && evaluate(world, now)
             TaskEvent.Prepare -> state == TaskState.DECISION_READY && prepare(world, now)
             is TaskEvent.Authorization -> authorize(event, world, now)

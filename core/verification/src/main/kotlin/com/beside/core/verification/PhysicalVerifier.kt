@@ -47,14 +47,19 @@ internal data class ExperimentalVerificationPolicy(val reference: String, val fr
     init { require(maxCues in 1..512 && expiresNs > 0) }
 }
 
+internal class ProvenPhysicalContradiction(val cue: PhysicalCue, evidence: Collection<EvidenceId>, val expiresNs: Long) {
+    val evidence = immutable(evidence.distinct())
+}
+
 class VerificationDiagnostic internal constructor(val request: VerificationRequest?, val audit: FinalAuditRequest?,
     val outcome: VerificationOutcome, cues: Collection<PhysicalCue>, unresolved: Collection<UnresolvedCue>,
     val certificate: VerificationSeal?, val evaluatedNs: Long, val latencyNs: Long,
-    val dependencyCheckNs: Long) {
+    val dependencyCheckNs: Long, provenContradictions: Collection<ProvenPhysicalContradiction> = emptyList()) {
     val cues = immutable(cues)
     val unresolved = immutable(unresolved.distinct())
     val observations = immutable(cues.map { it.capture }.distinct())
     val contradictions = immutable(cues.filter { it.kind in PhysicalVerifier.negative })
+    internal val provenContradictions = immutable(provenContradictions)
     val nativePhysicalProducersAvailable = false
     fun schedulerRequirements(): List<Requirement> {
         val r = request ?: return emptyList()
@@ -175,7 +180,7 @@ internal class PhysicalVerifier(private val policy: ExperimentalVerificationPoli
             missing += UnresolvedCue(null,MissingReason.PROVENANCE)
         val dependencyNs = System.nanoTime() - dependencyStart
         val validInput = missing.isEmpty()
-        var positiveContradiction = false
+        val proven = arrayListOf<ProvenPhysicalContradiction>()
         for (placement in placements) {
             val own = cues.filter { it.placement == placement }
             val groups = own.groupBy { it.capture.observationId }
@@ -191,8 +196,16 @@ internal class PhysicalVerifier(private val policy: ExperimentalVerificationPoli
             if (!conflict && identity.all { it in kinds } && CueKind.QUALITY_ADEQUATE in kinds &&
                 kinds.any { it in negative } && CueKind.CURRENT_MAPPING in kinds &&
                 CueKind.SCENE_CORRESPONDENCE in kinds &&
-                setOf(CueKind.COMPLETE_ITEM_OUTLINE,CueKind.OPENING,CueKind.BASE,CueKind.RIM).all { it in kinds })
-                positiveContradiction = true
+                setOf(CueKind.COMPLETE_ITEM_OUTLINE,CueKind.OPENING,CueKind.BASE,CueKind.RIM).all { it in kinds }) {
+                val evidence = current.flatMap { cue -> cue.dependencies.map { it.evidence } } +
+                    listOf(placement.item, placement.destination).mapNotNull {
+                        world.objects[it.id]?.currentGeometry?.record?.evidence?.id
+                    }
+                val expiry = minOf(until, p.expiresNs, current.minOf { it.expiresNs })
+                proven.addAll(current.filter { it.kind in negative }.map {
+                    ProvenPhysicalContradiction(it, evidence, expiry)
+                })
+            }
             if (audit == null) {
                 val changed = current.filter { it.kind == CueKind.INFORMATIVE_VIEW }
                 if (changed.none { edge ->
@@ -219,7 +232,7 @@ internal class PhysicalVerifier(private val policy: ExperimentalVerificationPoli
                 cues.map { it.capture.observationId }.distinct().size != 1)) missing += UnresolvedCue(null,MissingReason.COVERAGE)
         val outcome = when {
             !validInput -> VerificationOutcome.UNKNOWN
-            positiveContradiction && missing.none { it.reason in setOf(MissingReason.CONTINUITY,MissingReason.DEPENDENCY) } -> VerificationOutcome.CONTRADICTED
+            proven.isNotEmpty() && missing.none { it.reason in setOf(MissingReason.CONTINUITY,MissingReason.DEPENDENCY) } -> VerificationOutcome.CONTRADICTED
             missing.isEmpty() -> VerificationOutcome.VERIFIED
             else -> VerificationOutcome.UNKNOWN
         }
@@ -230,7 +243,8 @@ internal class PhysicalVerifier(private val policy: ExperimentalVerificationPoli
                 world.objects[it.id]?.currentGeometry?.record?.expiresElapsedNs ?: now } ?: now)
         return VerificationDiagnostic(r,audit,outcome,cues,missing,
             if (outcome == VerificationOutcome.VERIFIED && expiry > now) seal(expiry) else null,
-            now,System.nanoTime()-start,dependencyNs)
+            now,System.nanoTime()-start,dependencyNs,
+            proven.takeIf { outcome == VerificationOutcome.CONTRADICTED }.orEmpty())
     }
 
     internal fun dependenciesValid(cues: List<PhysicalCue>, world: WorldSnapshot, now: Long): Boolean =

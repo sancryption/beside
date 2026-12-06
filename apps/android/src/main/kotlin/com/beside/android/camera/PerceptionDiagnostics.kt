@@ -109,6 +109,25 @@ internal fun PerceptionDiagnostics(camera: SessionCamera, live: Boolean, state: 
                         verification.certificate?.let { Text("Certificate world r${it.worldRevision} · expiry ${it.expiresNs} · ${it.dependencies}") }
                     }
                     Text("TSK-001 · task engine", style = MaterialTheme.typography.titleSmall)
+                    Text("PRO-001 · intervention diagnostics", style = MaterialTheme.typography.titleSmall)
+                    val intervention = camera.interventionDiagnostics()
+                    if (intervention == null) Text("Production intervention policy unavailable.")
+                    else {
+                        Text("Synthetic evaluation · ${intervention.policy} · ${intervention.origin}")
+                        Text("${intervention.trigger} · cause ${intervention.cause} · producer ${intervention.producer}")
+                        Text("${intervention.context?.goal} · ${intervention.context?.task} · entity ${intervention.affectedEntity?.sequence}")
+                        Text("Evidence eligible ${intervention.evidenceEligible} · goal relevant ${intervention.relevant} · ${intervention.evidenceQuality}")
+                        Text("Predicates ${intervention.affectedPredicates} · evidence ${intervention.evidenceApplicability} · unresolved ${intervention.missing}")
+                        intervention.evidence.take(16).forEach { Text(it.description()) }
+                        intervention.terms?.let {
+                            Text("Utility ${it.expectedUtility} · relevance ${it.goalRelevance} · evidence ${it.evidenceQuality} · urgency ${it.urgency}")
+                            Text("Interruption cost ${it.interruptionCost} · repetition cost ${it.repetitionCost} · score ${it.score}")
+                        }
+                        Text("Frequency ${intervention.frequency} · another view ${intervention.allowsAnotherView}")
+                        Text("${intervention.modality} · ${intervention.reason} · cooldown through ${intervention.cooldownUntilNs ?: "—"} ns")
+                        Text("Authorization and delivery ${intervention.delivery ?: "—"} · cancellation ${intervention.cancellation ?: "—"}")
+                        Text("Evaluation ${ms(intervention.evaluationNs)} · event to decision ${ms(intervention.eventToDecisionNs)}")
+                    }
                     camera.taskDiagnostics()?.let { task ->
                         Text("${task.family ?: goal?.requirements?.family ?: "No task family"} · ${task.state} · ${task.decision}")
                         Text(if (task.synthetic) "Synthetic execution" else "Production execution blocked by identity, freshness and operational policy")
