@@ -261,7 +261,12 @@ internal class TaskEngine(private val session: EvidenceSession, private val star
         val requirements = selected.flatMap { s ->
             listOf(s.postcondition.item, s.postcondition.destination).flatMap { b ->
                 listOf(Requirement(b.role, Need.GEOMETRY, b.id, diversity = diversity),
-                    Requirement(b.role, Need.TEXT, b.id, b.role.label, diversity))
+                    Requirement(b.role, Need.TEXT, b.id, b.role.label, diversity)) +
+                    listOf(Need.IDENTITY, Need.PHYSICAL_CONTAINMENT, Need.INFORMATIVE_VIEW,
+                        Need.PHYSICAL_CONTINUITY, Need.CAPTURE_QUALITY).map {
+                        Requirement(b.role, it, b.id, diversity = diversity)
+                    } + if (purpose == AcquisitionPurpose.FINAL_OVERVIEW)
+                        listOf(Requirement(b.role, Need.FINAL_OVERVIEW, b.id, diversity = diversity)) else emptyList()
             }
         }.distinct()
         if (!charge(AttemptKind.ACQUISITION)) return route(TaskFailure.RETRY_EXHAUSTED, now)
@@ -293,17 +298,21 @@ internal class TaskEngine(private val session: EvidenceSession, private val star
             return route(result.failure, now)
         }
         result as VerificationResult.Verified
+        val seal = result.seal ?: return false
+        if (seal.request !== request || !seal.applicable(world, now) || result.expiresNs != seal.expiresNs) return false
         if (result.request !== request || world.capacityExhausted || certificates.size != index ||
             result.policy != refs.verification || result.placement != step!!.postcondition ||
             result.expiresNs <= now || result.expiresNs > sessionUntil || !result.informativeChangedView) return false
         val required = step!!.completion.filter { it.kind != RequirementKind.FINAL_COHERENT_COVERAGE }
         val ids = coverage(result.coverage, required, world) ?: return false
+        if (ids.toSet() != seal.dependencies.filter { it.role == com.beside.core.verification.DependencyRole.CURRENT }
+                .map { it.evidence }.toSet()) return false
         if (!verificationEvidence.containsAll(ids) || !historicalApplicable(request.dependencies, world)) return false
         val captures = observations(ids, request.delivery.completed, request.excludedObservations, world) ?: return false
         if (captures.map { it.captureNs }.distinct().size < step!!.observationPolicy.distinctViews ||
             !currentEntities(step!!, world)) return false
         val scene = sceneDependencies(request.step, world) ?: return false
-        certificates.add(PlacementCertificate(request, captures, ids, scene, result.expiresNs))
+        certificates.add(PlacementCertificate(request, captures, ids, scene, result.expiresNs, seal))
         candidate = null
         verification = null
         verificationEvidence = emptyList()
@@ -341,7 +350,11 @@ internal class TaskEngine(private val session: EvidenceSession, private val star
             result.policy != refs.verification || !result.coherentOverview) return false
         val invalid = certificates.indexOfFirst { !applicable(it,world,now) }
         if (invalid >= 0) return rewind(invalid, now)
+        val seal = result.seal ?: return false
+        if (seal.audit !== request || !seal.applicable(world, now)) return false
         val ids = coverage(result.coverage, request.mandatory, world) ?: return false
+        if (ids.toSet() != seal.dependencies.filter { it.role == com.beside.core.verification.DependencyRole.CURRENT }
+                .map { it.evidence }.toSet()) return false
         val excluded = certificates.flatMap { c -> c.observations.map { it.observationId } +
             c.request.excludedObservations }.distinct()
         val captures = observations(ids, request.after, excluded, world) ?: return false
@@ -534,6 +547,7 @@ internal class TaskEngine(private val session: EvidenceSession, private val star
 
     private fun applicable(c: PlacementCertificate, world: WorldSnapshot, now: Long) =
         !world.capacityExhausted && now < c.expiresNs && c.request.context.token == goal!!.token &&
+            c.verificationSeal?.applicable(world, now) == true &&
             c.request.context.goal == goal!!.ref && c.dependencies.all { supported(it, world) } &&
             c.sceneDependencies == sceneDependencies(c.request.step, world) &&
             c.sceneDependencies.all { supported(it, world) } &&
