@@ -12,8 +12,9 @@ import com.beside.core.world_model.*
 import com.beside.core.goals.*
 import com.beside.core.evidence.RevisionRef
 import com.beside.core.scheduler.*
+import com.beside.core.tasks.*
 
-/** Implementation-local capture shell; does not activate a GoalSpec or TaskStep. */
+/** Implementation-local capture lifecycle, separate from deterministic task progression. */
 enum class CaptureState { INACTIVE, READY, CAPTURING, PAUSED, FAULT }
 enum class TaskCategory {
     BOUNDED_TABLETOP, NAVIGATION, ROAD_CROSSING, COLLISION_CLEARANCE, EMERGENCY,
@@ -46,12 +47,19 @@ data class DevelopmentCapturePolicy(
     }
 }
 
+internal data class SyntheticSessionPolicies(val goal: SyntheticGoalAuthorization, val task: SyntheticTaskAuthority,
+    val freshness: FreshnessPolicy, val scheduler: SchedulerPolicy? = null)
+
 /** Serialized control fence shared by capture admission and all UI state feedback. */
-class SessionBoundary(
+class SessionBoundary internal constructor(
     private val nowNs: () -> Long,
-    private val policy: DevelopmentCapturePolicy = DevelopmentCapturePolicy(),
-    private val namespace: String = UUID.randomUUID().toString(),
+    private val policy: DevelopmentCapturePolicy,
+    private val namespace: String,
+    private val synthetic: SyntheticSessionPolicies?,
 ) {
+    constructor(nowNs: () -> Long, policy: DevelopmentCapturePolicy = DevelopmentCapturePolicy(),
+        namespace: String = UUID.randomUUID().toString()) : this(nowNs, policy, namespace, null)
+
     private var counter = 0L
     private var generation = 0L
     private var permission = false
@@ -63,6 +71,7 @@ class SessionBoundary(
     private var world: SessionWorldModel? = null
     private var goals: GoalManager? = null
     private var scheduler: PerceptionScheduler? = null
+    private var task: TaskEngine? = null
 
     @Synchronized fun snapshot(): CaptureSnapshot = current
 
@@ -73,9 +82,10 @@ class SessionBoundary(
         consent = false
         current = CaptureSnapshot(CaptureState.READY, token(), ControlMessage.SESSION_READY)
         evidence = EvidenceLedger(EvidenceSession(token()))
-        world = SessionWorldModel(EvidenceSession(token()))
-        goals = GoalManager(token())
-        scheduler = PerceptionScheduler(EvidenceSession(token()))
+        world = SessionWorldModel(EvidenceSession(token()), synthetic?.freshness ?: UnresolvedFreshness)
+        goals = GoalManager(token(), synthetic?.goal)
+        scheduler = PerceptionScheduler(EvidenceSession(token()), synthetic?.scheduler)
+        task = TaskEngine(EvidenceSession(token()), nowNs(), synthetic?.task)
         return current
     }
 
@@ -127,7 +137,7 @@ class SessionBoundary(
             is NormalizedEvidence.Batch -> {
                 if (normalized.capture.token != token) return AdmissionResult(rejection = EvidenceRejection.INVALID_CONTEXT)
                 ledger.admit(token, normalized.records, nowNs, ::authorized).also {
-                    if (it.rejection == null) world?.refresh(ledger, nowNs(), current.token)?.let { snapshot -> goals?.revalidate(snapshot) }
+                    if (it.rejection == null) world?.refresh(ledger, nowNs(), current.token)?.let(::revalidate)
                 }
             }
             is NormalizedEvidence.Rejected -> {
@@ -141,7 +151,7 @@ class SessionBoundary(
     @Synchronized fun worldSnapshot(): WorldSnapshot? {
         val ledger = evidence ?: return null
         current.token?.let { admits(it) }
-        return world?.refresh(ledger, nowNs(), current.token)?.also { goals?.revalidate(it) }
+        return world?.refresh(ledger, nowNs(), current.token)?.also(::revalidate)
     }
 
     @Synchronized fun invalidateWorldGeometry(reason: InvalidationReason, tableOnly: Boolean = false) {
@@ -153,6 +163,35 @@ class SessionBoundary(
     @Synchronized fun goalDiagnostics(): GoalDiagnostic? { worldSnapshot(); return goals?.diagnostic() }
     @Synchronized fun goalPredecessor(): GoalDiagnostic? = goals?.predecessor()
     @Synchronized fun schedulerDiagnostics(): SchedulerDiagnostic? = scheduler?.diagnostic()
+    @Synchronized fun taskDiagnostics(): TaskDiagnostic? {
+        if (synthetic != null) worldSnapshot()
+        return task?.diagnostic()
+    }
+
+    private fun revalidate(snapshot: WorldSnapshot) {
+        // An experimental active task revalidates its exact action and certificate dependencies.
+        // A new world revision alone does not revoke the goal needed to collect post-action evidence.
+        val running = synthetic != null && goals?.diagnostic()?.status == GoalStatus.ACTIVATED
+        if (!running) goals?.revalidate(snapshot)
+        val active = task?.diagnostic()?.task
+        if (running && active != null && active.token == current.token &&
+            task?.apply(active, TaskEvent.Tick, snapshot, snapshot.evaluatedElapsedNs) == true)
+            scheduler?.bindTask(null, snapshot.evaluatedElapsedNs)
+    }
+
+    @Synchronized internal fun taskEvent(context: TaskContext, event: TaskEvent): Boolean {
+        if (synthetic == null || current.token != context.token || !admits(context.token) ||
+            context.consent != cameraConsent(context.token) || goals?.diagnostic()?.ref != context.goal ||
+            goals?.diagnostic()?.status != GoalStatus.ACTIVATED) return false
+        val ledger = evidence ?: return false
+        val now = nowNs()
+        val snapshot = world?.refresh(ledger, now, current.token) ?: return false
+        val engine = task ?: return false
+        val changed = engine.apply(context, event, snapshot, now)
+        if (changed) scheduler?.bindTask(engine.diagnostic().acquisition, now)
+        return changed
+    }
+
     /** Metadata evaluation only. Production policy remains unresolved, so this cannot dispatch native work. */
     @Synchronized fun schedulePerception(frame: SchedulerFrame?, resources: SchedulerResources): SchedulerDiagnostic? {
         val active = current.token ?: return scheduler?.diagnostic()
@@ -160,28 +199,43 @@ class SessionBoundary(
         if (!admits(active)) { scheduler?.invalidate(); return scheduler?.diagnostic() }
         val snapshot = if(scheduler?.diagnostic()?.policy == null) world?.snapshot() else worldSnapshot()
         if(snapshot == null) return scheduler?.diagnostic()
-        scheduler?.bind(goals?.diagnostic(),active,ConsentContext("local-camera-consent",active.generation),now)
-        return scheduler?.evaluate(snapshot,frame,resources,maxOf(now,snapshot.evaluatedElapsedNs))
+        val at = maxOf(now,snapshot.evaluatedElapsedNs)
+        scheduler?.bind(goals?.diagnostic(),active,cameraConsent(active),at)
+        val request = task?.diagnostic()?.acquisition
+        if (synthetic != null && goals?.diagnostic()?.status == GoalStatus.ACTIVATED &&
+            scheduler?.bindTask(request, at) != true) return scheduler?.diagnostic()
+        return scheduler?.evaluate(snapshot,frame,resources,at)
     }
     @Synchronized fun submitGoal(text: String, category: TaskCategory = TaskCategory.BOUNDED_TABLETOP): GoalDiagnostic? {
         val active = current.token ?: return null
         if (!admits(active)) return goals?.diagnostic()
-        return worldSnapshot()?.let { goals?.receive(text,it,category) }
+        return worldSnapshot()?.let {
+            retireTask()
+            goals?.receive(text,it,category)
+        }
     }
     @Synchronized fun cancelGoal(ref: RevisionRef): GoalDiagnostic? {
-        if(goals?.diagnostic()?.ref == ref) scheduler?.invalidate()
+        if(goals?.diagnostic()?.ref == ref) retireTask()
         return goals?.cancel(ref)
     }
     @Synchronized fun modifyGoal(ref: RevisionRef, text: String): GoalDiagnostic? {
         val active = current.token ?: return null
         if (!admits(active)) return goals?.diagnostic()
-        return worldSnapshot()?.let { goals?.modify(ref,text,it) }
+        return worldSnapshot()?.let {
+            val previous = goals?.diagnostic()?.ref
+            goals?.modify(ref,text,it).also { modified -> if (modified?.ref != previous) retireTask() }
+        }
     }
     @Synchronized fun activateGoal(ref: RevisionRef): GoalDiagnostic? {
         val active = current.token ?: return null
         val authorized = admits(active)
-        return worldSnapshot()?.let { goals?.activate(ref,it,
-            if(authorized) ConsentContext("local-camera-consent",active.generation) else null) }
+        return worldSnapshot()?.let {
+            val consent = cameraConsent(active)
+            goals?.activate(ref,it,if (authorized && current.token == active) consent else null).also { result ->
+                if (authorized && current.token == active)
+                    task?.bind(result, active, consent, it.evaluatedElapsedNs)
+            }
+        }
     }
     @Synchronized fun validateGoal(ref: RevisionRef, expectedWorldRevision: Long,
         policies: Set<String>, bindings: Map<EntityRole,WorldObjectId>): GoalDiagnostic? {
@@ -189,12 +243,12 @@ class SessionBoundary(
         val authorized = admits(active)
         val snapshot = worldSnapshot() ?: return null
         return goals?.validate(ref,expectedWorldRevision,snapshot,
-            if (authorized) ConsentContext("local-camera-consent",active.generation) else null,
+            if (authorized) cameraConsent(active) else null,
             authorized && GoalSafetyPolicy.permits(TaskCategory.BOUNDED_TABLETOP),policies,bindings)
     }
     @Synchronized fun requestGoalScope(ref: RevisionRef, budget: BudgetPolicy?): GoalDiagnostic? {
         val active = current.token ?: return null
-        return goals?.requestScope(ref, if(admits(active)) ConsentContext("local-camera-consent",active.generation) else null,
+        return goals?.requestScope(ref, if(admits(active)) cameraConsent(active) else null,
             budget,nowNs())
     }
     @Synchronized fun evidenceForObservation(observationId: String): List<EvidenceRecord> =
@@ -206,6 +260,11 @@ class SessionBoundary(
             current = CaptureSnapshot(CaptureState.PAUSED, token(), reason)
             goals?.pause(token())
             scheduler?.invalidate()
+            task?.fence(TaskState.SUSPENDED, when (reason) {
+                ControlMessage.PERMISSION_REQUIRED -> if (consent) TaskFailure.PERMISSION_LOST else TaskFailure.CONSENT_REVOKED
+                ControlMessage.CAPTURE_EXPIRED -> TaskFailure.TIMEOUT
+                else -> TaskFailure.CANCELLED
+            }, nowNs())
         }
         return current
     }
@@ -223,6 +282,7 @@ class SessionBoundary(
     @Synchronized fun stop(): CaptureSnapshot {
         generation = Math.addExact(generation, 1)
         consent = false
+        task?.fence(TaskState.TERMINATED, TaskFailure.CANCELLED, nowNs())
         goals?.delete()
         scheduler?.close()
         scheduler = null
@@ -235,6 +295,13 @@ class SessionBoundary(
         return current
     }
 
+    @Synchronized fun deleteSession(): CaptureSnapshot = stop().also { task = null }
+
+    @Synchronized fun revokeCameraConsent(): CaptureSnapshot {
+        consent = false
+        return pause(ControlMessage.PERMISSION_REQUIRED)
+    }
+
     @Synchronized fun fail(token: CaptureToken, cleanup: Boolean = false): CaptureSnapshot {
         if (cleanup) return cleanupFailed()
         if (current.token != token) return current
@@ -245,12 +312,14 @@ class SessionBoundary(
         )
         goals?.pause(token())
         scheduler?.invalidate()
+        task?.fence(TaskState.SUSPENDED, TaskFailure.SENSOR_FAULT, nowNs())
         return current
     }
 
     @Synchronized fun cleanupFailed(): CaptureSnapshot {
         generation = Math.addExact(generation, 1)
         consent = false
+        task?.fence(TaskState.TERMINATED, TaskFailure.SENSOR_FAULT, nowNs())
         goals?.delete()
         scheduler?.close()
         scheduler = null
@@ -272,4 +341,9 @@ class SessionBoundary(
     }
 
     private fun token() = CaptureToken(namespace, counter, generation)
+    private fun cameraConsent(token: CaptureToken) = ConsentContext("local-camera-consent", token.generation)
+    private fun retireTask() {
+        scheduler?.invalidate()
+        if (task?.diagnostic()?.goal != null) task?.fence(TaskState.CANCELLED, TaskFailure.CANCELLED, nowNs())
+    }
 }

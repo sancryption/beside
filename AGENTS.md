@@ -1,5 +1,9 @@
 # Beside engineering instructions
 
+## TSK-001 owner continuation release — 2026-12-06
+
+SCH-001 PR #24 merged at `0b5d42c`. The owner released bounded deterministic task orchestration on `feature/tsk-001` for PACK-A and SORT-B, with isolated synthetic policies and verification interfaces. Production identity, freshness, active-context admission, communication, physical verification and finite operational policy remain unresolved. VER/PRO/AUD/CLD/INT/EVAL are outside this release. Preserve public visibility, all 22 IDs, historical failures and latency misses. Update private Volume 1 Chapter 21 outside Git. Open a draft PR, run both CI workflows and keep review required before merge. See `docs/tsk-001.md`.
+
 ## SCH-001 owner continuation release — 2026-12-05
 
 GOAL-001 PR #23 merged at `9370b8f`. The owner explicitly released SCH-001 on `feature/sch-001`: bounded deterministic goal-conditioned acquisition, evidence analysis/suppression, versioned experimental utility, finite session accounting, cancellation/resource ownership, diagnostics and matched synthetic replay. Production identity/freshness/operational policies remain unresolved; compiled goals do not authorize execution. No TSK/VER/PRO/AUD/CLD work is released. Update private Volume 1 Chapter 20 outside Git. Preserve public visibility, all 22 IDs, earlier failures and latency misses. Review and CI are required; do not automatically merge. See `docs/sch-001.md`.

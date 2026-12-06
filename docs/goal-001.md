@@ -1,5 +1,7 @@
 # GOAL-001: bounded goal compilation and validation
 
+TSK-001 has a subsequent owner release documented in [TSK-001](tsk-001.md). Scope statements below record this increment at the time it was developed.
+
 Owner release: 2026-12-05, from PR #22 baseline `e7eebb3`. IN_PROGRESS; this is an implementation increment, not device, architecture or demonstration acceptance.
 
 ## Executable boundary

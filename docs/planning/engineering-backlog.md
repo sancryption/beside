@@ -6,7 +6,9 @@ Status: ARC-001 ACTIVE; third package accepted as working baseline with explicit
 
 ## Priority proposal
 
-[SCH-001](../sch-001.md) is owner-released and IN_PROGRESS from GOAL-001 PR #23 (`9370b8f`). Bounded scheduling, experimental ranking, finite budget accounting and synthetic comparisons are implemented; production dispatch and operational policy/device acceptance remain blocked. Earlier unreleased-SCH statements describe historical scope. TSK/VER/PRO/AUD/CLD remain unreleased.
+[SCH-001](../sch-001.md) is owner-released and IN_PROGRESS from GOAL-001 PR #23 (`9370b8f`). Bounded scheduling, experimental ranking, finite budget accounting and synthetic comparisons are implemented; production dispatch and operational policy/device acceptance remain blocked. SCH-001 merged through PR #24 (`0b5d42c`). Earlier unreleased-SCH statements describe historical scope.
+
+[TSK-001](../tsk-001.md) is owner-released and IN_PROGRESS. PACK-A and SORT-B exercise deterministic task control under isolated synthetic policies. VER/PRO/AUD/CLD/INT/EVAL remain outside this release. Production execution and acceptance remain pending.
 
 [SPA-001](../spa-001.md) is IN_PROGRESS with same-capture IMAGE candidates and an independently exercised TABLE geometry foundation. Physical calibration and acceptance remain pending.
 
