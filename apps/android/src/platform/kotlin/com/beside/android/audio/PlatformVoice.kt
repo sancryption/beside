@@ -15,6 +15,7 @@ import android.speech.tts.UtteranceProgressListener
 import android.util.Log
 import com.beside.core.safety.RecognitionTurn
 import com.beside.core.safety.VoiceTicket
+import java.util.ArrayList
 import java.util.Locale
 
 internal fun createVoiceEngine(context: Context): VoiceEngine = PlatformVoice(context.applicationContext)
@@ -70,8 +71,13 @@ private class PlatformVoice(private val context: Context) : VoiceEngine {
                 }
                 override fun onResults(results: Bundle?) = current {
                     destroyInput()
-                    events.result(results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                        ?.take(3).orEmpty())
+                    val alternatives = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                        ?.take(3).orEmpty()
+                    // Diagnose known-command ambiguity without retaining transcript text.
+                    val normalized = alternatives.map { it.trim().lowercase(Locale.ROOT).trimEnd('.', '?', '!') }
+                    Log.i("BesideVoice", "Recognition candidates=${alternatives.size}; " +
+                        "repeat matches=${normalized.count { it == "repeat" }}; help matches=${normalized.count { it == "help" }}")
+                    events.result(alternatives)
                 }
                 override fun onError(error: Int) = current {
                     Log.w("BesideVoice", "Recognition service error: $error")
@@ -90,12 +96,19 @@ private class PlatformVoice(private val context: Context) : VoiceEngine {
                         android.os.SystemClock.elapsedRealtimeNanos() < turn.deadlineNs) action()
                 }
             })
-            active.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
                 .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
                 .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-                .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3))
+                .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+            if (Build.VERSION.SDK_INT >= 33) {
+                // Hints aid recognition only; the deterministic interpreter still validates every alternative.
+                intent.putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, ArrayList(listOf(
+                    "repeat", "help", "stop", "hold the session", "continue the session", "cancel the request",
+                    "start the packing task", "start the sorting task")))
+            }
+            active.startListening(intent)
         } catch (failure: RuntimeException) {
             Log.w("BesideVoice", "Recognition setup failed: ${failure.javaClass.simpleName}")
             destroyInput()
