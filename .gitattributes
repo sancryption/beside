@@ -4,3 +4,4 @@
 *.png binary
 *.jpg binary
 *.pdf binary
+research/experiments/aud-001-host-2026-12-06/asr.tsv whitespace=-blank-at-eol

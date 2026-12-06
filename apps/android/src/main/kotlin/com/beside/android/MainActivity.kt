@@ -30,6 +30,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
+import com.beside.android.audio.VoiceController
+import com.beside.android.audio.VoiceState
 import com.beside.android.camera.SessionCamera
 import com.beside.android.camera.PerceptionDiagnostics
 import com.beside.android.ui.*
@@ -39,6 +41,13 @@ class MainActivity : ComponentActivity() {
     private val developmentPolicy = DevelopmentCapturePolicy()
     private val boundary = SessionBoundary(SystemClock::elapsedRealtimeNanos, developmentPolicy)
     private lateinit var camera: SessionCamera
+    private lateinit var voice: VoiceController
+    private var voiceState by mutableStateOf(VoiceState.IDLE)
+    private var voiceLevel by mutableFloatStateOf(0f)
+    private var microphoneConsent by mutableStateOf(false)
+    private var generalRecognitionConsent by mutableStateOf(false)
+    private var voiceToken by mutableStateOf<CaptureToken?>(null)
+    private var microphonePending: CaptureToken? = null
     private var snapshot by mutableStateOf(boundary.snapshot())
     private var foreground by mutableStateOf(false)
     private var systemMotion by mutableStateOf(true)
@@ -63,6 +72,20 @@ class MainActivity : ComponentActivity() {
         refresh()
     }
 
+    private val microphoneRequest = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val expected = microphonePending
+        microphonePending = null
+        if (expected != null && foreground && expected == boundary.snapshot().token) {
+            if (granted && voice.consent(expected, generalRecognitionConsent)) {
+                voiceToken = expected
+                voice.listen(expected)
+            } else {
+                voice.revoke()
+                voiceState = VoiceState.UNAVAILABLE
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
@@ -70,6 +93,10 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
         )
         camera = SessionCamera(this, this, boundary, developmentPolicy, ::refresh)
+        voice = VoiceController(this, boundary, { state, level ->
+            voiceState = state
+            voiceLevel = level
+        }, ::refreshAfterSpokenCommand)
         contentResolver.registerContentObserver(Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),
             false, animationSettings)
         setContent {
@@ -80,12 +107,20 @@ class MainActivity : ComponentActivity() {
                         when (snapshot.state) {
                             CaptureState.INACTIVE -> boundary.start()
                             CaptureState.PAUSED -> boundary.resume()
-                            CaptureState.READY, CaptureState.CAPTURING -> { boundary.pause(); camera.stop() }
+                            CaptureState.READY, CaptureState.CAPTURING -> pauseSession()
                             CaptureState.FAULT -> Unit
                         }
                         refresh()
                     }, onCamera = { if (snapshot.cameraConfirmed) preview = true else cameraConsent = true },
-                    onEnd = ::endSession, onMenu = { menu = true })
+                    onEnd = ::endSession, onMenu = { menu = true },
+                    voiceState = voiceState, voiceLevel = voiceLevel, onVoice = ::onVoice)
+                if (microphoneConsent) AlertDialog(
+                    onDismissRequest = { microphoneConsent = false },
+                    title = { Text("Use your microphone?") },
+                    text = { Text(if (BuildConfig.STRICT_OFFLINE_VOICE) "Speak starts a short, strictly offline listening turn. Beside does not save or upload recordings." else "Speak starts with on-device recognition. If it is unavailable, Android general recognition may send speech to its provider for online processing, even when offline is preferred. Beside does not save recordings. Choose strictly offline to prevent that fallback.") },
+                    confirmButton = { TextButton(onClick = { generalRecognitionConsent = !BuildConfig.STRICT_OFFLINE_VOICE; allowMicrophone() }) { Text(if (BuildConfig.STRICT_OFFLINE_VOICE) "Allow offline voice" else "Allow Android fallback") } },
+                    dismissButton = { TextButton(onClick = { if (BuildConfig.STRICT_OFFLINE_VOICE) microphoneConsent = false else { generalRecognitionConsent = false; allowMicrophone() } }) { Text(if (BuildConfig.STRICT_OFFLINE_VOICE) "Not now" else "Use strictly offline") } },
+                )
                 if (cameraConsent) Dialog(onDismissRequest = { cameraConsent = false }) {
                     Surface(color = BesideColors.Background, shape = MaterialTheme.shapes.extraLarge) {
                         Column(Modifier.fillMaxWidth()
@@ -128,7 +163,7 @@ class MainActivity : ComponentActivity() {
                                 camera.showPreview(view)
                             } }, modifier = Modifier.fillMaxWidth().height(280.dp))
                             TextButton(onClick = { preview = false }) { Text("Close preview") }
-                            TextButton(onClick = { boundary.pause(); camera.stop(); refresh() }) { Text("Pause camera and session") }
+                            TextButton(onClick = ::pauseSession) { Text("Pause camera and session") }
                             TextButton(onClick = ::endSession) { Text("End session") }
                         }
                     }
@@ -142,6 +177,11 @@ class MainActivity : ComponentActivity() {
                         }
                         TextButton(onClick = { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                             "package:$packageName".toUri())); menu = false }) { Text("App permissions") }
+                        if (voiceToken != null) TextButton(onClick = {
+                            voiceToken = null
+                            voice.revoke()
+                            menu = false
+                        }) { Text("Turn off microphone for this session") }
                         if (BuildConfig.DEBUG) TextButton(onClick = { diagnostics = true; menu = false }) { Text("Development diagnostics") }
                         if (snapshot.state != CaptureState.INACTIVE) TextButton(onClick = {
                             endSession(); menu = false
@@ -167,6 +207,10 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         foreground = false
         boundary.foreground(false)
+        voice.revoke()
+        microphoneConsent = false
+        generalRecognitionConsent = false
+        voiceToken = null
         camera.stop()
         cameraConsent = false
         preview = false
@@ -176,6 +220,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         boundary.stop(); camera.stop()
+        voice.close()
         contentResolver.unregisterContentObserver(animationSettings)
         super.onDestroy()
     }
@@ -191,6 +236,10 @@ class MainActivity : ComponentActivity() {
 
     private fun endSession() {
         boundary.stop()
+        voice.revoke()
+        voiceToken = null
+        microphonePending = null
+        microphoneConsent = false
         permissionPending = null
         camera.stop()
         cameraConsent = false
@@ -200,8 +249,52 @@ class MainActivity : ComponentActivity() {
 
     private fun refresh() {
         snapshot = boundary.snapshot()
+        if (::voice.isInitialized) {
+            voice.reconcile(snapshot.token)
+            if (voiceToken != snapshot.token || !voice.permitted()) voiceToken = null
+        }
         if (diagnostics) diagnosticRevision++
         if (!snapshot.cameraConfirmed) preview = false
+    }
+
+    private fun onVoice() {
+        if (voiceState in setOf(VoiceState.OPENING, VoiceState.LISTENING, VoiceState.PROCESSING, VoiceState.SPEAKING)) {
+            voice.cancel(showInterruption = true)
+            return
+        }
+        val token = snapshot.token ?: return
+        if (voiceToken == token && voice.permitted()) voice.listen(token) else microphoneConsent = true
+    }
+
+    private fun allowMicrophone() {
+        microphoneConsent = false
+        val token = boundary.snapshot().token ?: return
+        if (!foreground) return
+        if (voice.consent(token, generalRecognitionConsent)) {
+            voiceToken = token
+            voice.listen(token)
+        } else if (!voice.permitted() && microphonePending == null) {
+            microphonePending = token
+            microphoneRequest.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
+    private fun pauseSession() {
+        boundary.pause()
+        voice.revoke()
+        voiceToken = null
+        camera.stop()
+        refresh()
+    }
+
+    private fun refreshAfterSpokenCommand() {
+        val previous = snapshot
+        refresh()
+        if (previous.state != snapshot.state && snapshot.state != CaptureState.CAPTURING) {
+            voice.revoke()
+            voiceToken = null
+            camera.stop()
+        }
     }
 }
 

@@ -1,0 +1,10 @@
+98da299f471e38bb4e1a8df579b8cc9122d6039576a77e357b3c60f17dd83b02     1307236  assets/voice/asr/decoder-epoch-99-avg-1.int8.onnx
+0d072fd4ef956294ba9db9e9a71a541ac70659095ec4934c8453d8b2fe740187    71082637  assets/voice/asr/encoder-epoch-99-avg-1.int8.onnx
+d944208d660d67c8d72cd2acaeac971fa5ceb8c80e76c1968148846fedd6e297      259335  assets/voice/asr/joiner-epoch-99-avg-1.int8.onnx
+49e3c2646595fd907228b3c6787069658f67b17377c60aeb8619c4551b2316fb        5048  assets/voice/asr/tokens.txt
+7daaab53a181be9885b853a8582bf1838186317e5dadacbcef9c426d6fa0da14     5956885  assets/voice/tts/lexicon-us-en.txt
+fea060803db3e59193987f1a3436f56917bda09f3b3595b6588e46ae60cebf93     2120131  assets/voice/tts/lexicon-zh.txt
+05d793700b0b507f760c183c0e39bdd6a97b43d32fdc7bf7b54a5179f1b11222   114203914  assets/voice/tts/model.int8.onnx
+931ab2df2400cd65d580a22402024c2347ced8ae9ea300e545144b1aacc48e14        1111  assets/voice/tts/tokens.txt
+e64a5a581d8c2a350d848f51c3121657cd83aa07ed6109172177345874a7244c    53790720  assets/voice/tts/voices.bin
+2e4d2a74ba5515958b92b50654b76c18eecde2c282268925e6b875f86413c850    52411542  sherpa-onnx-beside-2.0.3.aar

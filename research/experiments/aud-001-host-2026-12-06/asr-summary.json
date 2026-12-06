@@ -1,0 +1,129 @@
+{
+  "asr_init_ms": 9623,
+  "fixtures": 55,
+  "references": 142,
+  "word_errors": 25,
+  "word_error_rate": 0.176056338028169,
+  "exact_commands": 22,
+  "command_opportunities": 32,
+  "misses": 10,
+  "false_controls": [],
+  "mismatches": [
+    {
+      "fixture": "david-pack-noise.wav",
+      "expected": "PACK",
+      "actual": "UNKNOWN",
+      "transcript": "HELP ME WITH PACKET"
+    },
+    {
+      "fixture": "david-pack.wav",
+      "expected": "PACK",
+      "actual": "UNKNOWN",
+      "transcript": "HELP ME WITH PACKING"
+    },
+    {
+      "fixture": "david-pause-noise.wav",
+      "expected": "PAUSE_CLARIFICATION",
+      "actual": "UNKNOWN",
+      "transcript": "PAUSED"
+    },
+    {
+      "fixture": "david-pause-session.wav",
+      "expected": "PAUSE",
+      "actual": "UNKNOWN",
+      "transcript": "PROCESSION"
+    },
+    {
+      "fixture": "david-pause.wav",
+      "expected": "PAUSE_CLARIFICATION",
+      "actual": "UNKNOWN",
+      "transcript": "PAUS"
+    },
+    {
+      "fixture": "david-resume.wav",
+      "expected": "RESUME",
+      "actual": "UNKNOWN",
+      "transcript": "RAZUMIH"
+    },
+    {
+      "fixture": "david-sort.wav",
+      "expected": "SORT",
+      "actual": "UNKNOWN",
+      "transcript": "START SWORD BEE"
+    },
+    {
+      "fixture": "zira-pack-noise.wav",
+      "expected": "PACK",
+      "actual": "UNKNOWN",
+      "transcript": "HELP ME WITH PACKAY"
+    },
+    {
+      "fixture": "zira-pack.wav",
+      "expected": "PACK",
+      "actual": "UNKNOWN",
+      "transcript": "HELP ME WITH PACKAY"
+    },
+    {
+      "fixture": "zira-pause-noise.wav",
+      "expected": "PAUSE_CLARIFICATION",
+      "actual": "UNKNOWN",
+      "transcript": "TASK"
+    },
+    {
+      "fixture": "zira-pause-session.wav",
+      "expected": "PAUSE",
+      "actual": "UNKNOWN",
+      "transcript": "PASSESTION"
+    },
+    {
+      "fixture": "zira-pause.wav",
+      "expected": "PAUSE_CLARIFICATION",
+      "actual": "UNKNOWN",
+      "transcript": "PASS"
+    },
+    {
+      "fixture": "zira-resume.wav",
+      "expected": "RESUME",
+      "actual": "UNKNOWN",
+      "transcript": "RAZUMIH"
+    },
+    {
+      "fixture": "zira-sort.wav",
+      "expected": "SORT",
+      "actual": "UNKNOWN",
+      "transcript": "START SWORD BEE"
+    }
+  ],
+  "elapsed_and_fixture_clock_ms": {
+    "decode_ms": {
+      "n": 55,
+      "p50": 780,
+      "p95": 2089,
+      "max": 3181
+    },
+    "first_partial_ms": {
+      "n": 53,
+      "p50": 234,
+      "p95": 678,
+      "max": 1160
+    },
+    "first_partial_audio_ms": {
+      "n": 53,
+      "p50": 800,
+      "p95": 1120,
+      "max": 1120
+    },
+    "endpoint_audio_ms": {
+      "n": 55,
+      "p50": 2400,
+      "p95": 3680,
+      "max": 7840
+    }
+  },
+  "decode_rtf": {
+    "n": 55,
+    "p50": 0.30772,
+    "p95": 0.60551,
+    "max": 1.32542
+  }
+}

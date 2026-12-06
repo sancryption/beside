@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.beside.core.safety.*
 import com.beside.android.R
+import com.beside.android.audio.VoiceState
 
 enum class ControlIcon { CAMERA, START, PAUSE, END, MENU }
 
@@ -33,12 +34,14 @@ fun BesideScreen(
     snapshot: CaptureSnapshot, status: String, supporting: String,
     motionEnabled: Boolean, foreground: Boolean,
     onPrimary: () -> Unit, onCamera: () -> Unit, onEnd: () -> Unit, onMenu: () -> Unit,
+    voiceState: VoiceState = VoiceState.IDLE, voiceLevel: Float = 0f, onVoice: (() -> Unit)? = null,
 ) {
     val inactive = snapshot.state == CaptureState.INACTIVE
     val paused = snapshot.state == CaptureState.PAUSED
     val fault = snapshot.state == CaptureState.FAULT
     val primaryLabel = when { inactive -> "Start"; paused -> "Resume"; fault -> "Unavailable"; else -> "Pause" }
     val cameraLabel = if (snapshot.cameraConfirmed) "Preview" else "Camera"
+    val voiceBusy = voiceState in setOf(VoiceState.OPENING, VoiceState.LISTENING, VoiceState.PROCESSING, VoiceState.SPEAKING)
     BoxWithConstraints(Modifier.fillMaxSize().background(BesideColors.Background).safeDrawingPadding()) {
         val contentHeight = maxHeight
         val irisWidth = minOf(maxWidth * .68f, contentHeight * .42f).coerceAtMost(350.dp)
@@ -81,29 +84,44 @@ fun BesideScreen(
             Spacer(Modifier.height((contentHeight * .07f).coerceIn(24.dp, 66.dp)))
             BesideIris(when {
                 fault -> IrisState.UNAVAILABLE
+                voiceState == VoiceState.LISTENING -> IrisState.LISTENING
+                voiceState in setOf(VoiceState.OPENING, VoiceState.PROCESSING) -> IrisState.PROCESSING
+                voiceState == VoiceState.SPEAKING -> IrisState.SPEAKING
                 paused -> IrisState.PAUSED
+                voiceState == VoiceState.UNAVAILABLE -> IrisState.UNAVAILABLE
                 snapshot.cameraConfirmed -> IrisState.VISUAL_ASSISTANCE
                 else -> IrisState.IDLE
-            }, Modifier.size(irisWidth), motionEnabled, foreground)
+            }, Modifier.size(irisWidth), motionEnabled, foreground, voiceLevel)
             Spacer(Modifier.height(5.dp))
             Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
                 horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(status, fontSize = 27.sp, fontWeight = FontWeight.Medium,
+                Text(voiceState.label ?: status, fontSize = 27.sp, fontWeight = FontWeight.Medium,
                     color = BesideColors.Foreground, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(9.dp))
-                Text(supporting, fontSize = 16.sp, color = BesideColors.Secondary, textAlign = TextAlign.Center)
+                Text(when (voiceState) {
+                    VoiceState.UNAVAILABLE -> "Check microphone permission and local speech availability. You can use the session controls below."
+                    VoiceState.NO_SPEECH -> "Choose Speak to try again."
+                    else -> supporting
+                }, fontSize = 16.sp, color = BesideColors.Secondary, textAlign = TextAlign.Center)
             }
             Spacer(Modifier.height(22.dp))
-            // Static ornament, not a fabricated microphone amplitude signal.
             Canvas(Modifier.size(154.dp, 20.dp).clearAndSetSemantics { }) {
                 for (i in 0..28) {
-                    val h = (3 + (i * 7 % 13)).dp.toPx()
+                    val ornament = 3 + (i * 7 % 13)
+                    val h = if (!voiceBusy) ornament.dp.toPx()
+                        else (2 + ornament * if (motionEnabled) voiceLevel else 0f).dp.toPx()
                     val x = i * size.width / 28
                     drawLine(BesideColors.Muted, Offset(x, center.y - h / 2),
                         Offset(x, center.y + h / 2), 1.4.dp.toPx(), StrokeCap.Round)
                 }
             }
-            Spacer(Modifier.height((contentHeight * .045f).coerceIn(24.dp, 44.dp)))
+            if (!inactive && !fault && onVoice != null) {
+                TextButton(onClick = onVoice, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(if (voiceBusy) "Interrupt voice" else "Speak")
+                }
+            } else {
+                Spacer(Modifier.height((contentHeight * .045f).coerceIn(24.dp, 44.dp)))
+            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Top) {
                 CircleControl(cameraLabel, ControlIcon.CAMERA, false, !inactive && !paused && !fault, onCamera, Modifier.weight(1f))
                 CircleControl(primaryLabel, if (inactive || paused || fault) ControlIcon.START else ControlIcon.PAUSE,

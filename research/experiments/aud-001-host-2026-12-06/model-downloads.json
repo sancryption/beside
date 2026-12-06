@@ -1,0 +1,27 @@
+[
+  {
+    "file": "sherpa-onnx-2.0.3.aar",
+    "bytes": 52411426,
+    "sha256": "4c766e2e74c9d33d595338c21fe3b305c73ba45d47e96a235675c33142a2ec50"
+  },
+  {
+    "file": "sherpa-jvm.jar",
+    "bytes": 198059,
+    "sha256": "ad69b6a54462ba3671782617b11d35975c8d6b7c84ae11765e3a06dd0c56c0e5"
+  },
+  {
+    "file": "sherpa-win.jar",
+    "bytes": 8427962,
+    "sha256": "26a9072f4a47be3a73bfbbba5f25e6e8b84b24734be651de2d480ae753ae6508"
+  },
+  {
+    "file": "kokoro-int8.tar.bz2",
+    "bytes": 147052523,
+    "sha256": "259c9c8bc906d6078e4e0570421885dabb68b539c2f970fcbb890a58eeaf3e9c"
+  },
+  {
+    "file": "kitten-nano.tar.bz2",
+    "bytes": 26855312,
+    "sha256": "f35dac93754fe2ac97c66e1f468311d0d2130f7f0f5a89bfa1197e09a0cbdec5"
+  }
+]
