@@ -9,6 +9,7 @@ import android.media.AudioRecord
 import android.media.AudioTrack
 import android.media.MediaRecorder
 import android.os.SystemClock
+import android.util.Log
 import androidx.core.content.ContextCompat
 import com.beside.core.safety.RecognitionTurn
 import com.beside.core.safety.VoiceTicket
@@ -54,6 +55,10 @@ private class SherpaVoice(private val context: Context) : VoiceEngine {
         val request = Any()
         run(request, { finished(false) }) {
             decoder()
+            // Keep cold model loading inside the existing preparation deadline,
+            // before an authorized utterance's shorter start deadline is issued.
+            if (active.get() !== request) return@run
+            if (tts == null) tts = newSynthesizer()
             if (active.compareAndSet(request, null)) finished(true)
         }
     }
@@ -104,9 +109,11 @@ private class SherpaVoice(private val context: Context) : VoiceEngine {
                 if (active.get() !== owner) return@execute
                 try {
                     operation()
-                } catch (_: Exception) {
+                } catch (failure: Exception) {
+                    Log.w("BesideVoice", "Native voice operation failed: ${failure.javaClass.simpleName}")
                     if (active.compareAndSet(owner, null)) onFailure()
-                } catch (_: LinkageError) {
+                } catch (failure: LinkageError) {
+                    Log.w("BesideVoice", "Native voice linkage failed: ${failure.javaClass.simpleName}")
                     if (active.compareAndSet(owner, null)) onFailure()
                 }
             }
@@ -229,17 +236,22 @@ private class SherpaVoice(private val context: Context) : VoiceEngine {
         try {
             check(track.state == AudioTrack.STATE_INITIALIZED)
             var committed = false
-            val generated = synth.generateWithCallback(ticket.message.speech, sid = SPEAKER_ID) { chunk ->
-                if (chunk.size > sampleRate * 15 - submitted || !current()) return@generateWithCallback 0
-                if (chunk.isEmpty()) return@generateWithCallback 1
+            var firstChunk = true
+            val callback = NativeTtsCallback { chunk ->
+                if (firstChunk) {
+                    firstChunk = false
+                    Log.i("BesideVoice", "Native TTS callback reached; start deadline valid=${alive(ticket, ticket.startByNs)}")
+                }
+                if (chunk.size > sampleRate * 15 - submitted || !current()) return@NativeTtsCallback 0
+                if (chunk.isEmpty()) return@NativeTtsCallback 1
                 if (!committed) {
-                    if (!events.mayStart()) return@generateWithCallback 0
+                    if (!events.mayStart()) return@NativeTtsCallback 0
                     committed = true
                 }
                 var offset = 0
                 while (offset < chunk.size && current()) {
                     val count = track.write(chunk, offset, minOf(480, chunk.size - offset), AudioTrack.WRITE_NON_BLOCKING)
-                    if (count < 0) return@generateWithCallback 0
+                    if (count < 0) return@NativeTtsCallback 0
                     if (submitted == 0 && count > 0) synchronized(playbackLock) {
                         if (current()) { playing = track; track.play() }
                     }
@@ -255,7 +267,10 @@ private class SherpaVoice(private val context: Context) : VoiceEngine {
                 }
                 if (current()) 1 else 0
             }
-            if (!current() || submitted == 0 || generated.samples.size != submitted) return false
+            callback.requireCompatibleAbi()
+            val generated = synth.generateWithCallback(ticket.message.speech, sid = SPEAKER_ID, callback = callback)
+            if (callback.failed) Log.w("BesideVoice", "Native TTS callback failed; generation stopped")
+            if (callback.failed || !current() || submitted == 0 || generated.samples.size != submitted) return false
             while (current()) {
                 observeStart()
                 if (started && track.playbackHeadPosition >= submitted) return true

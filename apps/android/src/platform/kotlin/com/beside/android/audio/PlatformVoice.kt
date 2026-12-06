@@ -12,13 +12,15 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
+import android.util.Log
 import com.beside.core.safety.RecognitionTurn
 import com.beside.core.safety.VoiceTicket
+import java.util.Locale
 
 internal fun createVoiceEngine(context: Context): VoiceEngine = PlatformVoice(context.applicationContext)
 
 private class PlatformVoice(private val context: Context) : VoiceEngine {
-    override val model = "Android on-device SpeechRecognizer (model not exposed)"
+    override val model = "Android SpeechRecognizer / on-device first, offline-preferred fallback (model not exposed)"
     private val handler = Handler(Looper.getMainLooper())
     private var recognizer: SpeechRecognizer? = null
     private var tts: TextToSpeech? = null
@@ -27,18 +29,33 @@ private class PlatformVoice(private val context: Context) : VoiceEngine {
     private var playing: String? = null
     private var closed = false
 
-    @SuppressLint("MissingPermission")
     override fun listen(turn: RecognitionTurn, events: RecognitionEvents) {
-        if (closed || Build.VERSION.SDK_INT < 31) {
+        listen(turn, events, allowOnDevice = true)
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun listen(turn: RecognitionTurn, events: RecognitionEvents, allowOnDevice: Boolean) {
+        if (closed || android.os.SystemClock.elapsedRealtimeNanos() >= turn.deadlineNs) {
             events.failed(true)
             return
         }
         try {
-            if (!SpeechRecognizer.isOnDeviceRecognitionAvailable(context)) {
-                events.failed(true)
-                return
+            destroyInput()
+            val onDevice = if (allowOnDevice && Build.VERSION.SDK_INT >= 31) {
+                try {
+                    if (SpeechRecognizer.isOnDeviceRecognitionAvailable(context))
+                        SpeechRecognizer.createOnDeviceSpeechRecognizer(context) else null
+                } catch (_: RuntimeException) { null }
+            } else null
+            val active = onDevice ?: run {
+                if (!SpeechRecognizer.isRecognitionAvailable(context)) {
+                    events.failed(true)
+                    return
+                }
+                // The provider may use its network service despite EXTRA_PREFER_OFFLINE.
+                SpeechRecognizer.createSpeechRecognizer(context)
             }
-            val active = SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
+            Log.i("BesideVoice", "Recognition mode: ${if (onDevice != null) "on-device" else "general, prefer offline"}")
             recognizer = active
             active.setRecognitionListener(object : RecognitionListener {
                 override fun onReadyForSpeech(params: Bundle?) = current { events.listening() }
@@ -57,21 +74,30 @@ private class PlatformVoice(private val context: Context) : VoiceEngine {
                         ?.take(3).orEmpty())
                 }
                 override fun onError(error: Int) = current {
+                    Log.w("BesideVoice", "Recognition service error: $error")
                     destroyInput()
-                    events.failed(error !in setOf(SpeechRecognizer.ERROR_NO_MATCH,
-                        SpeechRecognizer.ERROR_SPEECH_TIMEOUT))
+                    if (onDevice != null && error in setOf(SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED,
+                        SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE, SpeechRecognizer.ERROR_SERVER_DISCONNECTED,
+                        SpeechRecognizer.ERROR_CLIENT)) {
+                        listen(turn, events, allowOnDevice = false)
+                    } else {
+                        events.failed(error !in setOf(SpeechRecognizer.ERROR_NO_MATCH,
+                            SpeechRecognizer.ERROR_SPEECH_TIMEOUT))
+                    }
                 }
                 private fun current(action: () -> Unit) {
-                    if (recognizer === active) action()
+                    if (recognizer === active && !closed &&
+                        android.os.SystemClock.elapsedRealtimeNanos() < turn.deadlineNs) action()
                 }
             })
             active.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
                 .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
                 .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
                 .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3))
-        } catch (_: RuntimeException) {
+        } catch (failure: RuntimeException) {
+            Log.w("BesideVoice", "Recognition setup failed: ${failure.javaClass.simpleName}")
             destroyInput()
             events.failed(true)
         }
