@@ -45,6 +45,7 @@ class MainActivity : ComponentActivity() {
     private var voiceState by mutableStateOf(VoiceState.IDLE)
     private var voiceLevel by mutableFloatStateOf(0f)
     private var microphoneConsent by mutableStateOf(false)
+    private var generalRecognitionConsent by mutableStateOf(false)
     private var voiceToken by mutableStateOf<CaptureToken?>(null)
     private var microphonePending: CaptureToken? = null
     private var snapshot by mutableStateOf(boundary.snapshot())
@@ -75,7 +76,7 @@ class MainActivity : ComponentActivity() {
         val expected = microphonePending
         microphonePending = null
         if (expected != null && foreground && expected == boundary.snapshot().token) {
-            if (granted && voice.consent(expected)) {
+            if (granted && voice.consent(expected, generalRecognitionConsent)) {
                 voiceToken = expected
                 voice.listen(expected)
             } else {
@@ -116,9 +117,9 @@ class MainActivity : ComponentActivity() {
                 if (microphoneConsent) AlertDialog(
                     onDismissRequest = { microphoneConsent = false },
                     title = { Text("Use your microphone?") },
-                    text = { Text("Speak starts a short, local listening turn. Beside does not save or upload recordings. You can turn off the microphone in Session options.") },
-                    confirmButton = { TextButton(onClick = ::allowMicrophone) { Text("Allow local voice") } },
-                    dismissButton = { TextButton(onClick = { microphoneConsent = false }) { Text("Not now") } },
+                    text = { Text(if (BuildConfig.STRICT_OFFLINE_VOICE) "Speak starts a short, strictly offline listening turn. Beside does not save or upload recordings." else "Speak starts with on-device recognition. If it is unavailable, Android general recognition may send speech to its provider for online processing, even when offline is preferred. Beside does not save recordings. Choose strictly offline to prevent that fallback.") },
+                    confirmButton = { TextButton(onClick = { generalRecognitionConsent = !BuildConfig.STRICT_OFFLINE_VOICE; allowMicrophone() }) { Text(if (BuildConfig.STRICT_OFFLINE_VOICE) "Allow offline voice" else "Allow Android fallback") } },
+                    dismissButton = { TextButton(onClick = { if (BuildConfig.STRICT_OFFLINE_VOICE) microphoneConsent = false else { generalRecognitionConsent = false; allowMicrophone() } }) { Text(if (BuildConfig.STRICT_OFFLINE_VOICE) "Not now" else "Use strictly offline") } },
                 )
                 if (cameraConsent) Dialog(onDismissRequest = { cameraConsent = false }) {
                     Surface(color = BesideColors.Background, shape = MaterialTheme.shapes.extraLarge) {
@@ -208,6 +209,7 @@ class MainActivity : ComponentActivity() {
         boundary.foreground(false)
         voice.revoke()
         microphoneConsent = false
+        generalRecognitionConsent = false
         voiceToken = null
         camera.stop()
         cameraConsent = false
@@ -268,7 +270,7 @@ class MainActivity : ComponentActivity() {
         microphoneConsent = false
         val token = boundary.snapshot().token ?: return
         if (!foreground) return
-        if (voice.consent(token)) {
+        if (voice.consent(token, generalRecognitionConsent)) {
             voiceToken = token
             voice.listen(token)
         } else if (!voice.permitted() && microphonePending == null) {

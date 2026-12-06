@@ -34,6 +34,9 @@ internal class PlatformVoice(
     private var pending: (() -> Unit)? = null
     private var playing: String? = null
     private var closed = false
+    private var generalRecognitionAllowed = false
+
+    override fun allowGeneralRecognition(allowed: Boolean) { generalRecognitionAllowed = allowed }
 
     override fun listen(turn: RecognitionTurn, events: RecognitionEvents) {
         listen(turn, events, allowOnDevice = true)
@@ -54,6 +57,7 @@ internal class PlatformVoice(
                 } catch (_: RuntimeException) { null }
             } else null
             val active = onDevice ?: run {
+                if (!generalRecognitionAllowed) { events.failed(true); return }
                 if (!SpeechRecognizer.isRecognitionAvailable(context)) {
                     events.failed(true)
                     return
@@ -90,7 +94,8 @@ internal class PlatformVoice(
                     if (onDevice != null && error in setOf(SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED,
                         SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE, SpeechRecognizer.ERROR_SERVER_DISCONNECTED,
                         SpeechRecognizer.ERROR_CLIENT)) {
-                        listen(turn, events, allowOnDevice = false)
+                        if (generalRecognitionAllowed) listen(turn, events, allowOnDevice = false)
+                        else events.failed(true)
                     } else {
                         events.failed(error !in setOf(SpeechRecognizer.ERROR_NO_MATCH,
                             SpeechRecognizer.ERROR_SPEECH_TIMEOUT))

@@ -27,6 +27,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true; buildConfig = true }
+    defaultConfig { buildConfigField("boolean", "STRICT_OFFLINE_VOICE", (audioKit != null).toString()) }
     lint { abortOnError = true }
     sourceSets.named("main") {
         java.srcDir(if (audioKit == null) "src/platform/kotlin" else "src/sherpa/kotlin")

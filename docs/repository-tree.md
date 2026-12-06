@@ -31,6 +31,7 @@ Beside/
 │       │   │                   ├── README.md
 │       │   │                   ├── SessionScreenTest.kt
 │       │   │                   ├── VisualValidationTest.kt
+│       │   │                   ├── VoiceEngineDeviceTest.kt
 │       │   │                   └── VoiceScreenTest.kt
 │       │   ├── main/
 │       │   │   ├── kotlin/
@@ -41,6 +42,7 @@ Beside/
 │       │   │   │               │   ├── Package.kt
 │       │   │   │               │   └── README.md
 │       │   │   │               ├── audio/
+│       │   │   │               │   ├── NativeTtsCallback.kt
 │       │   │   │               │   ├── Package.kt
 │       │   │   │               │   ├── README.md
 │       │   │   │               │   └── VoiceController.kt
@@ -85,6 +87,12 @@ Beside/
 │       │   │               └── android/
 │       │   │                   └── audio/
 │       │   │                       └── PlatformVoice.kt
+│       │   ├── platformTest/
+│       │   │   └── kotlin/
+│       │   │       └── com/
+│       │   │           └── beside/
+│       │   │               └── android/
+│       │   │                   └── PlatformFallbackDeviceTest.kt
 │       │   ├── sherpa/
 │       │   │   └── kotlin/
 │       │   │       └── com/
@@ -97,6 +105,8 @@ Beside/
 │       │           └── com/
 │       │               └── beside/
 │       │                   └── android/
+│       │                       ├── audio/
+│       │                       │   └── NativeTtsCallbackTest.kt
 │       │                       ├── OnnxScoreBoundaryTest.kt
 │       │                       └── README.md
 │       ├── build.gradle.kts
@@ -565,6 +575,10 @@ Beside/
 ├── .gitattributes
 ├── .gitignore
 ├── AGENTS.md
+├── Beside-Default-Fixed.apk
+├── Beside-Default.apk
+├── Beside-Sherpa-Experimental.apk
+├── Beside-Sherpa-Fixed.apk
 ├── build.gradle.kts
 ├── CONTRIBUTING.md
 ├── gradle.properties

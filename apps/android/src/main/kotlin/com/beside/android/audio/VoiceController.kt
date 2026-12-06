@@ -50,6 +50,7 @@ internal interface VoiceEngine : AutoCloseable {
     fun listen(turn: RecognitionTurn, events: RecognitionEvents)
     fun speak(ticket: VoiceTicket, events: PlaybackEvents)
     fun cancel()
+    fun allowGeneralRecognition(allowed: Boolean) = Unit
 }
 
 /** Activity/main-thread owner. Each turn has one input or one output and one deadline timer. */
@@ -75,7 +76,10 @@ internal class VoiceController(
     fun permitted() = ContextCompat.checkSelfPermission(activity, Manifest.permission.RECORD_AUDIO) ==
         PackageManager.PERMISSION_GRANTED
 
-    fun consent(token: CaptureToken) = permitted() && boundary.consentToVoice(token)
+    fun consent(token: CaptureToken, allowGeneralRecognition: Boolean = false): Boolean {
+        engine.allowGeneralRecognition(allowGeneralRecognition)
+        return permitted() && boundary.consentToVoice(token)
+    }
 
     fun listen(token: CaptureToken) {
         if (!permitted()) { revoke(); publish(VoiceState.UNAVAILABLE); return }
@@ -163,6 +167,7 @@ internal class VoiceController(
 
     fun revoke() {
         boundary.revokeVoice()
+        engine.allowGeneralRecognition(false)
         cancel()
     }
 
