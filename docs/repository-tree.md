@@ -575,10 +575,6 @@ Beside/
 ├── .gitattributes
 ├── .gitignore
 ├── AGENTS.md
-├── Beside-Default-Fixed.apk
-├── Beside-Default.apk
-├── Beside-Sherpa-Experimental.apk
-├── Beside-Sherpa-Fixed.apk
 ├── build.gradle.kts
 ├── CONTRIBUTING.md
 ├── gradle.properties
