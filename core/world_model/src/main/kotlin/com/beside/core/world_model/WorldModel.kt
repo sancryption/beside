@@ -52,6 +52,7 @@ data class WorldSnapshot internal constructor(
     val assessments: Map<EvidenceId, WorldPredicateAssessment>, val delta: WorldDelta,
     val objectCapacity: Int, val relationCapacity: Int, val capacityExhausted: Boolean,
     val updateLatencyNs: Long,
+    val evidenceRecords: Map<EvidenceId, EvidenceRecord> = emptyMap(),
 )
 
 /** Serialized by the session owner. Only committed evidence can supply candidates.
@@ -239,7 +240,7 @@ class SessionWorldModel(private val session: EvidenceSession,
         val next = WorldSnapshot(revision, now, view.records.lastOrNull()?.commitSequence ?: 0,
             frozenMap(objects), frozen(relations), frozenMap(assessments),
             WorldDelta(snapshot.revision, revision, frozen(changedObjects), frozen(changedEvidence)),
-            maxObjects,maxRelations,full,System.nanoTime()-started)
+            maxObjects,maxRelations,full,System.nanoTime()-started, frozenMap(nextRecords))
         retained = nextRecords; subjects = nextSubjects; tracks = nextTracks; histories = nextHistories
         dependencies = nextDependencies; sequence = nextSequence
         snapshot = next

@@ -34,7 +34,7 @@ The source calls this a P0/P1 backlog without assigning each row. Proposed P0 is
 | GOAL-001 | P0 | GoalSpec compiler/validator | ARC-001; early task/predicate design | Both demo goals compile to explicit evidence/completion predicates; invalid goals rejected |
 | SCH-001 | P0 | Goal-conditioned perception scheduler | GOAL-001, WM-001 | Replay shows redundant-job suppression, budget/cancellation behavior, compute and task-outcome metrics |
 | TSK-001 | P0 | Deterministic task FSM | WM-001, SAF-001 | Preconditions, transitions, timeouts, failure/recovery paths and retries pass |
-| VER-001 | P0 | Postcondition verification and reacquisition | TSK-001, SCH-001 | All known false-success fixtures rejected; UNKNOWN and diversity rules exercised |
+| VER-001 | P0 | Postcondition verification and reacquisition; synthetic implementation, production blocked | TSK-001, SCH-001 | 15 synthetic fixtures x 20 repeats: zero known false or unsupported successes in full protocol; UNKNOWN, diversity and audit rules exercised; physical feasibility pending |
 | PRO-001 | P0 | Bounded active-task intervention | VER-001 | Relevance/cooldown/deduplication tests; missed/unnecessary intervention rates |
 | CLD-001 | P1 | Optional selected-frame gateway/adapter | SAF-001; consent/privacy/API contracts | Payload/TTL/auth/timeout/late-response/privacy tests; offline core unaffected |
 | AUD-001 | P0 | Android ASR/TTS and barge-in | FE-001 | Every speech state cancellable; device/language/network behavior recorded |

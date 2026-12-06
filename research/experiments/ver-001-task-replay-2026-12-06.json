@@ -1,0 +1,15 @@
+{
+  "traces": 680,
+  "successful_audits": 40,
+  "committed_success_placements": 160,
+  "invalidated_prior_certificates_rewound": 40,
+  "incomplete_audits_rejected": 40,
+  "source_set_sha256": "3cc155b28d9473c36de3ebc3da84b8510230d0ea7da28fdd485471835bd4cfd0",
+  "raw_sha256": {
+    "construction.csv": "896ba6e64d9603f62c393f9f68722e53f28a510b385d19cbb06af6c46988b76f",
+    "transitions.csv": "eab3aa4f3987dc0c6f05be5249fd8096d1ebefca8137c582efe2d021ad391154"
+  },
+  "implementation_revision": "de9c74c45dbfe44db7a0902791467e1c47b007f4",
+  "fixture_definition": "PACK-A and SORT-B, 17 cases per family x 20 repeats; see TaskEngineTest",
+  "policy": "Synthetic TaskLimits 12/2/24/12/6/3/3, session 10000ns, phase 120ns; no production authority"
+}

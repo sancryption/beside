@@ -136,7 +136,8 @@ class VerificationRequest internal constructor(val context: TaskContext, val del
 
 class PlacementCertificate internal constructor(val request: VerificationRequest,
     observations: Collection<EvidenceCapture>, dependencies: Collection<EvidenceId>,
-    sceneDependencies: Collection<EvidenceId>, val expiresNs: Long) {
+    sceneDependencies: Collection<EvidenceId>, val expiresNs: Long,
+    val verificationSeal: com.beside.core.verification.VerificationSeal? = null) {
     val observations = immutable(observations)
     val dependencies = immutable(dependencies)
     val sceneDependencies = immutable(sceneDependencies)
@@ -158,7 +159,8 @@ class PredicateCoverage internal constructor(val requirement: GoalRequirement, e
 sealed interface VerificationResult {
     class Verified internal constructor(val request: VerificationRequest, val policy: String,
         val placement: Containment, coverage: Collection<PredicateCoverage>, val expiresNs: Long,
-        val informativeChangedView: Boolean) : VerificationResult {
+        val informativeChangedView: Boolean,
+        val seal: com.beside.core.verification.VerificationSeal? = null) : VerificationResult {
         val coverage = immutable(coverage)
     }
     data class Unresolved(val request: VerificationRequest, val failure: TaskFailure) : VerificationResult
@@ -166,7 +168,8 @@ sealed interface VerificationResult {
 
 sealed interface FinalAuditResult {
     class Verified internal constructor(val request: FinalAuditRequest, val policy: String,
-        coverage: Collection<PredicateCoverage>, val coherentOverview: Boolean) : FinalAuditResult {
+        coverage: Collection<PredicateCoverage>, val coherentOverview: Boolean,
+        val seal: com.beside.core.verification.VerificationSeal? = null) : FinalAuditResult {
         val coverage = immutable(coverage)
     }
     data class Unresolved(val request: FinalAuditRequest, val failure: TaskFailure) : FinalAuditResult

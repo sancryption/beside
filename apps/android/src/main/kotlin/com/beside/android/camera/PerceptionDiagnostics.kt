@@ -95,6 +95,19 @@ internal fun PerceptionDiagnostics(camera: SessionCamera, live: Boolean, state: 
                         " · ${it.subjects} · ${it.predicates} · ${it.operations} · cancels ${it.cancellation}") }
                     camera.goalPredecessor()?.let { Text("Previous ${it.ref} · ${it.status}") }
                 }
+                    Text("VER-001 · physical verification", style = MaterialTheme.typography.titleSmall)
+                    Text("Native boxes, OCR and tracking are candidates. Physical cue extraction unavailable; production verification blocked.")
+                    camera.verificationDiagnostics()?.let { verification ->
+                        Text("${verification.outcome} · evaluated ${verification.evaluatedNs} ns · ${verification.latencyNs} ns evaluation")
+                        verification.request?.let { request ->
+                            Text("${request.context} · ${request.step.postcondition} · delivery ${request.delivery}")
+                        }
+                        verification.audit?.let { Text("Final audit · ${it.mandatory.size} mandatory requirements · barrier ${it.after}") }
+                        verification.observations.forEach { Text("Observation ${it.observationId} · captured ${it.captureNs} · ${it.captureClockDomain}") }
+                        verification.cues.forEach { Text("${it.origin} · ${it.kind} · ${it.producer} · from ${it.fromObservation} · resolves ${it.resolves} · dependencies ${it.dependencies}") }
+                        verification.unresolved.forEach { Text("Reacquisition · ${it.kind} · ${it.reason}") }
+                        verification.certificate?.let { Text("Certificate world r${it.worldRevision} · expiry ${it.expiresNs} · ${it.dependencies}") }
+                    }
                     Text("TSK-001 · task engine", style = MaterialTheme.typography.titleSmall)
                     camera.taskDiagnostics()?.let { task ->
                         Text("${task.family ?: goal?.requirements?.family ?: "No task family"} · ${task.state} · ${task.decision}")

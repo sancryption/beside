@@ -13,6 +13,7 @@ import com.beside.core.goals.*
 import com.beside.core.evidence.RevisionRef
 import com.beside.core.scheduler.*
 import com.beside.core.tasks.*
+import com.beside.core.verification.*
 
 /** Implementation-local capture lifecycle, separate from deterministic task progression. */
 enum class CaptureState { INACTIVE, READY, CAPTURING, PAUSED, FAULT }
@@ -48,7 +49,8 @@ data class DevelopmentCapturePolicy(
 }
 
 internal data class SyntheticSessionPolicies(val goal: SyntheticGoalAuthorization, val task: SyntheticTaskAuthority,
-    val freshness: FreshnessPolicy, val scheduler: SchedulerPolicy? = null)
+    val freshness: FreshnessPolicy, val scheduler: SchedulerPolicy? = null,
+    val verificationPolicy: ExperimentalVerificationPolicy? = null, val cueSource: SyntheticCueSource? = null)
 
 /** Serialized control fence shared by capture admission and all UI state feedback. */
 class SessionBoundary internal constructor(
@@ -72,6 +74,8 @@ class SessionBoundary internal constructor(
     private var goals: GoalManager? = null
     private var scheduler: PerceptionScheduler? = null
     private var task: TaskEngine? = null
+    private var verifier = PhysicalVerifier()
+    private var verificationDiagnostic: VerificationDiagnostic? = null
 
     @Synchronized fun snapshot(): CaptureSnapshot = current
 
@@ -86,6 +90,8 @@ class SessionBoundary internal constructor(
         goals = GoalManager(token(), synthetic?.goal)
         scheduler = PerceptionScheduler(EvidenceSession(token()), synthetic?.scheduler)
         task = TaskEngine(EvidenceSession(token()), nowNs(), synthetic?.task)
+        verifier = PhysicalVerifier(synthetic?.verificationPolicy, synthetic?.cueSource)
+        verificationDiagnostic = null
         return current
     }
 
@@ -166,6 +172,35 @@ class SessionBoundary internal constructor(
     @Synchronized fun taskDiagnostics(): TaskDiagnostic? {
         if (synthetic != null) worldSnapshot()
         return task?.diagnostic()
+    }
+
+    @Synchronized fun verificationDiagnostics(): VerificationDiagnostic? {
+        val d = verificationDiagnostic ?: return null
+        val context = d.request?.context ?: d.audit?.context
+        if (context == null || !admits(context.token) || task?.diagnostic()?.task != context) {
+            verificationDiagnostic = null
+            return null
+        }
+        return d
+    }
+
+    /** Only bounded deterministic metadata runs under this lock. No inference or output adapter. */
+    @Synchronized internal fun evaluateVerification(request: VerificationRequest, cues: List<PhysicalCue>): Boolean {
+        if (!admits(request.context.token) || task?.diagnostic()?.task != request.context ||
+            task?.diagnostic()?.state != TaskState.VERIFICATION) return false
+        val snapshot = worldSnapshot() ?: return false
+        val diagnostic = verifier.evaluate(request, task?.diagnostic()?.verification, cues, snapshot, snapshot.evaluatedElapsedNs)
+        verificationDiagnostic = diagnostic
+        return taskEvent(request.context, TaskEvent.Verification(verifier.result(diagnostic)))
+    }
+
+    @Synchronized internal fun evaluateFinalAudit(request: FinalAuditRequest, cues: List<PhysicalCue>): Boolean {
+        if (!admits(request.context.token) || task?.diagnostic()?.task != request.context ||
+            task?.diagnostic()?.state != TaskState.FINAL_AUDIT) return false
+        val snapshot = worldSnapshot() ?: return false
+        val diagnostic = verifier.audit(request, task?.diagnostic()?.audit, cues, snapshot, snapshot.evaluatedElapsedNs)
+        verificationDiagnostic = diagnostic
+        return taskEvent(request.context, TaskEvent.Audit(verifier.auditResult(diagnostic)))
     }
 
     private fun revalidate(snapshot: WorldSnapshot) {
@@ -256,6 +291,7 @@ class SessionBoundary internal constructor(
 
     @Synchronized fun pause(reason: ControlMessage = ControlMessage.PAUSED): CaptureSnapshot {
         if (current.state in setOf(CaptureState.READY, CaptureState.CAPTURING)) {
+            verificationDiagnostic = null
             generation = Math.addExact(generation, 1)
             current = CaptureSnapshot(CaptureState.PAUSED, token(), reason)
             goals?.pause(token())
@@ -280,6 +316,7 @@ class SessionBoundary internal constructor(
     }
 
     @Synchronized fun stop(): CaptureSnapshot {
+        verificationDiagnostic = null
         generation = Math.addExact(generation, 1)
         consent = false
         task?.fence(TaskState.TERMINATED, TaskFailure.CANCELLED, nowNs())
@@ -305,6 +342,7 @@ class SessionBoundary internal constructor(
     @Synchronized fun fail(token: CaptureToken, cleanup: Boolean = false): CaptureSnapshot {
         if (cleanup) return cleanupFailed()
         if (current.token != token) return current
+        verificationDiagnostic = null
         generation = Math.addExact(generation, 1)
         consent = false
         current = CaptureSnapshot(
@@ -317,6 +355,7 @@ class SessionBoundary internal constructor(
     }
 
     @Synchronized fun cleanupFailed(): CaptureSnapshot {
+        verificationDiagnostic = null
         generation = Math.addExact(generation, 1)
         consent = false
         task?.fence(TaskState.TERMINATED, TaskFailure.SENSOR_FAULT, nowNs())
@@ -343,6 +382,7 @@ class SessionBoundary internal constructor(
     private fun token() = CaptureToken(namespace, counter, generation)
     private fun cameraConsent(token: CaptureToken) = ConsentContext("local-camera-consent", token.generation)
     private fun retireTask() {
+        verificationDiagnostic = null
         scheduler?.invalidate()
         if (task?.diagnostic()?.goal != null) task?.fence(TaskState.CANCELLED, TaskFailure.CANCELLED, nowNs())
     }

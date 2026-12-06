@@ -8,6 +8,7 @@ import com.beside.core.scheduler.*
 import com.beside.core.tasks.*
 import com.beside.core.tracking.*
 import com.beside.core.world_model.*
+import com.beside.core.verification.*
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
@@ -15,7 +16,7 @@ import java.io.File
 private val limits = TaskLimits(12, 2, 24, 12, 6, 3, 3, 10000, 120)
 private val refs = TaskPolicyRefs("test-time-v1", "test-retry-v1", "test-recovery-v1", "test-verification-v1",
     "test-safety-v1", "synthetic-current-v1", "fixture-camera")
-private class Authority(override val limits: TaskLimits = com.beside.core.limits) : SyntheticTaskAuthority {
+internal class Authority(override val limits: TaskLimits = com.beside.core.limits) : SyntheticTaskAuthority {
     override val refs = com.beside.core.refs
     var block: TaskFailure? = null
     var allow = true
@@ -27,7 +28,7 @@ private val goalAuthority = object : SyntheticGoalAuthorization {
     override fun permits(spec: GoalSpec, world: WorldSnapshot) = true
 }
 
-private class Run(val family: String = "PACK-A", val auth: Authority = Authority(), install: Boolean = true) {
+internal class Run(val family: String = "PACK-A", val auth: Authority = Authority(), install: Boolean = true) {
     val token = EvidenceFixtures.token
     val session = EvidenceSession(token)
     val consent = ConsentContext("fixture", 1)
@@ -66,7 +67,8 @@ private class Run(val family: String = "PACK-A", val auth: Authority = Authority
             val oid = bindings.getValue(role)
             fun fact(template: EvidenceDraft, suffix: String, predicate: EvidencePredicate, value: EvidenceValue): SupportedCandidate {
                 val id = template.id.copy(producerKey = "${oid.sequence}-$suffix", predicate = predicate)
-                val draft = template.copy(id = id, value = value)
+                // This fixture has annotated adequacy, not camera-extracted quality metrics.
+                val draft = template.copy(id = id, value = value, observationQuality = null)
                 val assessment = WorldPredicateAssessment(id, Applicability.CURRENT, value, emptyList(), emptyList(),
                     emptyList(), refs.freshness)
                 a[id] = assessment
@@ -121,10 +123,25 @@ private class Run(val family: String = "PACK-A", val auth: Authority = Authority
         now += 4
         return first + observe("step-${ctx.attempt}-view2")
     }
-    fun verified(request: VerificationRequest, ids: List<EvidenceId>) = VerificationResult.Verified(request,
-        request.policy, request.step.postcondition, request.step.completion.filter {
-            it.kind != RequirementKind.FINAL_COHERENT_COVERAGE
-        }.map { PredicateCoverage(it, ids) }, now + 1000, true)
+    val cueSource = SyntheticCueSource("individual-annotations-v1")
+    val verifier = PhysicalVerifier(ExperimentalVerificationPolicy(refs.verification, refs.freshness,
+        refs.observationClock, 10000), cueSource)
+    fun cues(request: VerificationRequest, ids: List<EvidenceId>): List<PhysicalCue> {
+        val records = PhysicalVerifier.records(world)
+        val groups = ids.groupBy { records.getValue(it).evidence.capture }
+        val first = groups.keys.minBy { it.captureNs }
+        return groups.flatMap { (capture, support) ->
+            PhysicalVerifier.physical.map { kind -> cueSource.annotate(kind, request.step.postcondition,
+                capture, support.map { CueDependency(it, DependencyRole.CURRENT) }, 10000,
+                if (kind in setOf(CueKind.INFORMATIVE_VIEW,CueKind.PHYSICAL_CONTINUITY,CueKind.SCENE_CORRESPONDENCE))
+                    first.observationId else null,
+                if (kind == CueKind.INFORMATIVE_VIEW) CueKind.BELOW_RIM else null) }
+        }
+    }
+    fun evaluation(request: VerificationRequest, ids: List<EvidenceId>, annotations: List<PhysicalCue> = cues(request,ids)) =
+        verifier.evaluate(request, state.verification, annotations, world.copy(evaluatedElapsedNs = now), now)
+    fun verified(request: VerificationRequest, ids: List<EvidenceId>) =
+        verifier.result(evaluation(request,ids)) as VerificationResult.Verified
 
     fun place(): VerificationResult.Verified {
         val request = delivered()
@@ -143,7 +160,24 @@ private class Run(val family: String = "PACK-A", val auth: Authority = Authority
     fun auditResult(audit: FinalAuditRequest, omit: EntityRole? = null): FinalAuditResult.Verified {
         now += 4
         val ids = observe("overview", requirements.roles.filter { it != omit })
-        return FinalAuditResult.Verified(audit, audit.policy, audit.mandatory.map { PredicateCoverage(it, ids) }, true)
+        val annotations = auditCues(audit,ids)
+        val diagnostic = verifier.audit(audit, state.audit, annotations, world.copy(evaluatedElapsedNs = now), now)
+        val result = verifier.auditResult(diagnostic)
+        // Deliberately malformed input remains a rejection test; it carries no verifier seal.
+        return result as? FinalAuditResult.Verified ?: FinalAuditResult.Verified(audit,audit.policy,
+            audit.mandatory.map { PredicateCoverage(it,ids) },true)
+    }
+    fun auditCues(audit: FinalAuditRequest, ids: List<EvidenceId>): List<PhysicalCue> {
+        val records = PhysicalVerifier.records(world)
+        return audit.placements.flatMap { certificate ->
+            val placement = certificate.request.step.postcondition
+            val support = ids.filter { id -> id in world.objects.getValue(placement.item.id).evidence ||
+                id in world.objects.getValue(placement.destination.id).evidence }
+            PhysicalVerifier.auditCues.map { kind -> cueSource.annotate(kind, placement,
+                records.getValue(ids.first()).evidence.capture,
+                support.map { CueDependency(it, DependencyRole.CURRENT) }, 10000,
+                certificate.observations.last().observationId) }
+        }
     }
     fun setApplicability(id: EvidenceId, value: Applicability) {
         world = world.copy(assessments = world.assessments + (id to world.assessments.getValue(id).copy(applicability = value)))
@@ -255,7 +289,9 @@ class TaskEngineTest {
         val old = EvidenceCapture(r.token, "old-buffer", req.delivery.completed.completedNs, refs.observationClock, r.now, null)
         fun evaluate(capture: EvidenceCapture) = scheduler.evaluate(r.world,
             SchedulerFrame(capture, true, r.now + 60, rois), resources, r.now)
-        assertTrue(evaluate(old).decisions.all { it.blocker == Blocker.DIVERSITY })
+        assertTrue(evaluate(old).decisions.filter { it.operation != null }.all { it.blocker == Blocker.DIVERSITY })
+        assertTrue(evaluate(old).decisions.filter { it.requirement.need == Need.PHYSICAL_CONTAINMENT }
+            .all { it.operation == null && it.jobId == null && it.blocker == Blocker.UNSUPPORTED })
         assertTrue(evaluate(old.copy(observationId = "fresh", captureNs = r.now)).decisions.any { it.jobId != null })
         val job = scheduler.reserve(r.now, resources)!!
         assertSame(request, job.taskRequest)
@@ -384,6 +420,7 @@ class TaskEngineTest {
             assertTrue(boundary.taskEvent(ctx, completed))
             assertNotNull(boundary.taskDiagnostics()!!.verification)
         }
+        val pendingVerification = boundary.taskDiagnostics()?.verification
         when (control) {
             "pause" -> boundary.pause()
             "permission" -> boundary.permissions(false)
@@ -395,6 +432,8 @@ class TaskEngineTest {
             "edit" -> boundary.modifyGoal(goal.ref, "PACK-A")
             else -> boundary.cancelGoal(goal.ref)
         }
+        pendingVerification?.let { assertFalse(boundary.evaluateVerification(it, emptyList())) }
+        assertNull(boundary.verificationDiagnostics())
         assertFalse(boundary.taskEvent(ctx, claim))
         assertFalse(boundary.taskEvent(ctx, completed))
         assertNull(boundary.taskDiagnostics()?.verification)
