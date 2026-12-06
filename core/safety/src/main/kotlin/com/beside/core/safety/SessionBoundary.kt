@@ -88,6 +88,144 @@ class SessionBoundary internal constructor(
     private var latestInterventionEvent: InterventionEvent? = null
     private var latestInterventionState: TaskState? = null
     private var invalidatedGuidance: InterventionEvent? = null
+    private var voiceConsent: CaptureToken? = null
+    private var voiceSequence = 0L
+    private var recognition: RecognitionTurn? = null
+    private var output: VoiceTicket? = null
+    private var delivery: VoiceDelivery? = null
+    private var repeated: VoiceFeedback? = null
+
+    @Synchronized fun consentToVoice(token: CaptureToken): Boolean {
+        if (!voiceContext(token)) return false
+        voiceConsent = token
+        return true
+    }
+
+    @Synchronized fun revokeVoice() {
+        voiceConsent = null
+        recognition = null
+        interruptVoice()
+        repeated = null
+    }
+
+    @Synchronized fun beginRecognition(token: CaptureToken, model: String): RecognitionTurn? {
+        if (!voiceAllowed(token) || recognition != null || output != null ||
+            model.isBlank() || model.length > 96) return null
+        val now = nowNs()
+        return RecognitionTurn(token, ++voiceSequence, now, now + 12_000_000_000L, model)
+            .also { recognition = it }
+    }
+
+    @Synchronized fun endRecognition(turn: RecognitionTurn) {
+        if (recognition === turn) recognition = null
+    }
+
+    @Synchronized fun receiveTranscript(candidate: TranscriptCandidate): VoiceTicket? {
+        val turn = candidate.turn
+        val at = nowNs()
+        if (recognition !== turn || !voiceAllowed(turn.token) ||
+            candidate.observedNs !in turn.openedNs..at || at >= turn.deadlineNs || !candidate.final) return null
+        recognition = null
+        if (candidate.alternatives.all(String::isBlank)) return null
+        val command = interpretSpeech(candidate.alternatives)
+        if (current.state == CaptureState.PAUSED && command !in setOf(SpokenCommand.STOP, SpokenCommand.RESUME))
+            return null
+        val feedback = when (command) {
+            SpokenCommand.STOP -> { stop(); null }
+            SpokenCommand.PAUSE -> { pause(); null }
+            SpokenCommand.PAUSE_CLARIFICATION -> VoiceFeedback.PAUSE_CLARIFICATION
+            SpokenCommand.RESUME -> {
+                resume()
+                null
+            }
+            SpokenCommand.CANCEL -> {
+                val goal = goals?.diagnostic()
+                if (goal == null || goal.status in setOf(GoalStatus.CANCELLED, GoalStatus.REJECTED))
+                    VoiceFeedback.NO_GOAL
+                else { cancelGoal(goal.ref); VoiceFeedback.GOAL_CANCELLED }
+            }
+            SpokenCommand.REPEAT -> repeated ?: VoiceFeedback.NOTHING_TO_REPEAT
+            SpokenCommand.HELP -> VoiceFeedback.HELP
+            SpokenCommand.PACK, SpokenCommand.SORT -> {
+                if (!admits(turn.token)) VoiceFeedback.CAMERA_REQUIRED
+                else {
+                    submitGoal(if (command == SpokenCommand.PACK) "PACK-A" else "SORT-B")
+                    VoiceFeedback.GOAL_PENDING
+                }
+            }
+            SpokenCommand.UNKNOWN -> VoiceFeedback.ASK_AGAIN
+        }
+        if (feedback == null || !voiceAllowed(turn.token) || output != null) return null
+        val issued = nowNs()
+        delivery = VoiceDelivery.AUTHORIZED
+        return VoiceTicket(turn.token, ++voiceSequence, feedback, issued + 7_000_000_000L,
+            issued + 20_000_000_000L).also { output = it }
+    }
+
+    @Synchronized fun acceptVoice(ticket: VoiceTicket) =
+        advanceVoice(ticket, VoiceDelivery.AUTHORIZED, VoiceDelivery.ACCEPTED)
+
+    @Synchronized fun commitVoiceStart(ticket: VoiceTicket) =
+        advanceVoice(ticket, VoiceDelivery.ACCEPTED, VoiceDelivery.START_COMMITTED)
+
+    @Synchronized fun acknowledgeVoice(ticket: VoiceTicket, result: VoiceDelivery): Boolean {
+        if (output !== ticket || !voiceAllowed(ticket.token)) return false
+        if (nowNs() >= ticket.finishByNs) {
+            finishVoice(VoiceDelivery.UNKNOWN)
+            return false
+        }
+        when (result) {
+            VoiceDelivery.STARTED -> {
+                if (delivery != VoiceDelivery.START_COMMITTED) return false
+                delivery = result
+            }
+            VoiceDelivery.COMPLETED -> {
+                if (delivery != VoiceDelivery.STARTED) return false
+                repeated = ticket.message
+                finishVoice(result)
+            }
+            VoiceDelivery.UNKNOWN -> finishVoice(result)
+            else -> return false
+        }
+        return true
+    }
+
+    @Synchronized fun interruptVoice() {
+        if (output == null) return
+        finishVoice(when (delivery) {
+            VoiceDelivery.AUTHORIZED, VoiceDelivery.ACCEPTED -> VoiceDelivery.CANCELLED_BEFORE_START
+            VoiceDelivery.STARTED -> VoiceDelivery.INTERRUPTED
+            else -> VoiceDelivery.UNKNOWN
+        })
+    }
+
+    @Synchronized fun voiceDelivery(): VoiceDelivery? = delivery
+
+    @Synchronized fun ownsVoice(ticket: VoiceTicket): Boolean =
+        output === ticket && voiceAllowed(ticket.token) && nowNs() < ticket.finishByNs
+
+    private fun advanceVoice(ticket: VoiceTicket, from: VoiceDelivery, to: VoiceDelivery): Boolean {
+        if (output !== ticket || delivery != from || !voiceAllowed(ticket.token)) return false
+        if (nowNs() >= ticket.startByNs) {
+            finishVoice(VoiceDelivery.CANCELLED_BEFORE_START)
+            return false
+        }
+        delivery = to
+        return true
+    }
+
+    private fun finishVoice(result: VoiceDelivery) {
+        output = null
+        delivery = result
+    }
+
+    private fun voiceContext(token: CaptureToken): Boolean {
+        if (current.state == CaptureState.CAPTURING && !admits(token)) return false
+        return foreground && current.token == token && current.state in
+            setOf(CaptureState.READY, CaptureState.CAPTURING, CaptureState.PAUSED)
+    }
+
+    private fun voiceAllowed(token: CaptureToken) = voiceContext(token) && voiceConsent == token
 
     @Synchronized fun snapshot(): CaptureSnapshot = current
 
@@ -96,6 +234,7 @@ class SessionBoundary internal constructor(
         counter = Math.addExact(counter, 1)
         generation = Math.addExact(generation, 1)
         consent = false
+        delivery = null
         current = CaptureSnapshot(CaptureState.READY, token(), ControlMessage.SESSION_READY)
         evidence = EvidenceLedger(EvidenceSession(token()))
         world = SessionWorldModel(EvidenceSession(token()), synthetic?.freshness ?: UnresolvedFreshness)
@@ -117,7 +256,7 @@ class SessionBoundary internal constructor(
 
     @Synchronized fun foreground(value: Boolean): CaptureSnapshot {
         foreground = value
-        if (!value) pause()
+        if (!value) { revokeVoice(); pause() }
         return current
     }
 
@@ -359,12 +498,18 @@ class SessionBoundary internal constructor(
         val active = current.token ?: return null
         if (!admits(active)) return goals?.diagnostic()
         return worldSnapshot()?.let {
+            interruptVoice()
+            repeated = null
             retireTask()
             goals?.receive(text,it,category)
         }
     }
     @Synchronized fun cancelGoal(ref: RevisionRef): GoalDiagnostic? {
-        if(goals?.diagnostic()?.ref == ref) retireTask()
+        if (goals?.diagnostic()?.ref == ref) {
+            interruptVoice()
+            repeated = null
+            retireTask()
+        }
         return goals?.cancel(ref)
     }
     @Synchronized fun modifyGoal(ref: RevisionRef, text: String): GoalDiagnostic? {
@@ -372,7 +517,13 @@ class SessionBoundary internal constructor(
         if (!admits(active)) return goals?.diagnostic()
         return worldSnapshot()?.let {
             val previous = goals?.diagnostic()?.ref
-            goals?.modify(ref,text,it).also { modified -> if (modified?.ref != previous) retireTask() }
+            goals?.modify(ref,text,it).also { modified ->
+                if (modified?.ref != previous) {
+                    interruptVoice()
+                    repeated = null
+                    retireTask()
+                }
+            }
         }
     }
     @Synchronized fun activateGoal(ref: RevisionRef): GoalDiagnostic? {
@@ -405,6 +556,7 @@ class SessionBoundary internal constructor(
 
     @Synchronized fun pause(reason: ControlMessage = ControlMessage.PAUSED): CaptureSnapshot {
         if (current.state in setOf(CaptureState.READY, CaptureState.CAPTURING)) {
+            revokeVoice()
             verificationDiagnostic = null
             fenceIntervention(InterventionCancellation.PAUSE)
             generation = Math.addExact(generation, 1)
@@ -422,6 +574,7 @@ class SessionBoundary internal constructor(
 
     @Synchronized fun resume(): CaptureSnapshot {
         if (current.state == CaptureState.PAUSED && foreground) {
+            revokeVoice()
             // Resume returns to readiness. Camera needs new explicit consent, never automatic capture.
             consent = false
             current = current.copy(state = CaptureState.READY, message = ControlMessage.SESSION_READY)
@@ -431,6 +584,7 @@ class SessionBoundary internal constructor(
     }
 
     @Synchronized fun stop(): CaptureSnapshot {
+        revokeVoice()
         verificationDiagnostic = null
         fenceIntervention(InterventionCancellation.STOP)
         intervention = null
@@ -459,6 +613,7 @@ class SessionBoundary internal constructor(
     @Synchronized fun fail(token: CaptureToken, cleanup: Boolean = false): CaptureSnapshot {
         if (cleanup) return cleanupFailed()
         if (current.token != token) return current
+        revokeVoice()
         verificationDiagnostic = null
         fenceIntervention(InterventionCancellation.FAULT)
         generation = Math.addExact(generation, 1)
@@ -473,6 +628,7 @@ class SessionBoundary internal constructor(
     }
 
     @Synchronized fun cleanupFailed(): CaptureSnapshot {
+        revokeVoice()
         verificationDiagnostic = null
         fenceIntervention(InterventionCancellation.FAULT)
         intervention = null

@@ -1,0 +1,70 @@
+{
+  "id": "AUD-001-host-2026-12-06",
+  "provenance": "Part 1 uncommitted source on db251942c12a41faa88930771624c4a506c7ca73; exact file hashes in part1-source-hashes.json. PRO-001 reconciliation and Part 2 corrections are later source and were not benchmarked here.",
+  "platform": "Windows desktop, synthetic US English SAPI voices plus one upstream recorded English example; no Android handset, Indian English or participant recordings",
+  "acquisition": "Pinned upstream release and component SHA-256 in model-downloads.json and model-manifest.txt; scripts/stage_aud_models.py verifies staged assets",
+  "collector": "collect.py; nearest-rank percentiles; VoiceBench.java and run-host.ps1 record replay and timing boundaries",
+  "raw_results": [
+    "asr.tsv",
+    "kokoro.tsv",
+    "kitten.tsv",
+    "playback-replay.tsv"
+  ],
+  "summaries": [
+    "asr-summary.json",
+    "kokoro-summary.json",
+    "kitten-summary.json"
+  ],
+  "limitations": [
+    "Synthesis timing measures first PCM, not speaker startup",
+    "No camera load or Android native co-loading",
+    "No acoustic echo test",
+    "No handset acceptance"
+  ],
+  "part2_source_sha256": {
+    "apps/android/build.gradle.kts": "c1e94c3aa1caf4c9d2383e34d95d41fa826320f7a69189d09d19b4ea26121514",
+    "apps/android/src/main/AndroidManifest.xml": "7d80eb95f5dd82db880f58f625e705e5836f9ba536a0c9f473a7dd3a4b7f81f8",
+    "apps/android/src/main/kotlin/com/beside/android/MainActivity.kt": "a81c597a5b581a88cc56e77089a1cbab03d4ea0bce21b25e15562bd4586d773c",
+    "apps/android/src/main/kotlin/com/beside/android/audio/VoiceController.kt": "cb268bed2d96648730b2d6996246234367d0e8ba29011023ef92d3f56c3d639e",
+    "apps/android/src/platform/kotlin/com/beside/android/audio/PlatformVoice.kt": "90da35c89bb83abf49e7ae861199749c90badc3239bfbe5911aa4b8a9e98b2b3",
+    "apps/android/src/sherpa/kotlin/com/beside/android/audio/SherpaVoice.kt": "532573c896b0bcd5f480dc702437ab58fbcf9928b3f7988b6343aaa46585c05c",
+    "core/safety/src/main/kotlin/com/beside/core/safety/SessionBoundary.kt": "5f058fe5318cd2f9c16121b19b5f4bf46db9f145056112591b5d4a1f7d790116",
+    "core/safety/src/main/kotlin/com/beside/core/safety/VoiceControl.kt": "41b272cc0d30b7edc182fa8433c19221b7b126cc3a11cd96f285c00fdf83aa2d",
+    "core/src/test/kotlin/com/beside/core/VoiceBoundaryTest.kt": "5d75554959c2a2150fb2ab8e1bd62e6c31599ba5a737487dc800c289ee21c3ed",
+    "scripts/stage_aud_models.py": "3dac94f32a625676c1a594af61cd2eefed6f171ce615b6535972d038214a2e05"
+  },
+  "artifact_sha256": {
+    "asr-summary.json": "aa2d07e17da99d10a2e1166a3fb0a7c2b6343911575ac3da2588bd6c0b709325",
+    "asr.tsv": "b025617e832a4449ab14be23b00f59dd52546b6f63679bfee37a96395ff38444",
+    "collect.py": "fa55423f2a6a55358476c99d50470fd38b20fc4703e4840f5182fbd4d70a4087",
+    "fixtures-labels.csv": "e6cfe306c45d1356ec8d34acce2cae073b7a7fe1c525a43526f9ef6fd249967d",
+    "kitten-summary.json": "fba19f264a74f1973e71b408606aafc4eeffb5002fd36879af8a420aec39ebdf",
+    "kitten.tsv": "0fd0543dee0b874e28693caa0117fc298874177448a7ac703f89b517ade5ccf9",
+    "kokoro-summary.json": "27c6187605a0f6590d90e052dc00efce232d7afb537cb65f4fa6fb418df46ad0",
+    "kokoro.tsv": "8c8319b3e1732c1f41cd291e910ae8f50ea11aab5aa16e7af432ef5ed26bcf7d",
+    "make-fixtures.ps1": "85ee3d57d33d67a17f356775ecacf7c6fe6ba55a754809fcb7dde48251636182",
+    "make-variants.py": "7aa224961cdf2155b6d8b6623b86710a269c9049b385e30d72da4fd8ed41f75d",
+    "model-downloads.json": "acab4d01b337a983521629476e500f14edf89811d2df8c85f90bb6e052ca2e57",
+    "model-manifest.txt": "a643ec9bfb471c8b7fcc5416f19cbcc013d64722f4316735727d0f183a8f4883",
+    "part1-source-hashes.json": "a4f2bb1243acd47cc331cb6e8e8d4fcbcf5f6e3f8b5a9d005cd6b5e2e50d0704",
+    "playback-replay.tsv": "eedfeab9e81686125b47869f55421536f8c8185ef3513be6e992b494481239ea",
+    "README.md": "d2e0b330bb85d8975304cb9dbfd76db6102a6b824bf105783b6a0fed593cfd71",
+    "run-host.ps1": "2a1348cd2bdd85ba1509144c0e120c8969a01b9d3f6e7738e15dad11747ef46a",
+    "VoiceBench.java": "69ea06af530c4e3d8cccf3837d8b3af36504e1098088e0430c5d5cb56c50caa8"
+  },
+  "line_ending_note": "Windows working bytes were measured and hashed. Git normalizes text to LF in the committed blobs; differing blob SHA-256 values are recorded below. No numeric result was recomputed after this normalization.",
+  "part2_git_sha256_if_different": {},
+  "artifact_git_sha256_if_different": {
+    "asr-summary.json": "bc775eafee46f3811970b036e742a4bf1545c2a9f250fef48983f3c5b65342c9",
+    "asr.tsv": "399914d07aa4d2fdaf5c254d73d048f83bfe03b7e12cfaf580ed12cdc7c36114",
+    "fixtures-labels.csv": "36c01961aacb31d4502c04f0cd723cdd04f6abfad48fa6a95a7552836f5e5fcb",
+    "kitten-summary.json": "9e7c2b03196dd6cccd1e9e475f4abdab6f1146e0ac28d0c5fb3c8cffb03b46f4",
+    "kitten.tsv": "95332a9dfdf5e77b1c5d0fb1983d86d86f2e955c7a9c46ce896ab9f0773a386e",
+    "kokoro-summary.json": "61fefa350abf1be15f43456bca98308a302def606b7c4749be87746b7189898f",
+    "kokoro.tsv": "fd52e62f3d55931e9e69a2977ebc2b1cf6ffa43f25e5811a5af0ee32f4e781da",
+    "model-downloads.json": "f31229e7f6fb0006256a3676a0afce6da2f929fb2f2519381811bc993a864d2c",
+    "model-manifest.txt": "e1063675105c556a66beafcc4c2aeaa195e3fa68acdf15d338c124a2e1821540",
+    "part1-source-hashes.json": "1902085ad606c1dc0dcaf0ad1fdb0962b0a40c7896fe4e888931b348be299a8a",
+    "playback-replay.tsv": "9020c9c46f73fd83e4db87472a28331097c09f68b571a859052f847a82eff159"
+  }
+}

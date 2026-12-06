@@ -1,0 +1,33 @@
+{
+  "tts_init_ms": 5475,
+  "utterances": 8,
+  "synthesis_metrics": {
+    "first_pcm_ms": {
+      "n": 8,
+      "p50": 2253.0,
+      "p95": 13032.0,
+      "max": 13032.0
+    },
+    "total_ms": {
+      "n": 8,
+      "p50": 2253.0,
+      "p95": 13032.0,
+      "max": 13032.0
+    },
+    "pcm_ms": {
+      "n": 8,
+      "p50": 2000.0,
+      "p95": 5950.0,
+      "max": 5950.0
+    },
+    "rtf": {
+      "n": 8,
+      "p50": 1.21153,
+      "p95": 2.19025,
+      "max": 2.19025
+    }
+  },
+  "first_pcm_above_7000_ms": 1,
+  "callback_frame_count_mismatches": [],
+  "callback_abort": null
+}

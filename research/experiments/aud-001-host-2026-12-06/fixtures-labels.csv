@@ -1,0 +1,56 @@
+id,reference,expected,source
+david-stop,stop,STOP,Microsoft David Desktop - English (United States)
+david-stop-please,please stop,STOP,Microsoft David Desktop - English (United States)
+david-stop-session,stop session,STOP,Microsoft David Desktop - English (United States)
+david-pause,pause,PAUSE_CLARIFICATION,Microsoft David Desktop - English (United States)
+david-pause-session,pause session,PAUSE,Microsoft David Desktop - English (United States)
+david-hold-session,hold the session,PAUSE,Microsoft David Desktop - English (United States)
+david-resume,resume,RESUME,Microsoft David Desktop - English (United States)
+david-continue-session,continue the session,RESUME,Microsoft David Desktop - English (United States)
+david-cancel,cancel the request,CANCEL,Microsoft David Desktop - English (United States)
+david-repeat,repeat that,REPEAT,Microsoft David Desktop - English (United States)
+david-help,what can I say,HELP,Microsoft David Desktop - English (United States)
+david-pack,help me with pack A,PACK,Microsoft David Desktop - English (United States)
+david-sort,start sort B,SORT,Microsoft David Desktop - English (United States)
+david-packing-task,start the packing task,PACK,Microsoft David Desktop - English (United States)
+david-sorting-task,start the sorting task,SORT,Microsoft David Desktop - English (United States)
+david-stock,stock,UNKNOWN,Microsoft David Desktop - English (United States)
+david-paws,paws,UNKNOWN,Microsoft David Desktop - English (United States)
+david-negated,do not stop,UNKNOWN,Microsoft David Desktop - English (United States)
+david-mixed,pause or stop,UNKNOWN,Microsoft David Desktop - English (United States)
+david-incomplete,pack,UNKNOWN,Microsoft David Desktop - English (United States)
+david-unsupported,sort the blue cards,UNKNOWN,Microsoft David Desktop - English (United States)
+david-ordinary,good morning,UNKNOWN,Microsoft David Desktop - English (United States)
+zira-stop,stop,STOP,Microsoft Zira Desktop - English (United States)
+zira-stop-please,please stop,STOP,Microsoft Zira Desktop - English (United States)
+zira-stop-session,stop session,STOP,Microsoft Zira Desktop - English (United States)
+zira-pause,pause,PAUSE_CLARIFICATION,Microsoft Zira Desktop - English (United States)
+zira-pause-session,pause session,PAUSE,Microsoft Zira Desktop - English (United States)
+zira-hold-session,hold the session,PAUSE,Microsoft Zira Desktop - English (United States)
+zira-resume,resume,RESUME,Microsoft Zira Desktop - English (United States)
+zira-continue-session,continue the session,RESUME,Microsoft Zira Desktop - English (United States)
+zira-cancel,cancel the request,CANCEL,Microsoft Zira Desktop - English (United States)
+zira-repeat,repeat that,REPEAT,Microsoft Zira Desktop - English (United States)
+zira-help,what can I say,HELP,Microsoft Zira Desktop - English (United States)
+zira-pack,help me with pack A,PACK,Microsoft Zira Desktop - English (United States)
+zira-sort,start sort B,SORT,Microsoft Zira Desktop - English (United States)
+zira-packing-task,start the packing task,PACK,Microsoft Zira Desktop - English (United States)
+zira-sorting-task,start the sorting task,SORT,Microsoft Zira Desktop - English (United States)
+zira-stock,stock,UNKNOWN,Microsoft Zira Desktop - English (United States)
+zira-paws,paws,UNKNOWN,Microsoft Zira Desktop - English (United States)
+zira-negated,do not stop,UNKNOWN,Microsoft Zira Desktop - English (United States)
+zira-mixed,pause or stop,UNKNOWN,Microsoft Zira Desktop - English (United States)
+zira-incomplete,pack,UNKNOWN,Microsoft Zira Desktop - English (United States)
+zira-unsupported,sort the blue cards,UNKNOWN,Microsoft Zira Desktop - English (United States)
+zira-ordinary,good morning,UNKNOWN,Microsoft Zira Desktop - English (United States)
+silence,,UNKNOWN,Digital silence
+noise-only,,UNKNOWN,Synthetic uniform noise amplitude 1800
+david-stop-noise,stop,STOP,Microsoft David Desktop - English (United States) and synthetic uniform noise amplitude 1800
+david-pause-noise,pause,PAUSE_CLARIFICATION,Microsoft David Desktop - English (United States) and synthetic uniform noise amplitude 1800
+david-pack-noise,help me with pack A,PACK,Microsoft David Desktop - English (United States) and synthetic uniform noise amplitude 1800
+david-truncated,,UNKNOWN,david clipped 100 ms after speech onset
+zira-stop-noise,stop,STOP,Microsoft Zira Desktop - English (United States) and synthetic uniform noise amplitude 1800
+zira-pause-noise,pause,PAUSE_CLARIFICATION,Microsoft Zira Desktop - English (United States) and synthetic uniform noise amplitude 1800
+zira-pack-noise,help me with pack A,PACK,Microsoft Zira Desktop - English (United States) and synthetic uniform noise amplitude 1800
+zira-truncated,,UNKNOWN,zira clipped 100 ms after speech onset
+upstream-0,AFTER EARLY NIGHTFALL THE YELLOW LAMPS WOULD LIGHT UP HERE AND THERE THE SQUALID QUARTER OF THE BROTHELS,UNKNOWN,Upstream recorded test 0

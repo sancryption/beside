@@ -1,0 +1,57 @@
+asr_init_ms	9623
+fixture	decode_ms	first_partial_ms	first_partial_audio_ms	endpoint_audio_ms	processed_audio_ms	endpoint	command	transcript
+david-cancel.wav	837	303	800	2720	2720	true	CANCEL	CANCEL THE REQUEST
+david-continue-session.wav	780	150	800	2720	2720	true	RESUME	CONTINUE THE SESSION
+david-help.wav	645	142	800	2400	2400	true	HELP	WHAT CAN I SAY
+david-hold-session.wav	633	172	800	2400	2400	true	PAUSE	HOLD THE SESSION
+david-incomplete.wav	594	156	800	2080	2080	true	UNKNOWN	PACK
+david-mixed.wav	711	183	800	2720	2720	true	UNKNOWN	PAUSE OR STOP
+david-negated.wav	618	188	800	2400	2400	true	UNKNOWN	DO NOT STOP
+david-ordinary.wav	541	169	800	2080	2080	true	UNKNOWN	GOOD MORNING
+david-pack-noise.wav	724	198	800	2720	2720	true	UNKNOWN	HELP ME WITH PACKET
+david-pack.wav	929	236	800	2720	2720	true	UNKNOWN	HELP ME WITH PACKING
+david-packing-task.wav	883	201	800	3040	3040	true	PACK	START THE PACKING TASK
+david-pause-noise.wav	566	329	1120	2080	2080	true	UNKNOWN	PAUSED
+david-pause-session.wav	811	255	1120	2400	2400	true	UNKNOWN	PROCESSION
+david-pause.wav	625	334	1120	2080	2080	true	UNKNOWN	PAUS
+david-paws.wav	735	397	1120	2080	2080	true	UNKNOWN	PAUS
+david-repeat.wav	801	168	800	2400	2400	true	REPEAT	REPEAT THAT
+david-resume.wav	679	160	800	2400	2400	true	UNKNOWN	RAZUMIH
+david-sort.wav	830	211	800	2720	2720	true	UNKNOWN	START SWORD BEE
+david-sorting-task.wav	843	169	800	3040	3040	true	SORT	START THE SORTING TASK
+david-stock.wav	620	314	1120	2080	2080	true	UNKNOWN	STOCK
+david-stop-noise.wav	675	181	800	2080	2080	true	STOP	STOP
+david-stop-please.wav	770	145	800	2400	2400	true	STOP	PLEASE STOP
+david-stop-session.wav	710	201	800	2400	2400	true	STOP	STOP SESSION
+david-stop.wav	901	244	800	2080	2080	true	STOP	STOP
+david-truncated.wav	645	298	800	1760	1760	true	UNKNOWN	STARTED
+david-unsupported.wav	975	302	800	2720	2720	true	UNKNOWN	SORT THE BLUE CARDS
+noise-only.wav	1884	-1	-1	3680	3680	true	UNKNOWN	
+silence.wav	2089	-1	-1	3680	3680	true	UNKNOWN	
+upstream-0.wav	3171	444	1120	7840	7840	true	UNKNOWN	AFTER EARLY NIGHTFALL THE YELLOW LAMPS WOULD LIGHT UP HERE AND THERE THE SQUALID QUARTER OF THE BROTHELS
+zira-cancel.wav	893	210	800	2720	2720	true	CANCEL	CANCEL THE REQUEST
+zira-continue-session.wav	904	234	800	2720	2720	true	RESUME	CONTINUE THE SESSION
+zira-help.wav	709	193	800	2400	2400	true	HELP	WHAT CAN I SAY
+zira-hold-session.wav	823	241	800	2400	2400	true	PAUSE	HOLD THE SESSION
+zira-incomplete.wav	702	188	800	2080	2080	true	UNKNOWN	PACK
+zira-mixed.wav	1038	234	800	2720	2720	true	UNKNOWN	CAUSE OR STOP
+zira-negated.wav	3181	535	800	2400	2400	true	UNKNOWN	DO NOT STOP
+zira-ordinary.wav	1115	554	800	2080	2080	true	UNKNOWN	GOOD MORNING
+zira-pack-noise.wav	1647	429	800	2720	2720	true	UNKNOWN	HELP ME WITH PACKAY
+zira-pack.wav	797	220	800	2720	2720	true	UNKNOWN	HELP ME WITH PACKAY
+zira-packing-task.wav	1195	319	800	3040	3040	true	PACK	START THE PACKING TASK
+zira-pause-noise.wav	366	257	1120	2080	2080	true	UNKNOWN	TASK
+zira-pause-session.wav	660	266	1120	2400	2400	true	UNKNOWN	PASSESTION
+zira-pause.wav	546	295	1120	1760	1760	true	UNKNOWN	PASS
+zira-paws.wav	530	331	1120	1760	1760	true	UNKNOWN	PASS
+zira-repeat.wav	601	162	800	2400	2400	true	REPEAT	REPEAT THAT
+zira-resume.wav	712	174	800	2400	2400	true	UNKNOWN	RAZUMIH
+zira-sort.wav	831	356	800	2720	2720	true	UNKNOWN	START SWORD BEE
+zira-sorting-task.wav	1730	794	800	3040	3040	true	SORT	START THE SORTING TASK
+zira-stock.wav	828	678	1120	2080	2080	true	UNKNOWN	STOCK
+zira-stop-noise.wav	345	169	1120	2080	2080	true	STOP	STOP
+zira-stop-please.wav	1823	1160	800	2400	2400	true	STOP	PLEASE STOP
+zira-stop-session.wav	684	197	1120	2400	2400	true	STOP	STOP SESSION
+zira-stop.wav	963	667	1120	2080	2080	true	STOP	STOP
+zira-truncated.wav	618	213	800	2080	2080	true	UNKNOWN	STANDING
+zira-unsupported.wav	973	240	800	3040	3040	true	UNKNOWN	SORT THE BLUE CARDS

@@ -3,6 +3,14 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 }
+val audioKit = providers.gradleProperty("besideAudioKit").orNull?.let { rootProject.file(it) }
+if (audioKit != null) {
+    require(audioKit.resolve("sherpa-onnx-beside-2.0.3.aar").isFile &&
+        audioKit.resolve("assets/voice").isDirectory) {
+        "Stage the verified AUD-001 runtime and voice assets before enabling besideAudioKit."
+    }
+}
+
 android {
     namespace = "com.beside.android"
     compileSdk = 35
@@ -20,6 +28,10 @@ android {
     }
     buildFeatures { compose = true; buildConfig = true }
     lint { abortOnError = true }
+    sourceSets.named("main") {
+        java.srcDir(if (audioKit == null) "src/platform/kotlin" else "src/sherpa/kotlin")
+        if (audioKit != null) assets.srcDir(audioKit.resolve("assets"))
+    }
 }
 kotlin { jvmToolchain(17) }
 dependencies {
@@ -33,6 +45,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.mlkit.text.recognition)
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.22.0")
+    if (audioKit != null) implementation(files(audioKit.resolve("sherpa-onnx-beside-2.0.3.aar")))
     debugImplementation("androidx.compose.ui:ui-tooling")
     implementation("androidx.compose.ui:ui-tooling-preview")
     androidTestImplementation(platform(libs.androidx.compose.bom))

@@ -30,7 +30,8 @@ Beside/
 │       │   │                   ├── MlKitRoiOcrTest.kt
 │       │   │                   ├── README.md
 │       │   │                   ├── SessionScreenTest.kt
-│       │   │                   └── VisualValidationTest.kt
+│       │   │                   ├── VisualValidationTest.kt
+│       │   │                   └── VoiceScreenTest.kt
 │       │   ├── main/
 │       │   │   ├── kotlin/
 │       │   │   │   └── com/
@@ -41,7 +42,8 @@ Beside/
 │       │   │   │               │   └── README.md
 │       │   │   │               ├── audio/
 │       │   │   │               │   ├── Package.kt
-│       │   │   │               │   └── README.md
+│       │   │   │               │   ├── README.md
+│       │   │   │               │   └── VoiceController.kt
 │       │   │   │               ├── camera/
 │       │   │   │               │   ├── HandsetPerception.kt
 │       │   │   │               │   ├── MlKitRoiOcr.kt
@@ -76,6 +78,20 @@ Beside/
 │       │   │   │   └── xml-v31/
 │       │   │   │       └── data_extraction_rules.xml
 │       │   │   └── AndroidManifest.xml
+│       │   ├── platform/
+│       │   │   └── kotlin/
+│       │   │       └── com/
+│       │   │           └── beside/
+│       │   │               └── android/
+│       │   │                   └── audio/
+│       │   │                       └── PlatformVoice.kt
+│       │   ├── sherpa/
+│       │   │   └── kotlin/
+│       │   │       └── com/
+│       │   │           └── beside/
+│       │   │               └── android/
+│       │   │                   └── audio/
+│       │   │                       └── SherpaVoice.kt
 │       │   └── test/
 │       │       └── kotlin/
 │       │           └── com/
@@ -198,7 +214,8 @@ Beside/
 │   │   │                       └── safety/
 │   │   │                           ├── InterventionSafetyGate.kt
 │   │   │                           ├── Package.kt
-│   │   │                           └── SessionBoundary.kt
+│   │   │                           ├── SessionBoundary.kt
+│   │   │                           └── VoiceControl.kt
 │   │   └── README.md
 │   ├── scheduler/
 │   │   ├── src/
@@ -247,6 +264,7 @@ Beside/
 │   │                       ├── SpatialTest.kt
 │   │                       ├── TaskEngineTest.kt
 │   │                       ├── TrackingTest.kt
+│   │                       ├── VoiceBoundaryTest.kt
 │   │                       ├── WorldModelExperiment.kt
 │   │                       └── WorldModelTest.kt
 │   ├── tasks/
@@ -367,6 +385,7 @@ Beside/
 │   │   ├── README.md
 │   │   ├── requirements.csv
 │   │   └── requirements.md
+│   ├── aud-001.md
 │   ├── det-001.md
 │   ├── development-increment.md
 │   ├── development.md
@@ -420,6 +439,25 @@ Beside/
 │   │   ├── claims.csv
 │   │   └── README.md
 │   ├── experiments/
+│   │   ├── aud-001-host-2026-12-06/
+│   │   │   ├── asr-summary.json
+│   │   │   ├── asr.tsv
+│   │   │   ├── collect.py
+│   │   │   ├── fixtures-labels.csv
+│   │   │   ├── kitten-summary.json
+│   │   │   ├── kitten.tsv
+│   │   │   ├── kokoro-summary.json
+│   │   │   ├── kokoro.tsv
+│   │   │   ├── make-fixtures.ps1
+│   │   │   ├── make-variants.py
+│   │   │   ├── manifest.json
+│   │   │   ├── model-downloads.json
+│   │   │   ├── model-manifest.txt
+│   │   │   ├── part1-source-hashes.json
+│   │   │   ├── playback-replay.tsv
+│   │   │   ├── README.md
+│   │   │   ├── run-host.ps1
+│   │   │   └── VoiceBench.java
 │   │   ├── det-001-host-2026-12-04/
 │   │   │   ├── nanodet-plus-m-320.json
 │   │   │   ├── requirements-resolved-windows.txt
@@ -479,6 +517,7 @@ Beside/
 │   ├── run_ocr_feasibility.sh
 │   ├── run_ui_validation.sh
 │   ├── schema-validation-requirements.txt
+│   ├── stage_aud_models.py
 │   ├── stage_handset_models.py
 │   ├── validate_contract_schemas.py
 │   └── vectorize_brand_symbol.py
