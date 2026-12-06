@@ -237,6 +237,7 @@ Beside/
 │   │                       ├── HandsetIntegrationTest.kt
 │   │                       ├── OcrTest.kt
 │   │                       ├── PerceptionSchedulerTest.kt
+│   │                       ├── PhysicalVerifierTest.kt
 │   │                       ├── README.md
 │   │                       ├── SessionBoundaryTest.kt
 │   │                       ├── SpatialTest.kt
@@ -285,7 +286,8 @@ Beside/
 │   │   │               └── beside/
 │   │   │                   └── core/
 │   │   │                       └── verification/
-│   │   │                           └── Package.kt
+│   │   │                           ├── Package.kt
+│   │   │                           └── PhysicalVerifier.kt
 │   │   └── README.md
 │   ├── world_model/
 │   │   ├── src/
@@ -376,6 +378,7 @@ Beside/
 │   ├── trk-001.md
 │   ├── tsk-001.md
 │   ├── ui-refinement.md
+│   ├── ver-001.md
 │   └── wm-001.md
 ├── evaluation/
 │   ├── ablations/
@@ -435,6 +438,11 @@ Beside/
 │   │   ├── tsk-001-scene-review-2026-12-06.json
 │   │   ├── tsk-001-synthetic-2026-12-06.json
 │   │   ├── ui-refinement-emulator-2026-12-04.json
+│   │   ├── ver-001-synthetic-2026-12-06.json
+│   │   ├── ver-001-task-construction-2026-12-06.csv
+│   │   ├── ver-001-task-replay-2026-12-06.json
+│   │   ├── ver-001-task-transitions-2026-12-06.csv
+│   │   ├── ver-001-verification-2026-12-06.csv
 │   │   └── wm-001-synthetic-2026-12-05.json
 │   ├── literature/
 │   │   └── README.md
@@ -449,6 +457,7 @@ Beside/
 │   ├── collect_goal_experiment.py
 │   ├── collect_scheduler_experiment.py
 │   ├── collect_task_experiment.py
+│   ├── collect_verification_experiment.py
 │   ├── detection_metrics.py
 │   ├── README.md
 │   ├── repository_tree.py
