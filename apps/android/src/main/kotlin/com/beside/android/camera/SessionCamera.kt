@@ -215,6 +215,7 @@ class SessionCamera(
     internal fun goalDiagnostics() = boundary.goalDiagnostics()
     internal fun taskDiagnostics() = boundary.taskDiagnostics()
     internal fun verificationDiagnostics() = boundary.verificationDiagnostics()
+    internal fun interventionDiagnostics() = boundary.interventionDiagnostics()
     internal fun goalPredecessor() = boundary.goalPredecessor()
     internal fun submitGoal(text: String) = boundary.submitGoal(text)
     internal fun cancelGoal() = boundary.goalDiagnostics()?.let { boundary.cancelGoal(it.ref) }
