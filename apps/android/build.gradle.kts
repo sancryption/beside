@@ -32,6 +32,7 @@ android {
         java.srcDir(if (audioKit == null) "src/platform/kotlin" else "src/sherpa/kotlin")
         if (audioKit != null) assets.srcDir(audioKit.resolve("assets"))
     }
+    if (audioKit == null) sourceSets.named("androidTest") { java.srcDir("src/platformTest/kotlin") }
 }
 kotlin { jvmToolchain(17) }
 dependencies {

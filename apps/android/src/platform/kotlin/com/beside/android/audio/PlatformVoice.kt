@@ -20,7 +20,12 @@ import java.util.Locale
 
 internal fun createVoiceEngine(context: Context): VoiceEngine = PlatformVoice(context.applicationContext)
 
-private class PlatformVoice(private val context: Context) : VoiceEngine {
+internal class PlatformVoice(
+    private val context: Context,
+    private val onDeviceAvailable: () -> Boolean = {
+        Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(context)
+    },
+) : VoiceEngine {
     override val model = "Android SpeechRecognizer / on-device first, offline-preferred fallback (model not exposed)"
     private val handler = Handler(Looper.getMainLooper())
     private var recognizer: SpeechRecognizer? = null
@@ -44,7 +49,7 @@ private class PlatformVoice(private val context: Context) : VoiceEngine {
             destroyInput()
             val onDevice = if (allowOnDevice && Build.VERSION.SDK_INT >= 31) {
                 try {
-                    if (SpeechRecognizer.isOnDeviceRecognitionAvailable(context))
+                    if (onDeviceAvailable())
                         SpeechRecognizer.createOnDeviceSpeechRecognizer(context) else null
                 } catch (_: RuntimeException) { null }
             } else null
