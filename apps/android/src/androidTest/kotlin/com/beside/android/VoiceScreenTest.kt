@@ -1,5 +1,6 @@
 package com.beside.android
 
+import android.view.KeyEvent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -7,6 +8,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.Lifecycle
+import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
 import org.junit.Test
 
@@ -18,7 +20,8 @@ class VoiceScreenTest {
         compose.onNodeWithContentDescription("Start").performScrollTo().performClick()
         compose.onNodeWithText("Speak").performScrollTo().performClick()
         compose.onNodeWithText("Use your microphone?").assertIsDisplayed()
-        compose.onNodeWithText("Not now").performClick()
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
+        compose.onNodeWithText("Use your microphone?").assertDoesNotExist()
         compose.onNodeWithText("Listening.").assertDoesNotExist()
         compose.onNodeWithText("Speaking.").assertDoesNotExist()
         compose.onNodeWithContentDescription("Pause").performScrollTo().performClick()

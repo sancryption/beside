@@ -4,6 +4,12 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 val audioKit = providers.gradleProperty("besideAudioKit").orNull?.let { rootProject.file(it) }
+val perceptionAssets = providers.gradleProperty("besidePerceptionAssets").orNull?.let { rootProject.file(it) }
+if (perceptionAssets != null) {
+    require(perceptionAssets.resolve("perception-models/yolox-nano.onnx").isFile) {
+        "Stage the pinned YOLOX model under perception-models before enabling besidePerceptionAssets."
+    }
+}
 if (audioKit != null) {
     require(audioKit.resolve("sherpa-onnx-beside-2.0.3.aar").isFile &&
         audioKit.resolve("assets/voice").isDirectory) {
@@ -32,6 +38,7 @@ android {
     sourceSets.named("main") {
         java.srcDir(if (audioKit == null) "src/platform/kotlin" else "src/sherpa/kotlin")
         if (audioKit != null) assets.srcDir(audioKit.resolve("assets"))
+        if (perceptionAssets != null) assets.srcDir(perceptionAssets)
     }
     if (audioKit == null) sourceSets.named("androidTest") { java.srcDir("src/platformTest/kotlin") }
 }

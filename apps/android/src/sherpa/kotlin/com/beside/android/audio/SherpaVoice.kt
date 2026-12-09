@@ -268,7 +268,7 @@ private class SherpaVoice(private val context: Context) : VoiceEngine {
                 if (current()) 1 else 0
             }
             callback.requireCompatibleAbi()
-            val generated = synth.generateWithCallback(ticket.message.speech, sid = SPEAKER_ID, callback = callback)
+            val generated = synth.generateWithCallback(ticket.speech, sid = SPEAKER_ID, callback = callback)
             if (callback.failed) Log.w("BesideVoice", "Native TTS callback failed; generation stopped")
             if (callback.failed || !current() || submitted == 0 || generated.samples.size != submitted) return false
             while (current()) {

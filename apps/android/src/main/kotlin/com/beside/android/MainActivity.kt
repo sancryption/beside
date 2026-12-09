@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -36,10 +37,11 @@ import com.beside.android.camera.SessionCamera
 import com.beside.android.camera.PerceptionDiagnostics
 import com.beside.android.ui.*
 import com.beside.core.safety.*
+import java.util.Locale
 
 class MainActivity : ComponentActivity() {
     private val developmentPolicy = DevelopmentCapturePolicy()
-    private val boundary = SessionBoundary(SystemClock::elapsedRealtimeNanos, developmentPolicy)
+    private val boundary = SessionBoundary(SystemClock::elapsedRealtimeNanos, developmentPolicy, visualAssistance = true)
     private lateinit var camera: SessionCamera
     private lateinit var voice: VoiceController
     private var voiceState by mutableStateOf(VoiceState.IDLE)
@@ -57,6 +59,9 @@ class MainActivity : ComponentActivity() {
     private var diagnostics by mutableStateOf(false)
     private var diagnosticRevision by mutableIntStateOf(0)
     private var reduceMotion by mutableStateOf(false)
+    private var recognitionLocale by mutableStateOf("en-US")
+    private val recognitionLocales = listOf("en-US" to "English (US)", "en-IN" to "English (India)",
+        "en-GB" to "English (UK)")
     private var permissionPending: CaptureToken? = null
     private val animationSettings = object : ContentObserver(Handler(Looper.getMainLooper())) {
         override fun onChange(selfChange: Boolean) { systemMotion = ValueAnimator.areAnimatorsEnabled() }
@@ -92,11 +97,15 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
         )
-        camera = SessionCamera(this, this, boundary, developmentPolicy, ::refresh)
+        camera = SessionCamera(this, this, boundary, developmentPolicy, visualDemandOnly = true, changed = ::refresh)
         voice = VoiceController(this, boundary, { state, level ->
             voiceState = state
             voiceLevel = level
-        }, ::refreshAfterSpokenCommand)
+        }, ::refreshAfterSpokenCommand, camera::requestVisualText)
+        if (!BuildConfig.STRICT_OFFLINE_VOICE) {
+            recognitionLocale = getPreferences(MODE_PRIVATE).getString("recognition-locale", "en-US") ?: "en-US"
+            voice.recognitionLocale(Locale.forLanguageTag(recognitionLocale))
+        }
         contentResolver.registerContentObserver(Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),
             false, animationSettings)
         setContent {
@@ -130,7 +139,7 @@ class MainActivity : ComponentActivity() {
                                 modifier=Modifier.semantics { heading() })
                             Spacer(Modifier.height(16.dp))
                             Column(Modifier.weight(1f,fill=false).verticalScroll(rememberScrollState())) {
-                                Text("Use the camera locally for up to 10 minutes. Beside measures basic image quality and can run experimental object recognition when a model is installed. Development OCR reads only regions you request. No images are saved or uploaded. You can pause or end at any time.",
+                                Text("Use the camera locally for up to 10 minutes. Ask what the camera sees or ask it to read text in the center of the image. No images are saved or uploaded. You can pause or end at any time.",
                                     style=MaterialTheme.typography.bodyMedium)
                             }
                             Spacer(Modifier.height(12.dp))
@@ -156,7 +165,7 @@ class MainActivity : ComponentActivity() {
                     Surface(color = BesideColors.Background) {
                         Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp).semantics { paneTitle = "Camera preview" }) {
                             Text("Camera active", modifier = Modifier.semantics { heading() })
-                            Text("Live preview. No scene interpretation is available.")
+                            Text("Live preview from the rear camera.")
                             AndroidView(factory = { context -> PreviewView(context).also { view ->
                                 view.implementationMode = PreviewView.ImplementationMode.COMPATIBLE
                                 view.importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -175,6 +184,21 @@ class MainActivity : ComponentActivity() {
                             Checkbox(reduceMotion, null)
                             Text("Reduce motion", Modifier.padding(top = 12.dp))
                         }
+                        if (!BuildConfig.STRICT_OFFLINE_VOICE) {
+                            Text("Speech recognition language")
+                            recognitionLocales.forEach { (tag, label) ->
+                                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                    .selectable(recognitionLocale == tag, role = Role.RadioButton, onClick = {
+                                        voice.cancel()
+                                        recognitionLocale = tag
+                                        voice.recognitionLocale(Locale.forLanguageTag(tag))
+                                        getPreferences(MODE_PRIVATE).edit().putString("recognition-locale", tag).apply()
+                                    })) {
+                                    RadioButton(recognitionLocale == tag, onClick = null)
+                                    Text(label, Modifier.padding(top = 12.dp))
+                                }
+                            }
+                        }
                         TextButton(onClick = { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                             "package:$packageName".toUri())); menu = false }) { Text("App permissions") }
                         if (voiceToken != null) TextButton(onClick = {
@@ -187,10 +211,14 @@ class MainActivity : ComponentActivity() {
                             endSession(); menu = false
                         }) { Text("End session") }
                     } }, confirmButton = { TextButton(onClick = { menu = false }) { Text("Close") } })
-                if (diagnostics && BuildConfig.DEBUG) PerceptionDiagnostics(camera, snapshot.cameraConfirmed,
-                    snapshot.state.name, diagnosticRevision, onEnd = {
-                        endSession(); diagnostics = false
-                    }, onClose = { diagnostics = false })
+                if (diagnostics && BuildConfig.DEBUG) {
+                    DisposableEffect(Unit) {
+                        camera.diagnosticsActive = true
+                        onDispose { camera.diagnosticsActive = false }
+                    }
+                    PerceptionDiagnostics(camera, snapshot.cameraConfirmed, snapshot.state.name, diagnosticRevision,
+                        onEnd = { endSession(); diagnostics = false }, onClose = { diagnostics = false })
+                }
             }
         }
     }

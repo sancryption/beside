@@ -10,6 +10,8 @@ import com.beside.core.detection.DetectorArtifact
 import com.beside.core.detection.DetectorEncoding
 import com.beside.core.detection.SynchronousDetectorRuntime
 import java.io.File
+import java.io.FileNotFoundException
+import java.io.InputStream
 import java.security.MessageDigest
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -81,19 +83,21 @@ internal class OnnxDetector private constructor(
             longArrayOf(1, model.artifact.rows.toLong(), model.artifact.columns.toLong())
         private fun TensorInfo.isFloatShape(expected: LongArray) = type == OnnxJavaType.FLOAT && shape.contentEquals(expected)
 
-        fun load(directory: File, model: DetectorModel): OnnxDetector {
+        fun load(directory: File, model: DetectorModel, bundled: (() -> InputStream)? = null): OnnxDetector {
             val file = File(directory, model.fileName)
-            if (!file.isFile) throw ModelUnavailable(ModelStatus.MISSING)
+            val stream = try {
+                if (file.isFile) file.inputStream() else bundled?.invoke()
+            } catch (_: FileNotFoundException) { null } ?: throw ModelUnavailable(ModelStatus.MISSING)
             // Read no more than the pinned size plus one byte and load the exact verified bytes.
             val bytes = ByteArray(model.bytes)
-            file.inputStream().buffered().use { stream ->
+            stream.buffered().use { input ->
                 var offset = 0
                 while (offset < bytes.size) {
-                    val read = stream.read(bytes, offset, bytes.size - offset)
+                    val read = input.read(bytes, offset, bytes.size - offset)
                     if (read < 0) throw ModelUnavailable(ModelStatus.HASH_MISMATCH)
                     offset += read
                 }
-                if (stream.read() != -1) throw ModelUnavailable(ModelStatus.HASH_MISMATCH)
+                if (input.read() != -1) throw ModelUnavailable(ModelStatus.HASH_MISMATCH)
             }
             val hash = MessageDigest.getInstance("SHA-256").digest(bytes)
                 .joinToString("") { "%02x".format(it.toInt() and 255) }

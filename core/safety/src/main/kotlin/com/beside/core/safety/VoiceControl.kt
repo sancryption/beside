@@ -11,6 +11,10 @@ enum class VoiceFeedback(val speech: String) {
     GOAL_CANCELLED("Request cancelled."),
     CAMERA_REQUIRED("Enable the camera before requesting this task."),
     GOAL_PENDING("I got your request. I cannot guide you yet."),
+    VISUAL_HELP("Ask what the camera sees, ask me to read text or locate an object, or ask about packing or sorting."),
+    NO_VISUAL_EVIDENCE("I don't have usable camera evidence. Reframe the subject and try again."),
+    NO_TEXT_EVIDENCE("I couldn't read text in time. Center the text in the camera and try again."),
+    VISUAL_ANSWER(""),
 }
 
 internal enum class SpokenCommand { STOP, PAUSE, PAUSE_CLARIFICATION, RESUME, CANCEL, REPEAT, HELP, PACK, SORT, UNKNOWN }
@@ -60,4 +64,7 @@ class VoiceTicket internal constructor(
     val message: VoiceFeedback,
     val startByNs: Long,
     val finishByNs: Long,
-)
+    internal val answer: VisualAnswer? = null,
+) {
+    val speech: String get() = answer?.speech ?: message.speech
+}

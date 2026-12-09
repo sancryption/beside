@@ -16,6 +16,7 @@ data class WorldObjectId(val session: EvidenceSession, val sequence: Long)
 /** An injected, versioned policy is not a claim of calibration. Production has no resolved policy. */
 interface FreshnessPolicy {
     val reference: String
+    val frameLocalDescriptions: Boolean get() = false
     fun assess(record: EvidenceRecord, atElapsedNs: Long): Applicability
 }
 object UnresolvedFreshness : FreshnessPolicy {
@@ -187,7 +188,8 @@ class SessionWorldModel(private val session: EvidenceSession,
                     e.supports.any { assessments[it]?.applicability == Applicability.EXPIRED } -> Applicability.EXPIRED
                 conflicts[id]?.isNotEmpty() == true || e.supports.any { assessments[it]?.applicability == Applicability.CONTRADICTED } -> Applicability.CONTRADICTED
                 id in superseded || e.supports.any { assessments[it]?.applicability == Applicability.STALE } -> Applicability.STALE
-                full || id in uncertainGeometry || e.supports.any { assessments[it]?.applicability == Applicability.UNKNOWN } -> Applicability.UNKNOWN
+                full || (id in uncertainGeometry && !policy.frameLocalDescriptions) ||
+                    e.supports.any { assessments[it]?.applicability == Applicability.UNKNOWN } -> Applicability.UNKNOWN
                 e.value == null || now < r.admittedElapsedNs -> Applicability.UNKNOWN
                 else -> policy.assess(r, now)
             }

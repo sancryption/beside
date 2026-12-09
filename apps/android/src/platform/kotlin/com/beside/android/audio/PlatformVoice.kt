@@ -35,8 +35,10 @@ internal class PlatformVoice(
     private var playing: String? = null
     private var closed = false
     private var generalRecognitionAllowed = false
+    private var locale = Locale.US
 
     override fun allowGeneralRecognition(allowed: Boolean) { generalRecognitionAllowed = allowed }
+    override fun recognitionLocale(locale: Locale) { this.locale = locale }
 
     override fun listen(turn: RecognitionTurn, events: RecognitionEvents) {
         listen(turn, events, allowOnDevice = true)
@@ -108,7 +110,7 @@ internal class PlatformVoice(
             })
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, locale.toLanguageTag())
                 .putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
                 .putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
                 .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
@@ -116,7 +118,7 @@ internal class PlatformVoice(
                 // Hints aid recognition only; the deterministic interpreter still validates every alternative.
                 intent.putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, ArrayList(listOf(
                     "repeat", "help", "stop", "hold the session", "continue the session", "cancel the request",
-                    "start the packing task", "start the sorting task")))
+                    "packing", "sorting", "what can you see", "read this", "where is", "what should I do next")))
             }
             active.startListening(intent)
         } catch (failure: RuntimeException) {
@@ -174,7 +176,7 @@ internal class PlatformVoice(
                 }
             })
             playing = id
-            if (service.speak(ticket.message.speech, TextToSpeech.QUEUE_FLUSH, null, id) != TextToSpeech.SUCCESS) {
+            if (service.speak(ticket.speech, TextToSpeech.QUEUE_FLUSH, null, id) != TextToSpeech.SUCCESS) {
                 playing = null
                 events.finished(false)
             }
