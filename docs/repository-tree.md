@@ -225,6 +225,7 @@ Beside/
 │   │   │                           ├── InterventionSafetyGate.kt
 │   │   │                           ├── Package.kt
 │   │   │                           ├── SessionBoundary.kt
+│   │   │                           ├── VisualSpeech.kt
 │   │   │                           └── VoiceControl.kt
 │   │   └── README.md
 │   ├── scheduler/
@@ -274,6 +275,7 @@ Beside/
 │   │                       ├── SpatialTest.kt
 │   │                       ├── TaskEngineTest.kt
 │   │                       ├── TrackingTest.kt
+│   │                       ├── VisualSpeechIntegrationTest.kt
 │   │                       ├── VoiceBoundaryTest.kt
 │   │                       ├── WorldModelExperiment.kt
 │   │                       └── WorldModelTest.kt
