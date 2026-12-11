@@ -53,7 +53,7 @@ class SessionScreenTest {
         compose.onNodeWithText("Allow local camera").performClick()
         compose.waitUntil(20000) { compose.onAllNodesWithText("CAMERA ACTIVE").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithContentDescription("Preview").performScrollTo().performClick()
-        compose.onNodeWithText("Live preview. No scene interpretation is available.").assertIsDisplayed()
+        compose.onNodeWithText("Live preview from the rear camera.").assertIsDisplayed()
         compose.onNodeWithText("Pause camera and session").performScrollTo().performClick()
         compose.onNodeWithText("Take your time.").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("CAMERA ACTIVE").assertDoesNotExist()

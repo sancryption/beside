@@ -16,6 +16,8 @@ import com.beside.core.safety.SessionBoundary
 import com.beside.core.safety.TranscriptCandidate
 import com.beside.core.safety.VoiceDelivery
 import com.beside.core.safety.VoiceTicket
+import com.beside.core.safety.VisualRequest
+import java.util.Locale
 
 enum class VoiceState(val label: String?) {
     IDLE(null), OPENING("Opening local voice."), LISTENING("Listening."), PROCESSING("Processing speech."),
@@ -51,6 +53,7 @@ internal interface VoiceEngine : AutoCloseable {
     fun speak(ticket: VoiceTicket, events: PlaybackEvents)
     fun cancel()
     fun allowGeneralRecognition(allowed: Boolean) = Unit
+    fun recognitionLocale(locale: Locale) = Unit
 }
 
 /** Activity/main-thread owner. Each turn has one input or one output and one deadline timer. */
@@ -59,10 +62,15 @@ internal class VoiceController(
     private val boundary: SessionBoundary,
     private val onState: (VoiceState, Float) -> Unit,
     private val onCommand: () -> Unit,
+    private val requestVisualText: (VisualRequest) -> (() -> Unit)? = { null },
 ) : AutoCloseable {
     private val main = Handler(Looper.getMainLooper())
     private val manager = activity.getSystemService(AudioManager::class.java)
     private val engine = createVoiceEngine(activity)
+    private var visual: VisualRequest? = null
+    private var cancelVisualText: (() -> Unit)? = null
+
+    fun recognitionLocale(locale: Locale) { engine.recognitionLocale(locale) }
     private class Initialization(val token: CaptureToken)
     private var initialization: Initialization? = null
     private var turn: RecognitionTurn? = null
@@ -83,7 +91,7 @@ internal class VoiceController(
 
     fun listen(token: CaptureToken) {
         if (!permitted()) { revoke(); publish(VoiceState.UNAVAILABLE); return }
-        if (initialization != null || turn != null || ticket != null ||
+        if (initialization != null || turn != null || ticket != null || visual != null ||
             SystemClock.elapsedRealtime() < nextListenMs) return
         val attempt = Initialization(token)
         initialization = attempt
@@ -134,6 +142,7 @@ internal class VoiceController(
                 publish(if (alternatives.all(String::isBlank)) VoiceState.NO_SPEECH else VoiceState.IDLE)
                 onCommand()
                 if (output != null) speak(output)
+                else boundary.pendingVisualRequest(input.token)?.let(::awaitVisual)
             }
             override fun failed(unavailable: Boolean) = withInput(input) {
                 cancel()
@@ -142,13 +151,40 @@ internal class VoiceController(
         })
     }
 
+    private fun awaitVisual(request: VisualRequest) {
+        visual = request
+        if (request.needsText) cancelVisualText = requestVisualText(request)
+        publish(VoiceState.PROCESSING)
+        pollVisual(request)
+    }
+
+    private fun pollVisual(request: VisualRequest) {
+        if (visual !== request) return
+        if (!permitted()) { revoke(); publish(VoiceState.UNAVAILABLE); return }
+        val output = boundary.pollVisualRequest(request)
+        if (output != null || boundary.pendingVisualRequest(request.token) !== request) {
+            visual = null
+            cancelVisualText?.invoke()
+            cancelVisualText = null
+            clearTimer()
+            if (output == null) publish(VoiceState.IDLE) else speak(output)
+            return
+        }
+        schedule(minOf(request.deadlineNs, SystemClock.elapsedRealtimeNanos() + 125_000_000L)) {
+            pollVisual(request)
+        }
+    }
+
     fun cancel(showInterruption: Boolean = false) {
-        if (initialization != null || turn != null || ticket != null)
+        if (initialization != null || turn != null || ticket != null || visual != null)
             nextListenMs = SystemClock.elapsedRealtime() + 350
         initialization = null
         turn?.let(boundary::endRecognition)
         turn = null
-        if (ticket != null) boundary.interruptVoice()
+        if (ticket != null || visual != null) boundary.interruptVoice()
+        visual = null
+        cancelVisualText?.invoke()
+        cancelVisualText = null
         ticket = null
         clearTimer()
         engine.cancel()
@@ -159,8 +195,9 @@ internal class VoiceController(
     fun reconcile(token: CaptureToken?) {
         if (!permitted() || initialization?.let { it.token != token } == true ||
             (turn != null && turn?.token != token) ||
-            ticket?.let { it.token != token || !boundary.ownsVoice(it) } == true) {
-            if (initialization != null || turn != null || ticket != null) cancel(showInterruption = true)
+            ticket?.let { it.token != token || !boundary.ownsVoice(it) } == true ||
+            visual?.let { it.token != token || boundary.pendingVisualRequest(it.token) !== it } == true) {
+            if (initialization != null || turn != null || ticket != null || visual != null) cancel(showInterruption = true)
             if (!permitted()) boundary.revokeVoice()
         }
     }
@@ -179,6 +216,7 @@ internal class VoiceController(
     private fun speak(output: VoiceTicket) {
         if (!permitted() || !boundary.acceptVoice(output)) {
             boundary.interruptVoice()
+            publish(VoiceState.UNAVAILABLE)
             return
         }
         ticket = output

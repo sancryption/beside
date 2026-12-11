@@ -47,10 +47,12 @@ internal class HandsetPerception(
     val token: CaptureToken,
     val model: DetectorModel?,
     private val boundary: SessionBoundary,
+    private val continuousDetection: () -> Boolean = { true },
     private val cameraAdmits: (CaptureToken) -> Boolean,
 ) {
-    private data class OcrDemand(val selection: OcrSelection, val startedNs: Long)
+    private data class OcrDemand(val selection: OcrSelection, val startedNs: Long, val voiceRequestId: String?)
     private val directory = File(context.noBackupFilesDir, "perception-models")
+    private val assets = context.applicationContext.assets
     private val demand = AtomicReference<OcrDemand?>()
     private val ocrOutstanding = AtomicBoolean()
     private var ocrPermit: OcrDemand? = null // Guarded by this pipeline's monitor.
@@ -98,21 +100,27 @@ internal class HandsetPerception(
     private fun admits(expected: CaptureToken) = !retired && token == expected && cameraAdmits(expected)
 
     fun start() {
-        if (model == null) return
         owner.set(this)
+        if (model == null) return
         // Only warm when no earlier native job is still draining. A later frame can load instead.
         if (!slot.compareAndSet(false, true)) return
         worker.execute { try { ensureRuntime() } finally { finishWork() } }
     }
 
-    @Synchronized fun requestOcr(selection: OcrSelection) {
-        if (!admits(token) || owner.get() !== this) return
-        if (!ocrOutstanding.compareAndSet(false, true)) return
+    @Synchronized fun requestOcr(selection: OcrSelection, voiceRequestId: String? = null): Boolean {
+        if (!admits(token) || owner.get() !== this) return false
+        ocrStatusNow()
+        if (!ocrOutstanding.compareAndSet(false, true)) return false
         ocrStatus = "Waiting for an eligible camera observation"
         ocr = null
-        val permit = OcrDemand(selection, now())
+        val permit = OcrDemand(selection, now(), voiceRequestId)
         ocrPermit = permit
         demand.set(permit)
+        return true
+    }
+
+    @Synchronized fun cancelOcr(voiceRequestId: String) {
+        if (ocrPermit?.voiceRequestId == voiceRequestId) cancelOcr()
     }
 
     @Synchronized fun cancelOcr() {
@@ -137,15 +145,27 @@ internal class HandsetPerception(
 
     /** Called inside the CameraX lease. The returned packet contains no ImageProxy or plane reference. */
     fun copy(image: ImageProxy, sample: CaptureQualityDiagnostic): ((Boolean) -> Unit)? {
-        val candidate = model ?: return null
+        val candidate = model
         val observation = sample.capture
         val received = observation.receivedElapsedNs
+        val detect = continuousDetection() || boundary.needsVisualDetection(token)
+        if (!detect && demand.get() == null) return null
+        val qualityEligible = sample.assessment.decision == CaptureQualityDecision.UNKNOWN
+        val capture = EvidenceCapture(token, observation.observationId, observation.captureTimestampNs, clockDomain,
+            received, observation.receivedUtc)
         // Report real local capacity to the session owner. This feasibility path is not goal authorization.
-        boundary.schedulePerception(null, SchedulerResources(!slot.get(), !ocrAdapter.busy(),
+        boundary.schedulePerception(SchedulerFrame(capture, qualityEligible, received + DETECTION_DEADLINE_NS),
+            SchedulerResources(candidate != null && !slot.get(), !ocrAdapter.busy(),
             if(slot.get()) 1 else 0, null,
             boundary.evidenceDiagnostics()?.let { it.size < it.capacity } == true, ResourceOrigin.OBSERVED))
-        val request = demand.get()?.takeIf { received >= it.startedNs && now() - it.startedNs < OCR_DEADLINE_NS }
-        val detectorEligible = sample.assessment.decision == CaptureQualityDecision.UNKNOWN &&
+        val request = demand.get()?.takeIf {
+            received >= it.startedNs && now() - it.startedNs < OCR_DEADLINE_NS &&
+                (it.voiceRequestId == null || qualityEligible)
+        }
+        val resolveTaskLabel = request?.voiceRequestId != null && modelStatus == ModelStatus.READY &&
+            boundary.hasPendingGoal(token)
+        val detectorEligible = (resolveTaskLabel || (detect && request?.voiceRequestId == null)) &&
+            candidate != null && qualityEligible &&
             modelStatus in setOf(ModelStatus.WAITING, ModelStatus.LOADING, ModelStatus.READY)
         if (!detectorEligible && request == null) {
             if (sample.assessment.decision == CaptureQualityDecision.REJECTION_CANDIDATE) qualitySkipped++
@@ -198,7 +218,9 @@ internal class HandsetPerception(
         modelStatus = ModelStatus.LOADING
         val started = now()
         try {
-            runtime = OnnxDetector.load(directory, candidate)
+            runtime = OnnxDetector.load(directory, candidate) {
+                assets.open("perception-models/${candidate.fileName}")
+            }
             nativeOwner.set(this)
             modelStatus = ModelStatus.READY
         } catch (failure: ModelUnavailable) {
@@ -213,7 +235,7 @@ internal class HandsetPerception(
         return runtime
     }
 
-    private fun process(candidate: DetectorModel, frame: CaptureDiagnostic, pixels: IntArray, detect: Boolean,
+    private fun process(candidate: DetectorModel?, frame: CaptureDiagnostic, pixels: IntArray, detect: Boolean,
         request: OcrDemand?, quality: QualitySnapshot) {
         if (!admits(token)) return
         val observation = DetectionObservation(frame.observationId, token, frame.receivedElapsedNs,
@@ -223,7 +245,7 @@ internal class HandsetPerception(
         if (frame.captureTimestampNs <= lastCaptureNs) { reject("Out-of-order capture"); return }
         lastCaptureNs = frame.captureTimestampNs
         var detections: DetectionResult.Candidates? = null
-        if (detect) ensureRuntime()?.let { engine ->
+        if (detect && candidate != null) ensureRuntime()?.let { engine ->
             val mapping = DetectionImageMapping(frame.width, frame.height, candidate.artifact.inputSide,
                 candidate.letterbox, frame.crop.left, frame.crop.top, frame.crop.width, frame.crop.height,
                 frame.rotationDegrees)
@@ -260,8 +282,10 @@ internal class HandsetPerception(
                         (if (spatialResult is SpatialResult.Candidates) listOf(
                             EvidenceNormalizer.image(capture, result, spatialResult, quality)) else emptyList())
                     val rejectedBatch = normalized.filterIsInstance<NormalizedEvidence.Rejected>().firstOrNull()
-                    admitEvidence(rejectedBatch ?: NormalizedEvidence.Batch(capture,
+                    val admission = admitEvidence(rejectedBatch ?: NormalizedEvidence.Batch(capture,
                         normalized.filterIsInstance<NormalizedEvidence.Batch>().flatMap { it.records }))
+                    if (admission.rejection == null || (rejectedBatch == null && result.detections.isEmpty()))
+                        boundary.noteVisualFrame(capture, frame.rotationDegrees, observation.deadlineNs)
                     detections = result
                     if (tracking is TrackingResult.Candidates) previousMapping = mapping
                     published = PerceptionUpdate(result, tracking, spatialResult, preprocessed - started, inferenceNs,
@@ -299,7 +323,7 @@ internal class HandsetPerception(
             }
         }
         if (roi == null) { finish("No detector region on the requested observation"); return }
-        val request = OcrRequest(UUID.randomUUID().toString(), OcrObservation(frame.observationId,
+        val request = OcrRequest(demand.voiceRequestId ?: UUID.randomUUID().toString(), OcrObservation(frame.observationId,
             token, frame.captureTimestampNs, clockDomain, frame.receivedElapsedNs), frame.width, frame.height,
             roi, frame.rotationDegrees, deadline, true, detections?.detections.orEmpty().map {
                 OcrObjectRegion(TrackingInputs.candidateId(it), frame.observationId, it.box)
@@ -312,7 +336,11 @@ internal class HandsetPerception(
                     return@synchronized
                 }
                 if (result is OcrResult.Candidates) {
-                    admitEvidence(EvidenceNormalizer.ocr(capture, result, quality))
+                    val evidence = EvidenceNormalizer.ocr(capture, result, quality)
+                    boundary.admitEvidence(token, evidence) {
+                        admits(token) && (demand.voiceRequestId == null ||
+                            boundary.pendingVisualRequest(token)?.id == demand.voiceRequestId)
+                    }
                     if (detections != null && latest?.detections === detections &&
                         now() < detections.observation.deadlineNs) pendingLabels.set(detections to result)
                 }

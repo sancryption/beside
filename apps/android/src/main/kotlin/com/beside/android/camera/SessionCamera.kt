@@ -23,6 +23,7 @@ import com.beside.core.contracts.FrameOwner
 import com.beside.core.safety.CaptureToken
 import com.beside.core.safety.SessionBoundary
 import com.beside.core.safety.DevelopmentCapturePolicy
+import com.beside.core.safety.VisualRequest
 import com.beside.core.quality.*
 import com.beside.core.ocr.PixelRegion
 import java.time.Instant
@@ -58,6 +59,7 @@ class SessionCamera(
     private val owner: LifecycleOwner,
     private val boundary: SessionBoundary,
     private val policy: DevelopmentCapturePolicy = DevelopmentCapturePolicy(),
+    private val visualDemandOnly: Boolean = false,
     private val changed: () -> Unit,
 ) {
     private val executor = ContextCompat.getMainExecutor(context)
@@ -74,6 +76,7 @@ class SessionCamera(
     private val publicationScheduled = AtomicBoolean()
     private val lifecycleHandler = Handler(Looper.getMainLooper())
     internal var selectedModel: DetectorModel = DetectorModel.YOLOX
+    @Volatile internal var diagnosticsActive = false
     @Volatile internal var perception: HandsetPerception? = null
         private set
     var qualitySamples = 0L
@@ -89,7 +92,8 @@ class SessionCamera(
         stop()
         if (!boundary.admits(token)) return
         active = token
-        val pipeline = HandsetPerception(context, token, selectedModel, boundary) { expected ->
+        val pipeline = HandsetPerception(context, token, selectedModel, boundary,
+            { !visualDemandOnly || diagnosticsActive }) { expected ->
             active == expected && hasPermission() && boundary.admits(expected)
         }
         perception = pipeline
@@ -225,6 +229,12 @@ class SessionCamera(
     }
 
     internal fun evidenceDiagnostics() = boundary.evidenceDiagnostics()
+
+    internal fun requestVisualText(request: VisualRequest): (() -> Unit)? {
+        val pipeline = perception?.takeIf { it.token == request.token } ?: return null
+        if (!pipeline.requestOcr(OcrSelection.CENTER, request.id)) return null
+        return { pipeline.cancelOcr(request.id) }
+    }
 
     private fun assess(image: ImageProxy): CaptureQualityAssessment {
         if (image.format != ImageFormat.YUV_420_888) return quality.unavailable(QualityFinding.UNSUPPORTED_FORMAT)
