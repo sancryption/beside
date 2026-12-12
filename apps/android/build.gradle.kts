@@ -11,9 +11,22 @@ if (perceptionAssets != null) {
     }
 }
 if (audioKit != null) {
-    require(audioKit.resolve("sherpa-onnx-beside-2.0.3.aar").isFile &&
-        audioKit.resolve("assets/voice").isDirectory) {
-        "Stage the verified AUD-001 runtime and voice assets before enabling besideAudioKit."
+    val requiredVoiceFiles = listOf(
+        "sherpa-onnx-beside-2.0.3.aar",
+        "assets/voice/asr/encoder-epoch-99-avg-1.int8.onnx",
+        "assets/voice/asr/decoder-epoch-99-avg-1.int8.onnx",
+        "assets/voice/asr/joiner-epoch-99-avg-1.int8.onnx",
+        "assets/voice/asr/tokens.txt",
+        "assets/voice/asr/hotwords.txt",
+        "assets/voice/wake/encoder.int8.onnx",
+        "assets/voice/wake/decoder.int8.onnx",
+        "assets/voice/wake/joiner.int8.onnx",
+        "assets/voice/wake/tokens.txt",
+        "assets/voice/wake/keywords.txt",
+        "assets/voice/vad/silero_vad.onnx",
+    )
+    require(requiredVoiceFiles.all { audioKit.resolve(it).isFile } && !audioKit.resolve("assets/voice/tts").exists()) {
+        "Stage the offline voice kit with scripts/stage_aud_models.py in a new directory."
     }
 }
 

@@ -5,13 +5,9 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
-import android.speech.tts.TextToSpeech
-import android.speech.tts.UtteranceProgressListener
 import android.util.Log
 import com.beside.core.safety.RecognitionTurn
 import com.beside.core.safety.VoiceTicket
@@ -27,12 +23,8 @@ internal class PlatformVoice(
     },
 ) : VoiceEngine {
     override val model = "Android SpeechRecognizer / on-device first, offline-preferred fallback (model not exposed)"
-    private val handler = Handler(Looper.getMainLooper())
     private var recognizer: SpeechRecognizer? = null
-    private var tts: TextToSpeech? = null
-    private var initialized = false
-    private var pending: (() -> Unit)? = null
-    private var playing: String? = null
+    private val output = OfflineSpeechOutput(context)
     private var closed = false
     private var generalRecognitionAllowed = false
     private var locale = Locale.US
@@ -128,68 +120,12 @@ internal class PlatformVoice(
         }
     }
 
-    override fun speak(ticket: VoiceTicket, events: PlaybackEvents) {
-        val id = "${ticket.token.processNamespace}-${ticket.id}"
-        pending = { speakReady(ticket, id, events) }
-        if (initialized) {
-            runPending()
-        } else if (tts == null) {
-            try {
-                tts = TextToSpeech(context) { result ->
-                    handler.post {
-                        if (!closed) {
-                            initialized = result == TextToSpeech.SUCCESS
-                            if (!initialized) { tts?.shutdown(); tts = null }
-                            runPending()
-                        }
-                    }
-                }
-            } catch (_: RuntimeException) {
-                pending = null
-                events.finished(false)
-            }
-        }
+    override fun prepare(finished: (Boolean) -> Unit) {
+        output.prepare()
+        finished(true)
     }
 
-    private fun speakReady(ticket: VoiceTicket, id: String, events: PlaybackEvents) {
-        try {
-            val service = tts
-            val voice = service?.voices.orEmpty().filter {
-                it.locale.language == "en" && !it.isNetworkConnectionRequired &&
-                    TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in it.features.orEmpty()
-            }.sortedWith(compareByDescending<android.speech.tts.Voice> { it.locale.country == "IN" }
-                .thenByDescending { it.quality }.thenBy { it.latency }.thenBy { it.name }).firstOrNull()
-            if (service == null || voice == null || service.setVoice(voice) != TextToSpeech.SUCCESS ||
-                service.setAudioAttributes(speechAttributes) != TextToSpeech.SUCCESS || !events.mayStart()) {
-                events.finished(false)
-                return
-            }
-            service.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
-                override fun onStart(utteranceId: String) = emit(utteranceId, events::started)
-                override fun onDone(utteranceId: String) = emit(utteranceId) { events.finished(true) }
-                @Suppress("OVERRIDE_DEPRECATION")
-                override fun onError(utteranceId: String) = emit(utteranceId) { events.finished(false) }
-                override fun onStop(utteranceId: String, interrupted: Boolean) =
-                    emit(utteranceId) { events.finished(false) }
-                private fun emit(utteranceId: String, action: () -> Unit) {
-                    handler.post { if (playing == id && utteranceId == id) action() }
-                }
-            })
-            playing = id
-            if (service.speak(ticket.speech, TextToSpeech.QUEUE_FLUSH, null, id) != TextToSpeech.SUCCESS) {
-                playing = null
-                events.finished(false)
-            }
-        } catch (_: RuntimeException) {
-            events.finished(false)
-        }
-    }
-
-    private fun runPending() {
-        val action = pending
-        pending = null
-        action?.invoke()
-    }
+    override fun speak(ticket: VoiceTicket, events: PlaybackEvents) = output.speak(ticket, events)
 
     private fun destroyInput() {
         val input = recognizer
@@ -198,17 +134,14 @@ internal class PlatformVoice(
     }
 
     override fun cancel() {
-        pending = null
-        playing = null
         runCatching { recognizer?.cancel() }
         runCatching { destroyInput() }
-        runCatching { tts?.stop() }
+        output.cancel()
     }
 
     override fun close() {
         closed = true
         cancel()
-        tts?.shutdown()
-        tts = null
+        output.close()
     }
 }

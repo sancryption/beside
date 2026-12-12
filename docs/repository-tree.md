@@ -25,6 +25,7 @@ Beside/
 │       │   │                   ├── CameraLifecycleTest.kt
 │       │   │                   ├── HandsetIrisWorkloadTest.kt
 │       │   │                   ├── HandsetPerceptionTest.kt
+│       │   │                   ├── HandsFreeConversationTest.kt
 │       │   │                   ├── IrisRenderingTest.kt
 │       │   │                   ├── LayoutAccessibilityTest.kt
 │       │   │                   ├── MlKitRoiOcrTest.kt
@@ -42,7 +43,7 @@ Beside/
 │       │   │   │               │   ├── Package.kt
 │       │   │   │               │   └── README.md
 │       │   │   │               ├── audio/
-│       │   │   │               │   ├── NativeTtsCallback.kt
+│       │   │   │               │   ├── OfflineSpeechOutput.kt
 │       │   │   │               │   ├── Package.kt
 │       │   │   │               │   ├── README.md
 │       │   │   │               │   └── VoiceController.kt
@@ -105,8 +106,6 @@ Beside/
 │       │           └── com/
 │       │               └── beside/
 │       │                   └── android/
-│       │                       ├── audio/
-│       │                       │   └── NativeTtsCallbackTest.kt
 │       │                       ├── OnnxScoreBoundaryTest.kt
 │       │                       └── README.md
 │       ├── build.gradle.kts

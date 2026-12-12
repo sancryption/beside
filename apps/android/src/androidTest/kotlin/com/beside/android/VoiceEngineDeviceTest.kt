@@ -1,7 +1,7 @@
 package com.beside.android
 
 import android.os.SystemClock
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.beside.android.audio.*
 import com.beside.core.safety.*
@@ -10,17 +10,28 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
-import org.junit.Rule
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 
 /** Opt-in real handset audio smoke; no recorded media or transcript is retained. */
 class VoiceEngineDeviceTest {
-    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+    private lateinit var scenario: ActivityScenario<MainActivity>
+    private lateinit var activity: MainActivity
+
+    @Before fun launchActivity() {
+        scenario = ActivityScenario.launch(MainActivity::class.java)
+        scenario.onActivity { activity = it }
+    }
+
+    @After fun closeActivity() {
+        if (::scenario.isInitialized) scenario.close()
+    }
 
     @Test fun realEnginePlaysAuthorizedCommandFeedback() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("voiceHardware") == "true")
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val engine = createVoiceEngine(compose.activity)
+        val engine = createVoiceEngine(activity)
         val ready = CountDownLatch(1)
         val available = AtomicBoolean(false)
         val done = CountDownLatch(1)
@@ -61,17 +72,10 @@ class VoiceEngineDeviceTest {
         }
     }
 
-    @Test fun concreteCallbackAbiSurvivesDexAndContainsErrors() {
-        val callback = NativeTtsCallback { throw IllegalStateException("callback fixture") }
-        callback.requireCompatibleAbi()
-        assertEquals(0, callback(floatArrayOf(0f)))
-        assertTrue(callback.failed)
-    }
-
     @Test fun realEngineOpensMicrophoneAndCancels() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("voiceHardware") == "true")
         val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val engine = createVoiceEngine(compose.activity)
+        val engine = createVoiceEngine(activity)
         val ready = CountDownLatch(1)
         val available = AtomicBoolean(false)
         val listening = CountDownLatch(1)
@@ -82,6 +86,20 @@ class VoiceEngineDeviceTest {
             instrumentation.runOnMainSync { engine.prepare { available.set(it); ready.countDown() } }
             assertTrue(ready.await(30, TimeUnit.SECONDS))
             assertTrue(available.get())
+            if (engine.supportsHandsFree) {
+                val wakeOpened = CountDownLatch(1)
+                val wakeFailed = AtomicBoolean(false)
+                instrumentation.runOnMainSync {
+                    engine.watchWakeWord(SystemClock.elapsedRealtimeNanos() + 10_000_000_000L,
+                        duringPlayback = false, ready = wakeOpened::countDown, finished = {
+                            wakeFailed.set(true)
+                            wakeOpened.countDown()
+                        })
+                }
+                assertTrue("Wake detector opens the microphone", wakeOpened.await(10, TimeUnit.SECONDS))
+                assertFalse("Wake detector initializes and stays armed", wakeFailed.get())
+                instrumentation.runOnMainSync { engine.cancelInput() }
+            }
             boundary.foreground(true)
             val token = requireNotNull(boundary.start().token)
             assertTrue(boundary.consentToVoice(token))
