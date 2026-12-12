@@ -54,7 +54,8 @@ Beside/
 │       │   │   │               │   ├── Package.kt
 │       │   │   │               │   ├── PerceptionDiagnostics.kt
 │       │   │   │               │   ├── README.md
-│       │   │   │               │   └── SessionCamera.kt
+│       │   │   │               │   ├── SessionCamera.kt
+│       │   │   │               │   └── YoloeVocabulary.kt
 │       │   │   │               ├── session/
 │       │   │   │               │   ├── Package.kt
 │       │   │   │               │   └── README.md
@@ -65,6 +66,7 @@ Beside/
 │       │   │   │               │   ├── IrisPreviews.kt
 │       │   │   │               │   ├── Package.kt
 │       │   │   │               │   └── README.md
+│       │   │   │               ├── LiveRecognitionTrace.kt
 │       │   │   │               └── MainActivity.kt
 │       │   │   ├── res/
 │       │   │   │   ├── drawable/
@@ -414,7 +416,8 @@ Beside/
 │   ├── tsk-001.md
 │   ├── ui-refinement.md
 │   ├── ver-001.md
-│   └── wm-001.md
+│   ├── wm-001.md
+│   └── yoloe-finalization.md
 ├── evaluation/
 │   ├── ablations/
 │   │   └── README.md
@@ -522,6 +525,7 @@ Beside/
 │   ├── collect_task_experiment.py
 │   ├── collect_verification_experiment.py
 │   ├── detection_metrics.py
+│   ├── export_yoloe.py
 │   ├── README.md
 │   ├── repository_tree.py
 │   ├── run_handset_feasibility.sh
@@ -569,7 +573,8 @@ Beside/
 │   ├── unit/
 │   │   ├── README.md
 │   │   ├── test_detection_metrics.py
-│   │   └── test_repository_policy.py
+│   │   ├── test_repository_policy.py
+│   │   └── test_yoloe_export.py
 │   └── README.md
 ├── .editorconfig
 ├── .env.example
@@ -581,6 +586,7 @@ Beside/
 ├── gradle.properties
 ├── gradlew
 ├── gradlew.bat
+├── LICENSE
 ├── LICENSE-STATUS.md
 ├── NOTICE.md
 ├── pyproject.toml

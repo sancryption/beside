@@ -35,7 +35,7 @@ internal fun validate(draft: EvidenceDraft, token: CaptureToken, now: Long): Evi
 private fun detectorRecord(draft: EvidenceDraft): Boolean {
     if (draft.subject.kind != SubjectKind.DETECTION_CANDIDATE || draft.detail != null ||
         draft.source.modelId == null || draft.source.modelVersion == null ||
-        draft.rawScore?.scale !in setOf(ScoreScale.YOLOX_OBJECTNESS_TIMES_CLASS, ScoreScale.NANODET_CLASS) ||
+        draft.rawScore?.scale !in setOf(ScoreScale.YOLOX_OBJECTNESS_TIMES_CLASS, ScoreScale.NANODET_CLASS, ScoreScale.YOLOE_CLASS) ||
         draft.epistemicStatus !in setOf(EpistemicStatus.INFERRED, EpistemicStatus.CONTRADICTED)) return false
     return when (draft.id.predicate) {
         EvidencePredicate.CLASS -> draft.frame == null && draft.value is EvidenceValue.Text && draft.value.text.identifier(128)

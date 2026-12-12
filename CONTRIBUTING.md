@@ -8,4 +8,4 @@ Run `python scripts/check_repository.py` and `python -m unittest discover -s tes
 
 Before staging, inspect every added file for secrets and private artifacts. Never commit the original architecture document or its complete reproduction. Do not upload it to issues, CI or pull requests. Use the PR template and sanitized evidence. No model weights, participant media, personal OCR content, local SDK paths, keys or real `.env` values belong in Git. Ignore rules are only a first barrier.
 
-Use UTF-8 and EditorConfig conventions, explicit units/types, pinned tooling, concise module documents and owner-reviewed ADRs. Record experimental negatives as well as positives. Project licensing remains pending; do not add a license on the owner's behalf.
+Use UTF-8 and EditorConfig conventions, explicit units/types, pinned tooling, concise module documents and owner-reviewed ADRs. Record experimental negatives as well as positives. Contributions to Beside are under AGPL-3.0-only. Preserve third-party notices.

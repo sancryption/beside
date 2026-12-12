@@ -1,6 +1,7 @@
 package com.beside.core
 
 import com.beside.core.detection.DetectionResult
+import com.beside.core.detection.ImageBox
 import com.beside.core.evidence.EvidenceNormalizer
 import com.beside.core.evidence.NormalizedEvidence
 import com.beside.core.goals.GoalFamily
@@ -38,11 +39,15 @@ class VisualSpeechIntegrationTest {
         assertTrue(boundary.acknowledgeVoice(ticket, VoiceDelivery.COMPLETED))
     }
 
-    private fun scene(name: String, pair: Boolean = false, duplicate: Boolean = false) {
+    private fun scene(name: String, pair: Boolean = false, duplicate: Boolean = false, overlap: Boolean = false,
+        firstLabel: String? = null) {
         val capture = EvidenceFixtures.capture(name, ++now, token)
         val detected = EvidenceFixtures.detections(capture, now + 2_000, pair)
         val candidates: DetectionResult.Candidates = if (duplicate) detected.copy(
-            detections = detected.detections.map { it.copy(classIndex = 0) }) else detected
+            detections = detected.detections.mapIndexed { index, candidate ->
+                candidate.copy(classIndex = 0, box = if (overlap && index == 1) ImageBox(.22, .2, .35, .3)
+                    else candidate.box)
+            }) else detected
         now += 2
         val first = candidates.detections.first()
         val track = TrackCandidateState(TrackId(token, 1, "visual-fixture"), TrackLifecycle.TENTATIVE,
@@ -52,7 +57,10 @@ class VisualSpeechIntegrationTest {
         val tracks = TrackingResult.Candidates(candidates.observation, listOf(track), emptyList(), "fixture")
         val spatial = SpatialProcessor({ now }) { true }.evaluate(candidates, tracks, candidates.observation)
             as SpatialResult.Candidates
-        val records = EvidenceFixtures.normalize(capture, candidates) +
+        val detector = if (firstLabel == null) EvidenceFixtures.normalize(capture, candidates) else
+            (EvidenceNormalizer.detector(capture, candidates, null) { if (it == 0) firstLabel else null }
+                as NormalizedEvidence.Batch).records
+        val records = detector +
             (EvidenceNormalizer.tracking(capture, candidates, tracks, null) as NormalizedEvidence.Batch).records +
             (EvidenceNormalizer.image(capture, candidates, spatial, null) as NormalizedEvidence.Batch).records
         assertNull(boundary.admitEvidence(token, NormalizedEvidence.Batch(capture, records)) { true }.rejection)
@@ -71,10 +79,27 @@ class VisualSpeechIntegrationTest {
 
     private fun pending() = requireNotNull(boundary.pendingVisualRequest(token))
 
+    @Test fun expandedObjectSearchResolvesAnAliasAndKeepsItsContext() {
+        assertNull(say("Find my tea towel.", "Where is the dish towel?"))
+        val request = pending()
+        assertEquals("dish towel", request.searchLabel)
+        scene("dish-towel", firstLabel = "dish towel")
+        play(requireNotNull(boundary.pollVisualRequest(request)).also {
+            assertTrue(it.speech.contains("possible dish towel"))
+        })
+        now++
+        assertNull(say("Can you see it now?"))
+        val retry = pending()
+        assertEquals("dish towel", retry.searchLabel)
+        assertNull(boundary.pollVisualRequest(retry))
+        scene("new-dish-towel", firstLabel = "dish towel")
+        assertTrue(requireNotNull(boundary.pollVisualRequest(retry)).speech.contains("possible dish towel"))
+    }
+
     @Test fun paraphrasesWaitForNewSceneAndFollowUpUsesLatestView() {
         scene("before")
         now++
-        assertNull(say("What can you see?", "What is in front of me?"))
+        assertNull(say("What's in front of me?", "Whats infront of me?", "What can you see?"))
         val request = pending()
         assertTrue(boundary.needsVisualDetection(token))
         assertNull(boundary.pollVisualRequest(request))
@@ -89,6 +114,21 @@ class VisualSpeechIntegrationTest {
         assertTrue(requireNotNull(boundary.pollVisualRequest(followUp)).speech.contains("left side"))
     }
 
+    @Test fun namedSearchDistinguishesVocabularyFromAVisualMiss() {
+        boundary.noteVisualVocabulary(token, setOf("bottle", "headphones"))
+        val unsupported = requireNotNull(say("Do you see my wallet?"))
+        assertTrue(unsupported.speech.contains("does not have a label for wallet"))
+        assertFalse(boundary.needsVisualDetection(token))
+        play(unsupported)
+
+        now++
+        assertNull(say("Do you see my headphone?", "Hey Beside do you see my head fauns?", "Do you see my head phones?"))
+        val search = pending()
+        assertEquals("headphones", search.searchLabel)
+        scene("headphones-absent", firstLabel = "bottle")
+        assertTrue(requireNotNull(boundary.pollVisualRequest(search)).speech.contains("couldn't identify"))
+    }
+
     @Test fun ambiguousObjectsAndReversedSpatialPairsAreHandled() {
         assertNull(say("Where is my cup?"))
         val request = pending()
@@ -100,6 +140,37 @@ class VisualSpeechIntegrationTest {
         val relative = pending()
         scene("pair", pair = true)
         assertTrue(requireNotNull(boundary.pollVisualRequest(relative)).speech.contains("bottle is to the right of"))
+    }
+
+    @Test fun visibilityFollowUpClarifiesOrChecksTheNamedTargetInANewFrame() {
+        play(requireNotNull(say("Can you see it now?")).also {
+            assertTrue(it.speech.contains("Which object"))
+        })
+        assertNull(say("Can you see the bottle yet?"))
+        val first = pending()
+        scene("bottle-absent")
+        play(requireNotNull(boundary.pollVisualRequest(first)).also {
+            assertTrue(it.speech.contains("couldn't identify"))
+        })
+        now++
+        assertNull(say("Can you see it now?", "Is it visible this time?", "Do you spot it yet?"))
+        val retry = pending()
+        assertNull(boundary.pollVisualRequest(retry))
+        scene("bottle-visible", pair = true)
+        assertTrue(requireNotNull(boundary.pollVisualRequest(retry)).speech.contains("possible bottle"))
+    }
+
+    @Test fun countUsesDistinctCurrentImageCandidatesAndAbstainsOnOverlap() {
+        assertNull(say("How many cups can you see now?", "Count the cups."))
+        val request = pending()
+        scene("count-separate", pair = true, duplicate = true)
+        play(requireNotNull(boundary.pollVisualRequest(request)).also {
+            assertTrue(it.speech.contains("2 possible matches"))
+        })
+        assertNull(say("How many cups are visible?"))
+        val overlap = pending()
+        scene("count-overlapping", pair = true, duplicate = true, overlap = true)
+        assertTrue(requireNotNull(boundary.pollVisualRequest(overlap)).speech.contains("overlap"))
     }
 
     @Test fun ocrReadsOnlyTheRequestedObservationAndFencesInterruptedResult() {

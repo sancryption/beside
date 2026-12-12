@@ -5,17 +5,28 @@ import com.beside.core.ocr.OcrUncertainty
 import com.beside.core.world_model.*
 import java.util.Locale
 
-internal enum class VisualIntent { SCENE, READ, FIND, RELATION, PACK, SORT, ORGANIZE, NEXT, CHECK, REPEAT, PAUSE }
+internal enum class VisualIntent { SCENE, READ, FIND, VISIBILITY, COUNT, RELATION, PACK, SORT, ORGANIZE, NEXT, CHECK, REPEAT, PAUSE }
 internal data class VisualRequestIntent(val kind: VisualIntent, val subject: String? = null,
     val reference: String? = null)
 
 private val location = Regex("^(?:where (?:is|are)|(?:can|could|would) you (?:find|locate)|find|locate) (.+)$")
+private val viewing = Regex("^(?:do you )?(?:see|spot|make out) (.+)$")
+private val visible = Regex("^(?:is|are) (.+?) (?:visible|in (?:the )?(?:camera )?view)$")
+private val currentViewModifier = Regex("(?: (?:now|yet|again|right now|this time|at the moment))+$")
+private val countSubject = Regex("^(?:how many (.+?)(?: (?:can you see|are visible|are in view))?|count (?:the )?(.+))$")
 private val relationship = Regex("^(?:is|are) (.+?) (?:to the (?:left|right) of|above|below|next to|near) (.+)$")
 private val unsupported = setOf("not", "never", "don't", "dont", "didn't", "didnt", "without", "road",
     "cross", "traffic", "medication", "dose", "drive", "payment", "emergency", "burning", "hazardous")
 private val prefixes = Regex("^(?:(?:can|could|would) you |please )+")
 private val articles = Regex("^(?:the|my|a|an|some) +")
+private val frontOfMe = Regex("^(?:what is|what's|whats|what) (?:in ?front of|ahead of) me$")
 private val pronouns = setOf("it", "that", "this", "one", "that one", "this one", "them")
+private val objectAliases = mapOf("fridge" to "refrigerator", "computer mouse" to "mouse",
+    "remote control" to "remote", "cellphone" to "cell phone", "mobile phone" to "cell phone",
+    "phone" to "cell phone", "power adaptor" to "power adapter", "tea towel" to "dish towel",
+    "barstool" to "bar stool", "eye glasses" to "glasses",
+    "headphone" to "headphones", "head phones" to "headphones", "head fauns" to "headphones")
+private fun objectLabel(name: String) = objectAliases[name] ?: name
 
 internal fun interpretVisualSpeech(alternatives: List<String>): VisualRequestIntent? {
     if (alternatives.size !in 1..3 || alternatives.any { it.length !in 1..128 }) return null
@@ -25,13 +36,13 @@ internal fun interpretVisualSpeech(alternatives: List<String>): VisualRequestInt
 private fun visualIntent(phrase: String): VisualRequestIntent? {
     val text = phrase.lowercase(Locale.ROOT).replace('’', '\'')
         .replace(Regex("[^\\p{L}\\p{N}' ]"), " ").trim().replace(Regex(" +"), " ")
-        .removeSuffix(" please").replaceFirst(prefixes, "")
+        .removePrefix("hey beside ").removeSuffix(" please").replaceFirst(prefixes, "")
     val words = text.split(' ').toSet()
     fun has(vararg options: String) = options.any(words::contains)
     fun intent(kind: VisualIntent) = VisualRequestIntent(kind)
     fun entity(value: String) = value.replaceFirst(articles, "").takeIf {
         it.length in 1..36 && it.split(' ').size <= 4 && " and " !in it && " or " !in it
-    }?.let { if (it in pronouns) "it" else it }
+    }?.let { if (it in pronouns) "it" else objectLabel(it) }
     if (text in setOf("i didn't understand", "i did not understand", "i didn't catch that"))
         return intent(VisualIntent.REPEAT)
     if (words.any(unsupported::contains)) return null
@@ -43,8 +54,17 @@ private fun visualIntent(phrase: String): VisualRequestIntent? {
         val reference = entity(it.groupValues[2]) ?: return null
         return VisualRequestIntent(VisualIntent.RELATION, subject, reference)
     }
-    location.matchEntire(text)?.let {
+    val currentView = text.replace(currentViewModifier, "")
+    if (frontOfMe.matches(currentView)) return intent(VisualIntent.SCENE)
+    location.matchEntire(currentView)?.let {
         return VisualRequestIntent(VisualIntent.FIND, entity(it.groupValues[1]) ?: return null)
+    }
+    countSubject.matchEntire(currentView)?.let {
+        val subject = it.groupValues[1].ifEmpty { it.groupValues[2] }
+        return VisualRequestIntent(VisualIntent.COUNT, entity(subject) ?: return null)
+    }
+    (viewing.matchEntire(currentView) ?: visible.matchEntire(currentView))?.let {
+        return VisualRequestIntent(VisualIntent.VISIBILITY, entity(it.groupValues[1]) ?: return null)
     }
     if (has("again") && has("explain", "say", "tell", "repeat")) return intent(VisualIntent.REPEAT)
     val options = buildList {
@@ -80,6 +100,9 @@ class VisualRequest internal constructor(
     internal val intent: VisualRequestIntent,
 ) {
     val needsText: Boolean get() = intent.kind == VisualIntent.READ
+    val describesScene: Boolean get() = intent.kind == VisualIntent.SCENE
+    val intentName: String get() = intent.kind.name
+    val searchLabel: String? get() = intent.subject.takeIf { intent.kind in setOf(VisualIntent.FIND, VisualIntent.VISIBILITY) }
 }
 
 internal data class VisualFrame(val capture: EvidenceCapture, val rotation: Int, val deadlineNs: Long)
@@ -125,16 +148,37 @@ internal fun answerVisual(request: VisualRequest, world: WorldSnapshot, frame: V
         Seen(obj.id, name, box, label)
     }
     fun unknown(speech: String) = VisualAnswer(speech, emptyList(), Long.MAX_VALUE)
-    if (seen.isEmpty()) return unknown("I don't have clear object evidence yet. Try reframing the scene.")
+    if (seen.isEmpty()) return unknown(if (request.searchLabel != null)
+        "I couldn't identify that object in the current camera view."
+        else "I don't have clear object evidence in the current camera view.")
     if (kind == VisualIntent.SCENE) {
         val names = seen.distinctBy { it.name }.take(4)
         return answer("In the latest camera view, possible matches include ${names.joinToString(", ") { it.name }}.",
             names.flatMap { it.supports }, seen.singleOrNull()?.name)
     }
-    fun matches(name: String?) = seen.filter { it.name == if (name == "notebook") "book" else name }
+    fun matches(name: String?) = seen.filter { it.name == name }.ifEmpty {
+        if (name == "notebook") seen.filter { it.name == "book" } else emptyList()
+    }
+    if (kind == VisualIntent.COUNT) {
+        val name = request.intent.subject
+        val exact = matches(name)
+        val candidates = exact.ifEmpty {
+            seen.filter { "${it.name}s" == name || (it.name.endsWith("x") && "${it.name}es" == name) }
+        }
+        if (candidates.isEmpty()) return unknown("I couldn't get a reliable count for that object in this view.")
+        val boxes = candidates.map { (it.geometry.assessment.value as EvidenceValue.Box).box }
+        if (boxes.indices.any { i -> (0 until i).any { j -> boxes[i].iou(boxes[j]) > 0 } })
+            return unknown("The possible matches overlap in the camera image. Try separating them for a count.")
+        val unit = if (candidates.size == 1) "match" else "matches"
+        return answer("In the current camera view, I found ${candidates.size} possible $unit for ${name}.",
+            candidates.flatMap { it.supports })
+    }
     val matches = matches(request.intent.subject)
     if (matches.size > 1) return unknown("There are several possible matches. Try framing just one object.")
-    val subject = matches.singleOrNull() ?: return unknown("I couldn't identify that in the current view. Try moving it into the camera view.")
+    val subject = matches.singleOrNull() ?: return unknown("I couldn't identify that object in the current camera view.")
+    if (kind == VisualIntent.VISIBILITY) {
+        return answer("I can see a possible ${subject.name} in the current camera view.", subject.supports, subject.name)
+    }
     if (kind == VisualIntent.FIND) {
         val box = (subject.geometry.assessment.value as EvidenceValue.Box).box
         val x = (box.left + box.right) / 2
