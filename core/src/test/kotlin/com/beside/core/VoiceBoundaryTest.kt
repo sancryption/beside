@@ -133,6 +133,58 @@ class VoiceBoundaryTest {
         assertEquals(GoalStatus.CANCELLED, boundary.goalDiagnostics()?.status)
     }
 
+    @Test fun handsFreeConversationCanInterruptPauseResumeAndStopWithoutReconsent() {
+        val token = start()
+        boundary.permissions(true)
+        boundary.enableCamera(true)
+        assertTrue(boundary.consentToVoice(token, handsFree = true))
+        fun input(context: CaptureToken) = requireNotNull(boundary.beginRecognition(context, "fixture"))
+
+        val help = requireNotNull(result(input(token), "what can I say"))
+        assertTrue(boundary.acceptVoice(help))
+        assertTrue(boundary.commitVoiceStart(help))
+        assertTrue(boundary.acknowledgeVoice(help, VoiceDelivery.STARTED))
+        assertTrue(boundary.acknowledgeVoice(help, VoiceDelivery.COMPLETED))
+
+        val reply = requireNotNull(result(input(token), "repeat that"))
+        assertTrue(boundary.acceptVoice(reply))
+        assertTrue(boundary.commitVoiceStart(reply))
+        assertTrue(boundary.acknowledgeVoice(reply, VoiceDelivery.STARTED))
+        assertNull(boundary.beginRecognition(token, "fixture"))
+        boundary.interruptVoice()
+        assertEquals(VoiceDelivery.INTERRUPTED, boundary.voiceDelivery())
+
+        val pause = input(token)
+        assertNull(result(pause, "pause the session"))
+        val paused = requireNotNull(boundary.snapshot().token)
+        assertNotEquals(token, paused)
+        assertTrue(boundary.hasHandsFreeConsent(paused))
+        assertFalse(boundary.hasVoiceConsent(token))
+        assertNull(result(pause, "resume"))
+        assertNull(result(input(paused), "start the packing task"))
+        assertEquals(CaptureState.PAUSED, boundary.snapshot().state)
+        assertNull(result(input(paused), "resume the session"))
+        assertEquals(CaptureState.READY, boundary.snapshot().state)
+        assertFalse(boundary.admits(paused))
+        assertTrue(boundary.hasHandsFreeConsent(paused))
+
+        assertNull(result(input(paused), "stop"))
+        assertEquals(CaptureState.INACTIVE, boundary.snapshot().state)
+        assertFalse(boundary.hasHandsFreeConsent(paused))
+    }
+
+    @Test fun nonSpokenPauseAndBackgroundRevokeHandsFreeConsent() {
+        val token = start()
+        assertTrue(boundary.consentToVoice(token, handsFree = true))
+        val paused = requireNotNull(boundary.pause().token)
+        assertFalse(boundary.hasVoiceConsent(paused))
+        assertTrue(boundary.consentToVoice(paused, handsFree = true))
+        boundary.foreground(false)
+        boundary.foreground(true)
+        assertFalse(boundary.hasHandsFreeConsent(paused))
+        assertNull(boundary.beginRecognition(paused, "fixture"))
+    }
+
     @Test fun queuedOutputCannotStartAfterExpiryOrGenerationChange() {
         val first = requireNotNull(result(turn(start()), "help"))
         assertTrue(boundary.acceptVoice(first))

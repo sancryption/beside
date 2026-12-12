@@ -9,8 +9,10 @@ import android.media.AudioManager
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.view.HapticFeedbackConstants
 import androidx.core.content.ContextCompat
 import com.beside.core.safety.CaptureToken
+import com.beside.core.safety.CaptureState
 import com.beside.core.safety.RecognitionTurn
 import com.beside.core.safety.SessionBoundary
 import com.beside.core.safety.TranscriptCandidate
@@ -23,10 +25,11 @@ enum class VoiceState(val label: String?) {
     IDLE(null), OPENING("Opening local voice."), LISTENING("Listening."), PROCESSING("Processing speech."),
     SPEAKING("Speaking."), INTERRUPTED("Voice interrupted."), UNAVAILABLE("Local voice unavailable."),
     NO_SPEECH("No supported speech detected."),
+    WAKE_READY("Hands-free voice is ready."), PAUSED_WAKE("Session paused. Hands-free voice is ready."),
 }
 
 internal val speechAttributes: AudioAttributes = AudioAttributes.Builder()
-    .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
+    .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
     .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
 
 internal interface RecognitionEvents {
@@ -48,25 +51,35 @@ internal interface PlaybackEvents {
 
 internal interface VoiceEngine : AutoCloseable {
     val model: String
+    val supportsHandsFree: Boolean get() = false
     fun prepare(finished: (Boolean) -> Unit) = finished(true)
     fun listen(turn: RecognitionTurn, events: RecognitionEvents)
     fun speak(ticket: VoiceTicket, events: PlaybackEvents)
     fun cancel()
+    fun cancelInput() = cancel()
+    fun watchWakeWord(deadlineNs: Long, duringPlayback: Boolean, ready: () -> Unit,
+        finished: (WakeResult) -> Unit) = finished(WakeResult.UNAVAILABLE)
     fun allowGeneralRecognition(allowed: Boolean) = Unit
     fun recognitionLocale(locale: Locale) = Unit
 }
 
-/** Activity/main-thread owner. Each turn has one input or one output and one deadline timer. */
+internal enum class WakeResult { DETECTED, EXPIRED, UNAVAILABLE }
+
+private const val HANDS_FREE_NS = 10 * 60 * 1_000_000_000L
+private const val SPEAKER_TAIL_MS = 350L
+internal val wakeWordInOutput = Regex("""\bbe[^\p{L}]*side\b""", RegexOption.IGNORE_CASE)
+
+/** Main-thread owner. Only the wake detector may listen during output. */
 internal class VoiceController(
     private val activity: Activity,
     private val boundary: SessionBoundary,
     private val onState: (VoiceState, Float) -> Unit,
     private val onCommand: () -> Unit,
     private val requestVisualText: (VisualRequest) -> (() -> Unit)? = { null },
+    private val engine: VoiceEngine = createVoiceEngine(activity),
 ) : AutoCloseable {
     private val main = Handler(Looper.getMainLooper())
     private val manager = activity.getSystemService(AudioManager::class.java)
-    private val engine = createVoiceEngine(activity)
     private var visual: VisualRequest? = null
     private var cancelVisualText: (() -> Unit)? = null
 
@@ -76,6 +89,11 @@ internal class VoiceController(
     private var turn: RecognitionTurn? = null
     private var ticket: VoiceTicket? = null
     private var timer: Runnable? = null
+    private var continuation: Runnable? = null
+    private var expiry: Runnable? = null
+    private var wakeAttempt: Any? = null
+    private var handsFreeToken: CaptureToken? = null
+    private var handsFreeDeadlineNs = 0L
     private var focus: AudioFocusRequest? = null
     private var nextListenMs = 0L
     private var lastLevelMs = 0L
@@ -84,27 +102,65 @@ internal class VoiceController(
     fun permitted() = ContextCompat.checkSelfPermission(activity, Manifest.permission.RECORD_AUDIO) ==
         PackageManager.PERMISSION_GRANTED
 
-    fun consent(token: CaptureToken, allowGeneralRecognition: Boolean = false): Boolean {
+    val supportsHandsFree get() = engine.supportsHandsFree
+
+    fun hasConsent(token: CaptureToken?) =
+        token != null && permitted() && boundary.hasVoiceConsent(token)
+
+    fun handsFreeEnabled(token: CaptureToken?) = token != null && handsFreeToken == token &&
+        SystemClock.elapsedRealtimeNanos() < handsFreeDeadlineNs &&
+        permitted() && boundary.hasHandsFreeConsent(token)
+
+    fun consent(token: CaptureToken, allowGeneralRecognition: Boolean = false, handsFree: Boolean = false): Boolean {
+        if (!permitted() || (handsFree && !supportsHandsFree)) return false
+        if (!boundary.consentToVoice(token, handsFree)) return false
         engine.allowGeneralRecognition(allowGeneralRecognition)
-        return permitted() && boundary.consentToVoice(token)
+        clearHandsFree()
+        if (handsFree) {
+            handsFreeToken = token
+            handsFreeDeadlineNs = SystemClock.elapsedRealtimeNanos() + HANDS_FREE_NS
+            expiry = Runnable { revoke(); onCommand() }.also {
+                main.postDelayed(it, HANDS_FREE_NS / 1_000_000L)
+            }
+        }
+        return true
     }
 
+    fun startHandsFree(token: CaptureToken) = prepareInput(token, wakeOnly = true)
+
     fun listen(token: CaptureToken) {
+        clearContinuation()
+        stopWake()
+        prepareInput(token, wakeOnly = false)
+    }
+
+    private fun prepareInput(token: CaptureToken, wakeOnly: Boolean) {
         if (!permitted()) { revoke(); publish(VoiceState.UNAVAILABLE); return }
-        if (initialization != null || turn != null || ticket != null || visual != null ||
-            SystemClock.elapsedRealtime() < nextListenMs) return
+        if (!hasConsent(token)) return
+        if (initialization != null || turn != null || ticket != null || visual != null) return
+        val wait = nextListenMs - SystemClock.elapsedRealtime()
+        if (wait > 0L) {
+            clearContinuation()
+            continuation = Runnable {
+                continuation = null
+                prepareInput(token, wakeOnly)
+            }.also { main.postDelayed(it, wait) }
+            return
+        }
         val attempt = Initialization(token)
         initialization = attempt
         publish(VoiceState.OPENING)
         schedule(SystemClock.elapsedRealtimeNanos() + 30_000_000_000L) {
-            if (initialization === attempt) { cancel(); publish(VoiceState.UNAVAILABLE) }
+            if (initialization === attempt) { revoke(); publish(VoiceState.UNAVAILABLE) }
         }
         engine.prepare { ready ->
             onMain {
                 if (initialization === attempt) {
                     initialization = null
                     clearTimer()
-                    if (ready && permitted()) openInput(token) else {
+                    if (ready && hasConsent(token)) {
+                        if (wakeOnly) watchWake(token) else openInput(token)
+                    } else {
                         revoke()
                         publish(VoiceState.UNAVAILABLE)
                     }
@@ -121,10 +177,18 @@ internal class VoiceController(
         }
         turn = input
         schedule(input.deadlineNs) {
-            if (turn === input) { cancel(); publish(VoiceState.NO_SPEECH) }
+            if (turn === input) {
+                cancel()
+                if (handsFreeEnabled(token)) continueAfter(token, followUp = false)
+                else publish(VoiceState.NO_SPEECH)
+            }
         }
         engine.listen(input, object : RecognitionEvents {
-            override fun listening() = withInput(input) { publish(VoiceState.LISTENING) }
+            override fun listening() = withInput(input) {
+                publish(VoiceState.LISTENING)
+                if (handsFreeEnabled(token))
+                    activity.window.decorView.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            }
             override fun level(value: Float) = withInput(input) { meter(VoiceState.LISTENING, value) }
             override fun partial(text: String) {
                 if (text.isNotBlank()) withInput(input) {
@@ -139,14 +203,25 @@ internal class VoiceController(
                 val output = boundary.receiveTranscript(TranscriptCandidate(input, SystemClock.elapsedRealtimeNanos(),
                     alternatives, final = true))
                 boundary.endRecognition(input)
+                val currentToken = boundary.snapshot().token
+                if (handsFreeToken == input.token && currentToken != null && boundary.hasHandsFreeConsent(currentToken))
+                    handsFreeToken = currentToken
                 publish(if (alternatives.all(String::isBlank)) VoiceState.NO_SPEECH else VoiceState.IDLE)
                 onCommand()
                 if (output != null) speak(output)
-                else boundary.pendingVisualRequest(input.token)?.let(::awaitVisual)
+                else {
+                    val pending = boundary.pendingVisualRequest(input.token)
+                    if (pending != null) awaitVisual(pending)
+                    else if (handsFreeEnabled(currentToken)) continueAfter(requireNotNull(currentToken), followUp = false)
+                }
             }
             override fun failed(unavailable: Boolean) = withInput(input) {
                 cancel()
-                publish(if (unavailable) VoiceState.UNAVAILABLE else VoiceState.NO_SPEECH)
+                if (unavailable) {
+                    revoke()
+                    publish(VoiceState.UNAVAILABLE)
+                } else if (handsFreeEnabled(token)) continueAfter(token, followUp = false)
+                else publish(VoiceState.NO_SPEECH)
             }
         })
     }
@@ -167,7 +242,10 @@ internal class VoiceController(
             cancelVisualText?.invoke()
             cancelVisualText = null
             clearTimer()
-            if (output == null) publish(VoiceState.IDLE) else speak(output)
+            if (output == null) {
+                publish(VoiceState.IDLE)
+                if (handsFreeEnabled(request.token)) continueAfter(request.token, followUp = false)
+            } else speak(output)
             return
         }
         schedule(minOf(request.deadlineNs, SystemClock.elapsedRealtimeNanos() + 125_000_000L)) {
@@ -177,7 +255,9 @@ internal class VoiceController(
 
     fun cancel(showInterruption: Boolean = false) {
         if (initialization != null || turn != null || ticket != null || visual != null)
-            nextListenMs = SystemClock.elapsedRealtime() + 350
+            nextListenMs = SystemClock.elapsedRealtime() + SPEAKER_TAIL_MS
+        clearContinuation()
+        wakeAttempt = null
         initialization = null
         turn?.let(boundary::endRecognition)
         turn = null
@@ -192,17 +272,32 @@ internal class VoiceController(
         publish(if (showInterruption) VoiceState.INTERRUPTED else VoiceState.IDLE)
     }
 
+    fun interrupt() {
+        val token = handsFreeToken
+        cancel(showInterruption = true)
+        if (token != null && handsFreeEnabled(token)) continueAfter(token, followUp = false)
+    }
+
     fun reconcile(token: CaptureToken?) {
+        val armed = handsFreeToken
+        if (armed != null && (armed != token || !handsFreeEnabled(armed))) {
+            revoke()
+            return
+        }
         if (!permitted() || initialization?.let { it.token != token } == true ||
             (turn != null && turn?.token != token) ||
             ticket?.let { it.token != token || !boundary.ownsVoice(it) } == true ||
             visual?.let { it.token != token || boundary.pendingVisualRequest(it.token) !== it } == true) {
-            if (initialization != null || turn != null || ticket != null || visual != null) cancel(showInterruption = true)
+            if (initialization != null || turn != null || ticket != null || visual != null) {
+                cancel(showInterruption = true)
+                if (token != null && handsFreeEnabled(token)) continueAfter(token, followUp = false)
+            }
             if (!permitted()) boundary.revokeVoice()
         }
     }
 
     fun revoke() {
+        clearHandsFree()
         boundary.revokeVoice()
         engine.allowGeneralRecognition(false)
         cancel()
@@ -217,6 +312,7 @@ internal class VoiceController(
         if (!permitted() || !boundary.acceptVoice(output)) {
             boundary.interruptVoice()
             publish(VoiceState.UNAVAILABLE)
+            if (handsFreeEnabled(output.token)) continueAfter(output.token, followUp = false)
             return
         }
         ticket = output
@@ -225,18 +321,19 @@ internal class VoiceController(
             .setAudioAttributes(speechAttributes)
             .setWillPauseWhenDucked(true)
             .setOnAudioFocusChangeListener({ change ->
-                if (change < 0 && ticket === output) cancel(showInterruption = true)
+                if (change < 0 && ticket === output) revoke()
             }, main).build()
         if (manager.requestAudioFocus(request) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
             cancel()
             publish(VoiceState.UNAVAILABLE)
+            if (handsFreeEnabled(output.token)) continueAfter(output.token, followUp = false)
             return
         }
         focus = request
         schedule(output.finishByNs) {
             if (ticket === output) {
                 boundary.acknowledgeVoice(output, VoiceDelivery.UNKNOWN)
-                cancel(showInterruption = true)
+                interrupt()
             }
         }
         engine.speak(output, object : PlaybackEvents {
@@ -246,16 +343,82 @@ internal class VoiceController(
             override fun level(value: Float) = withOutput(output) { meter(VoiceState.SPEAKING, value) }
             override fun started() = withOutput(output) {
                 if (state == VoiceState.SPEAKING) return@withOutput
-                if (boundary.acknowledgeVoice(output, VoiceDelivery.STARTED)) publish(VoiceState.SPEAKING)
-                else cancel(showInterruption = true)
+                if (boundary.acknowledgeVoice(output, VoiceDelivery.STARTED)) {
+                    publish(VoiceState.SPEAKING)
+                    if (handsFreeEnabled(output.token) && !wakeWordInOutput.containsMatchIn(output.speech))
+                        watchWake(output.token, output)
+                } else interrupt()
             }
             override fun finished(success: Boolean) = withOutput(output) {
                 val completed = success && boundary.acknowledgeVoice(output, VoiceDelivery.COMPLETED)
                 if (!completed) boundary.acknowledgeVoice(output, VoiceDelivery.UNKNOWN)
                 cancel()
                 if (!completed) publish(VoiceState.UNAVAILABLE)
+                if (handsFreeEnabled(output.token)) continueAfter(output.token, followUp = completed)
             }
         })
+    }
+
+    private fun watchWake(token: CaptureToken, output: VoiceTicket? = null) {
+        if (!handsFreeEnabled(token)) return
+        val attempt = Any()
+        wakeAttempt = attempt
+        engine.watchWakeWord(handsFreeDeadlineNs, output != null, ready = {
+            onMain {
+                if (wakeAttempt === attempt && output == null && handsFreeEnabled(token)) {
+                    publish(if (boundary.snapshot().state == CaptureState.PAUSED)
+                        VoiceState.PAUSED_WAKE else VoiceState.WAKE_READY)
+                }
+            }
+        }, finished = { result ->
+            onMain {
+                if (wakeAttempt !== attempt) return@onMain
+                wakeAttempt = null
+                if (!handsFreeEnabled(token)) {
+                    revoke()
+                    return@onMain
+                }
+                if (result == WakeResult.DETECTED) {
+                    if (output == null) openInput(token)
+                    else if (ticket === output && boundary.ownsVoice(output)) {
+                        // Discard all playback-era audio before starting a command stream.
+                        cancel(showInterruption = true)
+                        continueAfter(token, followUp = true)
+                    }
+                } else if (output == null) {
+                    revoke()
+                    if (result == WakeResult.UNAVAILABLE) publish(VoiceState.UNAVAILABLE)
+                }
+            }
+        })
+    }
+
+    private fun continueAfter(token: CaptureToken, followUp: Boolean) {
+        clearContinuation()
+        continuation = Runnable {
+            continuation = null
+            if (handsFreeEnabled(token)) {
+                if (followUp) openInput(token) else watchWake(token)
+            }
+        }.also { main.postDelayed(it, (nextListenMs - SystemClock.elapsedRealtime()).coerceAtLeast(0)) }
+    }
+
+    private fun stopWake() {
+        if (wakeAttempt == null) return
+        wakeAttempt = null
+        engine.cancelInput()
+    }
+
+    private fun clearContinuation() {
+        continuation?.let(main::removeCallbacks)
+        continuation = null
+    }
+
+    private fun clearHandsFree() {
+        expiry?.let(main::removeCallbacks)
+        expiry = null
+        handsFreeToken = null
+        handsFreeDeadlineNs = 0
     }
 
     private fun withInput(input: RecognitionTurn, block: () -> Unit) {

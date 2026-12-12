@@ -93,6 +93,7 @@ class SessionBoundary internal constructor(
     private var latestInterventionState: TaskState? = null
     private var invalidatedGuidance: InterventionEvent? = null
     private var voiceConsent: CaptureToken? = null
+    private var handsFreeVoice = false
     private var voiceSequence = 0L
     private var recognition: RecognitionTurn? = null
     private var output: VoiceTicket? = null
@@ -104,14 +105,21 @@ class SessionBoundary internal constructor(
     private var visualFrame: VisualFrame? = null
     private var conversationalFocus: String? = null
 
-    @Synchronized fun consentToVoice(token: CaptureToken): Boolean {
+    @Synchronized fun consentToVoice(token: CaptureToken, handsFree: Boolean = false): Boolean {
         if (!voiceContext(token)) return false
         voiceConsent = token
+        handsFreeVoice = handsFree
         return true
     }
 
+    @Synchronized fun hasVoiceConsent(token: CaptureToken): Boolean = voiceAllowed(token)
+
+    @Synchronized fun hasHandsFreeConsent(token: CaptureToken): Boolean =
+        handsFreeVoice && voiceAllowed(token)
+
     @Synchronized fun revokeVoice() {
         voiceConsent = null
+        handsFreeVoice = false
         recognition = null
         interruptVoice()
         repeated = null
@@ -144,10 +152,19 @@ class SessionBoundary internal constructor(
             return null
         val feedback = when (command) {
             SpokenCommand.STOP -> { stop(); null }
-            SpokenCommand.PAUSE -> { pause(); null }
+            SpokenCommand.PAUSE -> {
+                val keepWakeWord = handsFreeVoice
+                val next = pause()
+                if (keepWakeWord && current.state == CaptureState.PAUSED)
+                    next.token?.let { consentToVoice(it, handsFree = true) }
+                null
+            }
             SpokenCommand.PAUSE_CLARIFICATION -> VoiceFeedback.PAUSE_CLARIFICATION
             SpokenCommand.RESUME -> {
-                resume()
+                val keepWakeWord = handsFreeVoice
+                val next = resume()
+                if (keepWakeWord && current.state == CaptureState.READY)
+                    next.token?.let { consentToVoice(it, handsFree = true) }
                 null
             }
             SpokenCommand.CANCEL -> {

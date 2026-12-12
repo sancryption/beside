@@ -8,10 +8,13 @@ import zipfile
 from pathlib import Path
 
 AAR = "sherpa-onnx-2.0.3.aar"
-KOKORO = "kokoro-int8.tar.bz2"
+KWS_MODEL = "sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01"
+KWS_ARCHIVE = f"{KWS_MODEL}.tar.bz2"
+VAD_MODEL = "silero_vad.onnx"
 PINS = {
     AAR: "4c766e2e74c9d33d595338c21fe3b305c73ba45d47e96a235675c33142a2ec50",
-    KOKORO: "259c9c8bc906d6078e4e0570421885dabb68b539c2f970fcbb890a58eeaf3e9c",
+    KWS_ARCHIVE: "f170013b4716e41b62b9bfd809687c207cef798ef9bc6534d524e17af9b6561a",
+    VAD_MODEL: "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6",
     "asr-base/encoder-epoch-99-avg-1.int8.onnx": "0d072fd4ef956294ba9db9e9a71a541ac70659095ec4934c8453d8b2fe740187",
     "asr-base/decoder-epoch-99-avg-1.int8.onnx": "98da299f471e38bb4e1a8df579b8cc9122d6039576a77e357b3c60f17dd83b02",
     "asr-base/joiner-epoch-99-avg-1.int8.onnx": "d944208d660d67c8d72cd2acaeac971fa5ceb8c80e76c1968148846fedd6e297",
@@ -46,24 +49,21 @@ def stage_runtime(source, destination):
         raise ValueError("unexpected ABI/library count")
 
 
-def stage_kokoro(source, root):
-    retained = {"model.int8.onnx", "voices.bin", "tokens.txt", "lexicon-us-en.txt", "lexicon-zh.txt"}
+def stage_wake_word(source, root):
+    root.mkdir(parents=True)
     with tarfile.open(source, "r:bz2") as archive:
-        for entry in archive:
-            prefix, separator, name = entry.name.partition("/")
-            if prefix != "kokoro-int8-multi-lang-v1_1" or not separator:
-                continue
-            path = Path(name)
-            if path.is_absolute() or ".." in path.parts or "\\" in name:
-                raise ValueError(f"unexpected Kokoro archive path {name}")
-            if not entry.isfile() or name not in retained:
-                continue
-            destination = root / path
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            with archive.extractfile(entry) as source_file, destination.open("wb") as target:
-                shutil.copyfileobj(source_file, target)
-    if not all((root / filename).is_file() for filename in retained):
-        raise ValueError("Kokoro archive is missing model or pronunciation assets")
+        for role in ("encoder", "decoder", "joiner"):
+            name = f"{role}-epoch-12-avg-2-chunk-16-left-64.int8.onnx"
+            payload = archive.extractfile(f"{KWS_MODEL}/{name}")
+            with payload, (root / f"{role}.int8.onnx").open("wb") as target:
+                shutil.copyfileobj(payload, target)
+        for name in ("tokens.txt", "README.md"):
+            (root / name).write_bytes(archive.extractfile(f"{KWS_MODEL}/{name}").read())
+    # Verified with the archive's SentencePiece model. The score and threshold
+    # apply only to this phrase, which cannot directly control a session.
+    (root / "keywords.txt").write_text(
+        "▁HE Y ▁BE SIDE :2.0 #0.25 @Hey_Beside\n", encoding="utf-8"
+    )
 
 
 def main():
@@ -80,7 +80,14 @@ def main():
     for name in PINS:
         if name.startswith("asr-base/"):
             shutil.copyfile(args.downloads / name, assets / "asr" / Path(name).name)
-    stage_kokoro(args.downloads / KOKORO, assets / "tts")
+    # Bias complete pause/resume phrases. Stop and task actions get no bias.
+    (assets / "asr" / "hotwords.txt").write_text(
+        "▁PA U SE ▁THE ▁SE S S ION\n"
+        "▁RE S U ME ▁THE ▁SE S S ION\n", encoding="utf-8"
+    )
+    stage_wake_word(args.downloads / KWS_ARCHIVE, assets / "wake")
+    (assets / "vad").mkdir()
+    shutil.copyfile(args.downloads / VAD_MODEL, assets / "vad" / VAD_MODEL)
     stage_runtime(args.downloads / AAR, args.destination / "sherpa-onnx-beside-2.0.3.aar")
     for file in sorted(args.destination.rglob("*")):
         if file.is_file():

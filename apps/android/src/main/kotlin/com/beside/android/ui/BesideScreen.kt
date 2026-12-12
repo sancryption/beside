@@ -101,6 +101,8 @@ fun BesideScreen(
                 Text(when (voiceState) {
                     VoiceState.UNAVAILABLE -> "Check microphone permission and local speech availability. You can use the session controls below."
                     VoiceState.NO_SPEECH -> "Choose Speak to try again."
+                    VoiceState.WAKE_READY -> "Say Hey Beside, then wait for Listening."
+                    VoiceState.PAUSED_WAKE -> "Say Hey Beside, then ask to resume or stop. The camera is off."
                     else -> supporting
                 }, fontSize = 16.sp, color = BesideColors.Secondary, textAlign = TextAlign.Center)
             }

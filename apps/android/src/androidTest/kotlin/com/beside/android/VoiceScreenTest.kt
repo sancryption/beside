@@ -35,7 +35,8 @@ class VoiceScreenTest {
         compose.onNodeWithText("Speak").performScrollTo().performClick()
         compose.activityRule.scenario.moveToState(Lifecycle.State.STARTED)
         compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
-        compose.onNodeWithText("Allow local voice").assertDoesNotExist()
+        compose.onNodeWithText("Use your microphone?").assertDoesNotExist()
+        compose.onNodeWithText("Hands-free voice is ready.").assertDoesNotExist()
         compose.onNodeWithText("Listening.").assertDoesNotExist()
         compose.onNodeWithContentDescription("Resume").performScrollTo().assertIsDisplayed()
     }
