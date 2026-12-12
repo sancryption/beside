@@ -263,7 +263,7 @@ internal class VoiceController(
             } else speak(output, turnId, recognizedNs, endpointNs, request.needsText)
             return
         }
-        schedule(minOf(request.deadlineNs, SystemClock.elapsedRealtimeNanos() + 125_000_000L)) {
+        schedule(minOf(request.deadlineNs, SystemClock.elapsedRealtimeNanos() + 40_000_000L)) {
             pollVisual(request, turnId, recognizedNs, endpointNs)
         }
     }
@@ -324,7 +324,20 @@ internal class VoiceController(
     }
 
     private fun speak(output: VoiceTicket, turnId: Long, recognizedNs: Long, endpointNs: Long?, redact: Boolean = false) {
+        fun recover(): Boolean {
+            if (!permitted()) return false
+            val request = boundary.refreshVisualAnswer(output) ?: return false
+            LiveRecognitionTrace.write { "playback turn=$turnId ticket=${output.id} evidenceInvalidated retry=${request.id}" }
+            // The boundary already replaced the ticket with a fresh request. Cancel only the old playback here.
+            ticket = null
+            stopWake()
+            engine.cancel()
+            abandonFocus()
+            awaitVisual(request, turnId, recognizedNs, endpointNs)
+            return true
+        }
         if (!permitted() || !boundary.acceptVoice(output)) {
+            if (recover()) return
             boundary.interruptVoice()
             publish(VoiceState.UNAVAILABLE)
             if (handsFreeEnabled(output.token)) continueAfter(output.token, followUp = false)
@@ -345,12 +358,17 @@ internal class VoiceController(
             return
         }
         focus = request
-        schedule(output.finishByNs) {
+        fun scheduleFinish() = schedule(output.finishByNs) {
             if (ticket === output) {
                 boundary.acknowledgeVoice(output, VoiceDelivery.UNKNOWN)
                 interrupt()
             }
         }
+        if (output.hasVisualEvidence) {
+            schedule(output.startByNs) {
+                if (ticket === output && !recover()) interrupt()
+            }
+        } else scheduleFinish()
         engine.speak(output, object : PlaybackEvents {
             // Native workers call this immediately before submitting the first sample.
             override fun mayStart() = permitted() && boundary.commitVoiceStart(output)
@@ -359,6 +377,7 @@ internal class VoiceController(
             override fun started() = withOutput(output) {
                 if (state == VoiceState.SPEAKING) return@withOutput
                 if (boundary.acknowledgeVoice(output, VoiceDelivery.STARTED)) {
+                    scheduleFinish()
                     LiveRecognitionTrace.write {
                         val now = SystemClock.elapsedRealtimeNanos()
                         val speech = if (redact) "[local text reading]" else LiveRecognitionTrace.text(output.speech)
@@ -369,9 +388,10 @@ internal class VoiceController(
                     publish(VoiceState.SPEAKING)
                     if (handsFreeEnabled(output.token) && !wakeWordInOutput.containsMatchIn(output.speech))
                         watchWake(output.token, output)
-                } else interrupt()
+                } else if (!recover()) interrupt()
             }
             override fun finished(success: Boolean) = withOutput(output) {
+                if (!success && recover()) return@withOutput
                 val completed = success && boundary.acknowledgeVoice(output, VoiceDelivery.COMPLETED)
                 LiveRecognitionTrace.write { "playback turn=$turnId ticket=${output.id} completed=$completed" }
                 if (!completed) boundary.acknowledgeVoice(output, VoiceDelivery.UNKNOWN)

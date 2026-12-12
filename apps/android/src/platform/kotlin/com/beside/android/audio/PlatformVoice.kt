@@ -110,7 +110,8 @@ internal class PlatformVoice(
                 // Hints aid recognition only; the deterministic interpreter still validates every alternative.
                 intent.putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, ArrayList(listOf(
                     "repeat", "help", "stop", "hold the session", "continue the session", "cancel the request",
-                    "packing", "sorting", "what can you see", "read this", "where is", "what should I do next")))
+                    "packing", "sorting", "what can you see", "read this", "where is", "what should I do next") +
+                    if (onDevice != null) turn.objectVocabulary else emptyList()))
             }
             active.startListening(intent)
         } catch (failure: RuntimeException) {
