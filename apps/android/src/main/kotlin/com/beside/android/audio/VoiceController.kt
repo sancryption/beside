@@ -160,7 +160,7 @@ internal class VoiceController(
                     initialization = null
                     clearTimer()
                     if (ready && hasConsent(token)) {
-                        if (wakeOnly) watchWake(token) else openInput(token)
+                        if (wakeOnly) watchWake(token) else openInput(token, "manual")
                     } else {
                         revoke()
                         publish(VoiceState.UNAVAILABLE)
@@ -170,16 +170,18 @@ internal class VoiceController(
         }
     }
 
-    private fun openInput(token: CaptureToken) {
+    private fun openInput(token: CaptureToken, mode: String) {
         val input = boundary.beginRecognition(token, engine.model)
         if (input == null) {
             publish(VoiceState.IDLE)
             return
         }
         turn = input
+        LiveRecognitionTrace.write { "speech turn=${input.id} opened mode=$mode" }
         var endpointNs: Long? = null
         schedule(input.deadlineNs) {
             if (turn === input) {
+                LiveRecognitionTrace.write { "speech turn=${input.id} expired mode=$mode" }
                 cancel()
                 if (handsFreeEnabled(token)) continueAfter(token, followUp = false)
                 else publish(VoiceState.NO_SPEECH)
@@ -422,7 +424,7 @@ internal class VoiceController(
                     return@onMain
                 }
                 if (result == WakeResult.DETECTED) {
-                    if (output == null) openInput(token)
+                    if (output == null) openInput(token, "wake")
                     else if (ticket === output && boundary.ownsVoice(output)) {
                         // Discard all playback-era audio before starting a command stream.
                         cancel(showInterruption = true)
@@ -441,7 +443,7 @@ internal class VoiceController(
         continuation = Runnable {
             continuation = null
             if (handsFreeEnabled(token)) {
-                if (followUp) openInput(token) else watchWake(token)
+                if (followUp) openInput(token, "follow-up") else watchWake(token)
             }
         }.also { main.postDelayed(it, (nextListenMs - SystemClock.elapsedRealtime()).coerceAtLeast(0)) }
     }

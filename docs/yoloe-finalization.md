@@ -2,7 +2,7 @@
 
 This development increment remains unaccepted. It adds an optional, hash-pinned YOLOE-26n box-only ONNX graph with 117 ordered labels, RGB normalized centered letterboxing, XYWH decoding and candidate evidence/tracking integration. The existing YOLOX default remains available when YOLOE assets are absent. These labels are a fixed exported vocabulary, not unrestricted open-vocabulary handset recognition.
 
-The accumulated changes also contain fresh-view visibility/count replies, aliases, bounded center-crop retry, warmup and opt-in debug tracing. They do not establish physical identity or authorize task execution. Debug tracing requires both a debug build and the `BesideLive` log tag enabled; it can contain transcripts and object labels. Keep traces local and disable the tag after testing. OCR response text is redacted from playback traces.
+The accumulated changes also contain fresh-view visibility/count replies, aliases, bounded center-crop retry, warmup and opt-in debug tracing. They do not establish physical identity or authorize task execution. Debug tracing requires a debug build and `log.tag.BesideLive=DEBUG`. Read event tag `4346692` from the Android events buffer. The trace can contain transcripts and object labels. Keep traces local and disable the tag after testing. OCR response text is redacted from playback traces.
 
 ## Reused local evidence — 2026-12-12
 
