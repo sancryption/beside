@@ -33,10 +33,19 @@ private val soundReplacements = listOf("ph" to "f", "ght" to "t", "ck" to "k", "
 private val soundVowels = Regex("[aeiouy]+")
 private val repeatedSounds = Regex("(.)\\1+")
 private val silentEnding = Regex("e(?=s?$)")
+private val voicingPairs = setOf("bp", "dt", "fv", "gk", "sz")
 
 private fun objectSound(name: String): String {
     val joined = soundReplacements.fold(name.replace(" ", "")) { text, (from, to) -> text.replace(from, to) }
     return joined.replace(silentEnding, "").replace(soundVowels, "_").replace(repeatedSounds, "$1")
+}
+
+private fun differsByVoicing(first: String, second: String): Boolean {
+    if (first.length != second.length) return false
+    val index = first.indices.filter { first[it] != second[it] }.singleOrNull() ?: return false
+    val left = first[index]
+    val right = second[index]
+    return "${minOf(left, right)}${maxOf(left, right)}" in voicingPairs
 }
 
 /** Exact labels and ordinary aliases win. Longer sound-alikes must agree on a single label. */
@@ -48,9 +57,9 @@ internal fun visualLabelMatches(name: String, vocabulary: Set<String>): Set<Stri
     val plurals = vocabulary.filterTo(mutableSetOf()) { "${it}s" == alias || "${it}es" == alias }
     if (plurals.isNotEmpty() || alias.count(Char::isLetter) < 7) return plurals
     val sound = objectSound(alias)
-    return vocabulary.filterTo(mutableSetOf()) {
-        it.count(Char::isLetter) >= 7 && objectSound(it) == sound
-    }
+    val candidates = vocabulary.filter { it.count(Char::isLetter) >= 7 }.associateWith(::objectSound)
+    val sameSound = candidates.filterValues { it == sound }.keys
+    return sameSound.ifEmpty { candidates.filterValues { differsByVoicing(sound, it) }.keys }
 }
 
 internal fun interpretVisualSpeech(alternatives: List<String>, resolveLabel: (String) -> String): List<VisualRequestIntent>? {

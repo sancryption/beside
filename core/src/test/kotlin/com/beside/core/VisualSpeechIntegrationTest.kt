@@ -140,6 +140,9 @@ class VisualSpeechIntegrationTest {
         assertNull(say("Could you find my head fauns?"))
         assertEquals("headphones", pending().searchLabel)
         boundary.interruptVoice()
+        assertNull(say("Can you see het fauns?"))
+        assertEquals("headphones", pending().searchLabel)
+        boundary.interruptVoice()
         assertNull(say("Where did I keep my charger?"))
         assertEquals("charger", pending().searchLabel)
         boundary.interruptVoice()
@@ -147,7 +150,11 @@ class VisualSpeechIntegrationTest {
             assertTrue(it.speech.contains("charger or headphones"))
         })
         boundary.noteVisualVocabulary(token, setOf("headphones", "heed fens"))
-        assertTrue(requireNotNull(say("Find my head fauns")).speech.contains("headphones or heed fens"))
+        play(requireNotNull(say("Find my head fauns")).also {
+            assertTrue(it.speech.contains("headphones or heed fens"))
+        })
+        boundary.noteVisualVocabulary(token, setOf("headphones", "heat vens"))
+        assertTrue(requireNotNull(say("Find my het fauns")).speech.contains("headphones or heat vens"))
         assertFalse(boundary.needsVisualDetection(token))
     }
 
