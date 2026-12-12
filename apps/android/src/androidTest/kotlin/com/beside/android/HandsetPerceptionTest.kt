@@ -1,6 +1,7 @@
 package com.beside.android
 
 import android.Manifest
+import android.graphics.BitmapFactory
 import android.os.Build
 import android.os.SystemClock
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -45,7 +46,7 @@ class HandsetPerceptionTest {
             if ((i % width / 32 + i / width / 32) % 2 == 0) 0xFF443320.toInt() else 0xFFD0C098.toInt()
         }
         val token = CaptureToken("android-detector-fixture", 1, 1)
-        for (model in DetectorModel.entries) {
+        for (model in listOf(DetectorModel.YOLOX, DetectorModel.NANODET)) {
             val loadStart = now()
             OnnxDetector.load(directory, model).use { engine ->
                 val loadNs = now() - loadStart
@@ -85,6 +86,44 @@ class HandsetPerceptionTest {
                     " score_endpoint_corrections=$endpointCorrections")
             }
         }
+    }
+
+    @Test fun yoloeRunsOnHandsetAndFindsAnExpandedLabel() {
+        assumeTrue(InstrumentationRegistry.getArguments().getString("yoloeHandset") == "true")
+        val model = DetectorModel.YOLOE
+        val bitmap = checkNotNull(BitmapFactory.decodeFile(File(compose.activity.filesDir, "yoloe-fixture.jpg").path))
+        val width = bitmap.width
+        val height = bitmap.height
+        val pixels = IntArray(width * height)
+        try { bitmap.getPixels(pixels, 0, width, 0, 0, width, height) } finally { bitmap.recycle() }
+        val token = CaptureToken("yoloe-handset-fixture", 1, 1)
+        val adapter = CandidateDetectorAdapter(model.artifact, HandsetPerception.yoloeDetectionPolicy, now) { it == token }
+        val mapping = DetectionImageMapping(width, height, 320, false, centeredLetterbox = true)
+        val context = compose.activity.applicationContext
+        val startLoad = now()
+        try {
+            OnnxDetector.load(directory, model) { context.assets.open("perception-models/${model.fileName}") }.use { engine ->
+                val load = now() - startLoad
+                val times = (0..20).map { index ->
+                    val start = now()
+                    val tensor = checkNotNull(DetectorTensor.build(pixels, mapping) { true })
+                    val result = try {
+                        adapter.detect(tensor, DetectionObservation("yoloe-fixture-$index", token, start,
+                            start + 1_500_000_000L, start, "fixture-clock"), mapping, engine)
+                    } finally { tensor.fill(0f) }
+                    val elapsed = now() - start
+                    assertTrue("YOLOE produced $result", result is DetectionResult.Candidates)
+                    val found = (result as DetectionResult.Candidates).detections.filter { it.scoreRaw >= .30f }
+                    assertTrue("No expanded fixture label; got ${found.map { model.classNames[it.classIndex] }}",
+                        found.any { model.classNames[it.classIndex] in setOf("basket", "bar stool") })
+                    elapsed
+                }
+                val warm = times.drop(1)
+                android.util.Log.i("BesideHandsetTest", "YOLOE_FIXTURE labels=${model.classNames.size} load_ms=${ms(load)}" +
+                    " first_ms=${ms(times.first())} warm_n=${warm.size} p50_ms=${ms(warm.sorted()[9])} p95_ms=${ms(p95(warm))}")
+                assertTrue("Warm p95 exceeds the 400 ms camera offer interval", p95(warm) <= 400_000_000L)
+            }
+        } finally { pixels.fill(0) }
     }
 
     @Test fun realCameraRunsQualityDetectionTrackingAndAnExplicitHistoricalOcrRequest() {
@@ -158,7 +197,7 @@ class HandsetPerceptionTest {
                     " update_ms=${ms(world.updateLatencyNs)} nonempty_objects=${world.objects.isNotEmpty()}")
                 println("EVI_LIVE retained=${history.size} capacity=${history.capacity}" +
                     " admission_ms=${ms(checkNotNull(history.lastAdmissionNs))}")
-                println("HANDSET_LIVE model=${pipeline.model!!.id} camera_delivered=${camera.diagnostic!!.observationSequence}" +
+                android.util.Log.i("BesideHandsetTest", "HANDSET_LIVE model=${pipeline.model!!.id} camera_delivered=${camera.diagnostic!!.observationSequence}" +
                     " quality_samples=${camera.qualitySamples} detector_completions=${pipeline.completed}" +
                     " busy_skips=${pipeline.busySkipped} quality_skips=${pipeline.qualitySkipped}" +
                     " quality_eval_ms=${ms(camera.qualityDiagnostic!!.evaluationDurationNs)}" +
