@@ -11,6 +11,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.view.HapticFeedbackConstants
 import androidx.core.content.ContextCompat
+import com.beside.android.LiveRecognitionTrace
 import com.beside.core.safety.CaptureToken
 import com.beside.core.safety.CaptureState
 import com.beside.core.safety.RecognitionTurn
@@ -176,6 +177,7 @@ internal class VoiceController(
             return
         }
         turn = input
+        var endpointNs: Long? = null
         schedule(input.deadlineNs) {
             if (turn === input) {
                 cancel()
@@ -196,26 +198,37 @@ internal class VoiceController(
                         listOf(text.take(128)), final = false))
                 }
             }
-            override fun processing() = withInput(input) { publish(VoiceState.PROCESSING) }
+            override fun processing() = withInput(input) {
+                endpointNs = SystemClock.elapsedRealtimeNanos()
+                publish(VoiceState.PROCESSING)
+            }
             override fun result(alternatives: List<String>) = withInput(input) {
                 turn = null
                 clearTimer()
-                val output = boundary.receiveTranscript(TranscriptCandidate(input, SystemClock.elapsedRealtimeNanos(),
+                val recognizedNs = SystemClock.elapsedRealtimeNanos()
+                val output = boundary.receiveTranscript(TranscriptCandidate(input, recognizedNs,
                     alternatives, final = true))
+                val pending = boundary.pendingVisualRequest(input.token)
+                LiveRecognitionTrace.write {
+                    "speech turn=${input.id} transcript=${alternatives.take(3).map(LiveRecognitionTrace::text)} " +
+                        "intent=${pending?.intentName ?: output?.message} subject=${pending?.searchLabel} " +
+                        "request=${pending?.id} listenToResultMs=${LiveRecognitionTrace.ms(recognizedNs - input.openedNs)} " +
+                        "endpointToResultMs=${endpointNs?.let { LiveRecognitionTrace.ms(recognizedNs - it) }}"
+                }
                 boundary.endRecognition(input)
                 val currentToken = boundary.snapshot().token
                 if (handsFreeToken == input.token && currentToken != null && boundary.hasHandsFreeConsent(currentToken))
                     handsFreeToken = currentToken
                 publish(if (alternatives.all(String::isBlank)) VoiceState.NO_SPEECH else VoiceState.IDLE)
                 onCommand()
-                if (output != null) speak(output)
+                if (output != null) speak(output, input.id, recognizedNs, endpointNs)
                 else {
-                    val pending = boundary.pendingVisualRequest(input.token)
-                    if (pending != null) awaitVisual(pending)
+                    if (pending != null) awaitVisual(pending, input.id, recognizedNs, endpointNs)
                     else if (handsFreeEnabled(currentToken)) continueAfter(requireNotNull(currentToken), followUp = false)
                 }
             }
             override fun failed(unavailable: Boolean) = withInput(input) {
+                LiveRecognitionTrace.write { "speech turn=${input.id} failed=true unavailable=$unavailable" }
                 cancel()
                 if (unavailable) {
                     revoke()
@@ -226,17 +239,19 @@ internal class VoiceController(
         })
     }
 
-    private fun awaitVisual(request: VisualRequest) {
+    private fun awaitVisual(request: VisualRequest, turnId: Long, recognizedNs: Long, endpointNs: Long?) {
         visual = request
         if (request.needsText) cancelVisualText = requestVisualText(request)
         publish(VoiceState.PROCESSING)
-        pollVisual(request)
+        pollVisual(request, turnId, recognizedNs, endpointNs)
     }
 
-    private fun pollVisual(request: VisualRequest) {
+    private fun pollVisual(request: VisualRequest, turnId: Long, recognizedNs: Long, endpointNs: Long?) {
         if (visual !== request) return
         if (!permitted()) { revoke(); publish(VoiceState.UNAVAILABLE); return }
-        val output = boundary.pollVisualRequest(request)
+        val output = boundary.pollVisualRequest(request, if (LiveRecognitionTrace.enabled) { detail ->
+            LiveRecognitionTrace.write { "responseInputs $detail" }
+        } else null)
         if (output != null || boundary.pendingVisualRequest(request.token) !== request) {
             visual = null
             cancelVisualText?.invoke()
@@ -245,11 +260,11 @@ internal class VoiceController(
             if (output == null) {
                 publish(VoiceState.IDLE)
                 if (handsFreeEnabled(request.token)) continueAfter(request.token, followUp = false)
-            } else speak(output)
+            } else speak(output, turnId, recognizedNs, endpointNs, request.needsText)
             return
         }
         schedule(minOf(request.deadlineNs, SystemClock.elapsedRealtimeNanos() + 125_000_000L)) {
-            pollVisual(request)
+            pollVisual(request, turnId, recognizedNs, endpointNs)
         }
     }
 
@@ -308,7 +323,7 @@ internal class VoiceController(
         engine.close()
     }
 
-    private fun speak(output: VoiceTicket) {
+    private fun speak(output: VoiceTicket, turnId: Long, recognizedNs: Long, endpointNs: Long?, redact: Boolean = false) {
         if (!permitted() || !boundary.acceptVoice(output)) {
             boundary.interruptVoice()
             publish(VoiceState.UNAVAILABLE)
@@ -344,6 +359,13 @@ internal class VoiceController(
             override fun started() = withOutput(output) {
                 if (state == VoiceState.SPEAKING) return@withOutput
                 if (boundary.acknowledgeVoice(output, VoiceDelivery.STARTED)) {
+                    LiveRecognitionTrace.write {
+                        val now = SystemClock.elapsedRealtimeNanos()
+                        val speech = if (redact) "[local text reading]" else LiveRecognitionTrace.text(output.speech)
+                        "playback turn=$turnId ticket=${output.id} outcome=${output.message} speech=$speech " +
+                            "resultToPlaybackMs=${LiveRecognitionTrace.ms(now - recognizedNs)} " +
+                            "endpointToPlaybackMs=${endpointNs?.let { LiveRecognitionTrace.ms(now - it) }}"
+                    }
                     publish(VoiceState.SPEAKING)
                     if (handsFreeEnabled(output.token) && !wakeWordInOutput.containsMatchIn(output.speech))
                         watchWake(output.token, output)
@@ -351,6 +373,7 @@ internal class VoiceController(
             }
             override fun finished(success: Boolean) = withOutput(output) {
                 val completed = success && boundary.acknowledgeVoice(output, VoiceDelivery.COMPLETED)
+                LiveRecognitionTrace.write { "playback turn=$turnId ticket=${output.id} completed=$completed" }
                 if (!completed) boundary.acknowledgeVoice(output, VoiceDelivery.UNKNOWN)
                 cancel()
                 if (!completed) publish(VoiceState.UNAVAILABLE)

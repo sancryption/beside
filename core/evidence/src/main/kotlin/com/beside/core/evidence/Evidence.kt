@@ -47,7 +47,7 @@ data class EvidenceSource(
 enum class EvidencePredicate { CLASS, LABEL_TEXT, BBOX, VISIBLE, RELATION, TRACK_STATE }
 enum class EpistemicStatus { OBSERVED_CURRENT, OBSERVED_STALE, INFERRED, CONTRADICTED, UNKNOWN, EXPIRED }
 enum class PrivacyClass { SESSION }
-enum class ScoreScale { YOLOX_OBJECTNESS_TIMES_CLASS, NANODET_CLASS, ML_KIT_CONFIDENCE }
+enum class ScoreScale { YOLOX_OBJECTNESS_TIMES_CLASS, NANODET_CLASS, ML_KIT_CONFIDENCE, YOLOE_CLASS }
 data class RawScore(val value: Double, val scale: ScoreScale)
 enum class Eligibility { UNKNOWN, INVALIDATED, EXPIRED, MISSING }
 

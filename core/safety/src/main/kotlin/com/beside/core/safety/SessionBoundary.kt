@@ -7,6 +7,7 @@ import com.beside.core.evidence.EvidenceProducer
 import com.beside.core.evidence.EvidenceRecord
 import com.beside.core.evidence.EvidenceRejection
 import com.beside.core.evidence.EvidenceSession
+import com.beside.core.evidence.EvidenceValue
 import com.beside.core.evidence.LedgerDiagnostics
 import com.beside.core.evidence.NormalizedEvidence
 import java.util.UUID
@@ -104,6 +105,11 @@ class SessionBoundary internal constructor(
     private var completedVisualRead: String? = null
     private var visualFrame: VisualFrame? = null
     private var conversationalFocus: String? = null
+    private var visualVocabulary: Pair<CaptureToken, Set<String>>? = null
+
+    @Synchronized fun noteVisualVocabulary(token: CaptureToken, labels: Collection<String>) {
+        if (admits(token)) visualVocabulary = token to labels.toSet()
+    }
 
     @Synchronized fun consentToVoice(token: CaptureToken, handsFree: Boolean = false): Boolean {
         if (!voiceContext(token)) return false
@@ -231,13 +237,23 @@ class SessionBoundary internal constructor(
             VisualIntent.NEXT -> taskSpeech(token)
             VisualIntent.CHECK -> if (!admits(token)) issueVoice(token, VoiceFeedback.CAMERA_REQUIRED)
                 else answerSpeech(token, "I can't verify that placement from this camera evidence.")
-            VisualIntent.SCENE, VisualIntent.READ, VisualIntent.FIND, VisualIntent.RELATION -> {
+            VisualIntent.SCENE, VisualIntent.READ, VisualIntent.FIND, VisualIntent.VISIBILITY,
+            VisualIntent.COUNT, VisualIntent.RELATION -> {
                 if (!admits(token)) return issueVoice(token, VoiceFeedback.CAMERA_REQUIRED)
-                val subject = if (intent.subject == "it") conversationalFocus ?: return answerSpeech(token,
+                var subject = if (intent.subject == "it") conversationalFocus ?: return answerSpeech(token,
                     "Which object do you mean? Say its name.") else intent.subject
                 val reference = if (intent.reference == "it") conversationalFocus ?: return answerSpeech(token,
                     "Which other object do you mean? Say its name.") else intent.reference
-                conversationalFocus = null
+                val vocabulary = visualVocabulary?.takeIf { it.first == token }?.second
+                if (subject != null && vocabulary != null && intent.kind in setOf(VisualIntent.FIND, VisualIntent.VISIBILITY)) {
+                    if (subject !in vocabulary && !(subject == "notebook" && "book" in vocabulary)) {
+                        val plural = subject
+                        subject = vocabulary.firstOrNull { "${it}s" == plural || "${it}es" == plural }
+                            ?: return answerSpeech(token, "The current detector does not have a label for ${intent.subject}.")
+                    }
+                }
+                // Keep the requested label available for a retry after reframing, even when detection misses.
+                conversationalFocus = subject.takeIf { intent.kind in setOf(VisualIntent.FIND, VisualIntent.VISIBILITY) }
                 val opened = nowNs()
                 visual = VisualRequest(token, "voice-${++voiceSequence}", opened,
                     opened + if (intent.kind == VisualIntent.READ) 5_000_000_000L else 2_500_000_000L,
@@ -291,14 +307,28 @@ class SessionBoundary internal constructor(
     @Synchronized fun hasPendingGoal(token: CaptureToken): Boolean =
         current.token == token && goals?.diagnostic()?.status == GoalStatus.AWAITING_CLARIFICATION
 
-    @Synchronized fun pollVisualRequest(request: VisualRequest): VoiceTicket? {
+    @Synchronized fun pollVisualRequest(request: VisualRequest, trace: ((String) -> Unit)? = null): VoiceTicket? {
         if (pendingVisualRequest(request.token) !== request) return null
         val now = nowNs()
         val hasObservation = if (request.needsText) completedVisualRead == request.id
             else (visualFrame?.capture?.receivedElapsedNs ?: -1) >= request.openedNs
-        val answer = if (now < request.deadlineNs && hasObservation)
-            world?.snapshot()?.let { answerVisual(request, it, visualFrame, now) } else null
+        val snapshot = if (now < request.deadlineNs && hasObservation) world?.snapshot() else null
+        val answer = snapshot?.let { answerVisual(request, it, visualFrame, now) }
         if (answer == null && now < request.deadlineNs) return null
+        if (trace != null) {
+            val frame = visualFrame?.takeIf { !request.needsText && hasObservation }
+            val records = snapshot?.evidenceRecords?.values.orEmpty()
+                .filter { it.evidence.id.observationId == frame?.capture?.observationId &&
+                    it.evidence.id.producer == EvidenceProducer.DETECTOR && it.evidence.value is EvidenceValue.Text }
+                .take(32)
+                .joinToString { record ->
+                    val label = (record.evidence.value as? EvidenceValue.Text)?.text ?: return@joinToString ""
+                    "$label/${record.evidence.rawScore?.value}/${snapshot?.assessments?.get(record.evidence.id)?.applicability}"
+                }
+            trace("request=${request.id} observation=${frame?.capture?.observationId} " +
+                "frameAgeMs=${frame?.let { (now - it.capture.receivedElapsedNs) / 1_000_000 }} " +
+                "detectorEvidence=[$records] answerRecords=${answer?.records?.size} timedOut=${answer == null}")
+        }
         visual = null
         completedVisualRead = null
         return if (answer != null) issueVoice(request.token, VoiceFeedback.VISUAL_ANSWER, answer)

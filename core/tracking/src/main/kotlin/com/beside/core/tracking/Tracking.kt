@@ -140,7 +140,7 @@ class SessionCandidateTracker(private val token: CaptureToken, private val polic
         if (frame.candidates.size > policy.maxCandidates || frame.reassociation.size > policy.maxCandidates)
             return TrackingResult.Rejected(TrackingFailure.RESOURCE_LIMIT)
         val candidates = frame.candidates.map { TrackingCandidate(it.candidateId,it.classIndex,it.scoreRaw,it.box,it.labels.toSet()) }
-        if (candidates.any { it.candidateId.isBlank() || it.candidateId.length > 128 || it.classIndex !in 0..79 ||
+        if (candidates.any { it.candidateId.isBlank() || it.candidateId.length > 128 || it.classIndex !in 0 until MAX_DETECTOR_CLASSES ||
                 !it.scoreRaw.isFinite() || it.scoreRaw !in 0f..1f || it.labels.size > 8 ||
                 it.labels.any { label -> label.isBlank() || label.length > 512 || label.any(Char::isISOControl) } } ||
             candidates.map { it.candidateId }.distinct().size != candidates.size)

@@ -211,7 +211,7 @@ internal fun PerceptionDiagnostics(camera: SessionCamera, live: Boolean, state: 
                                 val track = trackUpdate?.tracks?.firstOrNull { it.supports.lastOrNull()?.let { link ->
                                     link.observationId == batch.observation.observationId && link.candidateId == id
                                 } == true }
-                                Text("${detectorClassNames[candidate.classIndex]} · $id · raw ${String.format(Locale.ROOT, "%.3f", candidate.scoreRaw)}" +
+                                Text("${pipeline.model?.classNames?.getOrNull(candidate.classIndex)} · $id · raw ${String.format(Locale.ROOT, "%.3f", candidate.scoreRaw)}" +
                                     (track?.let { " · #${it.id.sequence} ${it.lifecycle}" } ?: ""))
                             }
                             trackUpdate?.tracks?.forEach { Text("#${it.id.sequence} ${it.lifecycle} · ${it.uncertainty.joinToString()}") }

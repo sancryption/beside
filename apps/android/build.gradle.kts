@@ -3,11 +3,26 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 }
+// Heavy scene models are quarantined while handset regressions are resolved.
+require(!providers.gradleProperty("besideVisualAssets").isPresent) {
+    "Visual transformer assets are disabled. Use the offline voice kit and pinned detector assets."
+}
 val audioKit = providers.gradleProperty("besideAudioKit").orNull?.let { rootProject.file(it) }
 val perceptionAssets = providers.gradleProperty("besidePerceptionAssets").orNull?.let { rootProject.file(it) }
+val legalAssets = layout.buildDirectory.dir("generated/legalAssets")
+val stageLegalAssets by tasks.registering(Sync::class) {
+    from(rootProject.file("LICENSE"), rootProject.file("NOTICE.md"))
+    into(legalAssets)
+}
+tasks.named("preBuild") { dependsOn(stageLegalAssets) }
+val handsFreeBuild = providers.gradleProperty("besideHandsFree").orNull == "true"
+val yoloe = perceptionAssets?.resolve("perception-models/yoloe-26n-320.onnx")?.isFile == true
+require(!handsFreeBuild || (audioKit != null && perceptionAssets != null)) {
+    "Hands-free builds require besideAudioKit and besidePerceptionAssets; platform voice is not a hands-free substitute."
+}
 if (perceptionAssets != null) {
-    require(perceptionAssets.resolve("perception-models/yolox-nano.onnx").isFile) {
-        "Stage the pinned YOLOX model under perception-models before enabling besidePerceptionAssets."
+    require(yoloe || perceptionAssets.resolve("perception-models/yolox-nano.onnx").isFile) {
+        "Stage a pinned YOLOE or YOLOX model under perception-models before enabling besidePerceptionAssets."
     }
 }
 if (audioKit != null) {
@@ -46,9 +61,13 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true; buildConfig = true }
-    defaultConfig { buildConfigField("boolean", "STRICT_OFFLINE_VOICE", (audioKit != null).toString()) }
+    defaultConfig {
+        buildConfigField("boolean", "STRICT_OFFLINE_VOICE", (audioKit != null).toString())
+        buildConfigField("boolean", "USE_YOLOE", yoloe.toString())
+    }
     lint { abortOnError = true }
     sourceSets.named("main") {
+        assets.srcDir(legalAssets)
         java.srcDir(if (audioKit == null) "src/platform/kotlin" else "src/sherpa/kotlin")
         if (audioKit != null) assets.srcDir(audioKit.resolve("assets"))
         if (perceptionAssets != null) assets.srcDir(perceptionAssets)

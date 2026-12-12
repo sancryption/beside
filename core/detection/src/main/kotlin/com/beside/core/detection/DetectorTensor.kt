@@ -3,7 +3,7 @@ package com.beside.core.detection
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
-/** Both pinned exports use BGR float32 NCHW, but differ in sampling and normalization. */
+/** Builds float32 NCHW using the selected export's channel order, padding and scale. */
 object DetectorTensor {
     private val nanoMean = floatArrayOf(103.53f, 116.28f, 123.675f)
     private val nanoDeviation = floatArrayOf(57.375f, 57.12f, 58.395f)
@@ -14,13 +14,16 @@ object DetectorTensor {
         require(pixels.size.toLong() == width.toLong() * height)
         val side = mapping.inputSide
         val plane = side * side
-        val letterbox = mapping.topLeftLetterbox
-        val resizedWidth = if (letterbox && mapping.uprightWidth < mapping.uprightHeight)
+        val centered = mapping.centeredLetterbox
+        val letterbox = mapping.topLeftLetterbox || centered
+        val resizedWidth = if (centered) mapping.centeredWidth else if (letterbox && mapping.uprightWidth < mapping.uprightHeight)
             (mapping.uprightWidth.toLong() * side / mapping.uprightHeight).toInt() else side
-        val resizedHeight = if (letterbox && mapping.uprightHeight < mapping.uprightWidth)
+        val resizedHeight = if (centered) mapping.centeredHeight else if (letterbox && mapping.uprightHeight < mapping.uprightWidth)
             (mapping.uprightHeight.toLong() * side / mapping.uprightWidth).toInt() else side
         require(resizedWidth > 0 && resizedHeight > 0)
-        val output = FloatArray(3 * plane) { if (letterbox) 114f else 0f }
+        val output = FloatArray(3 * plane) { if (centered) 114f / 255 else if (letterbox) 114f else 0f }
+        val padLeft = mapping.padLeft
+        val padTop = mapping.padTop
 
         fun pixel(x: Int, y: Int): Int {
             if (!letterbox && (x !in 0 until mapping.uprightWidth || y !in 0 until mapping.uprightHeight)) return 0
@@ -50,12 +53,15 @@ object DetectorTensor {
                 val c = pixel(ix, iy + 1)
                 val d = pixel(ix + 1, iy + 1)
                 for (channel in 0..2) {
-                    val shift = 8 * channel
+                    val shift = 8 * if (centered) 2 - channel else channel
                     val top = (a ushr shift and 255) * (1 - dx) + (b ushr shift and 255) * dx
                     val bottom = (c ushr shift and 255) * (1 - dx) + (d ushr shift and 255) * dx
                     val value = (top * (1 - dy) + bottom * dy).roundToInt().toFloat()
-                    output[channel * plane + y * side + x] =
-                        if (letterbox) value else (value - nanoMean[channel]) / nanoDeviation[channel]
+                    output[channel * plane + (y + padTop) * side + x + padLeft] = when {
+                        centered -> value / 255
+                        letterbox -> value
+                        else -> (value - nanoMean[channel]) / nanoDeviation[channel]
+                    }
                 }
             }
         }

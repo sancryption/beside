@@ -25,15 +25,18 @@ internal val detectorClassNames = ("person,bicycle,car,motorcycle,airplane,bus,t
 
 internal enum class DetectorModel(
     val id: String, val bytes: Int, val hash: String, val input: String,
-    encoding: DetectorEncoding, side: Int,
+    encoding: DetectorEncoding, side: Int, val classNames: List<String> = detectorClassNames,
 ) {
     YOLOX("yolox-nano", 3659407, "c789161ed43c8269fcd4e67c67eeeb4e80c622da2eb296a20bc6007bd18a0b7d",
         "images", DetectorEncoding.YOLOX_GRID, 416),
     NANODET("nanodet-plus-m-320", 4793615, "4f12723cce3d48e47ca92cb925ba74d97a965c069208edca660bbb9f7ce2c610",
-        "data", DetectorEncoding.NANODET_PLUS_DFL, 320);
+        "data", DetectorEncoding.NANODET_PLUS_DFL, 320),
+    YOLOE("yoloe-26n-320", 9814042, "1373b53fb056a9cdddd2bd436b4bd735224f5c025ad0a561652b45294e2c7a65",
+        "images", DetectorEncoding.YOLOE_XYWH, 320, detectorClassNames + yoloeExtraNames);
 
-    val artifact = DetectorArtifact(id, hash, "onnxruntime-android:1.22.0/cpu/1-thread", encoding, side, 80)
+    val artifact = DetectorArtifact(id, hash, "onnxruntime-android:1.22.0/cpu/1-thread", encoding, side, classNames.size)
     val letterbox get() = this == YOLOX
+    val centeredLetterbox get() = this == YOLOE
     val fileName get() = "$id.onnx"
 }
 
@@ -125,8 +128,8 @@ internal class OnnxDetector private constructor(
 internal fun normalizeOrtScoreEndpoints(output: FloatArray, artifact: DetectorArtifact): Int {
     require(output.size == artifact.rows * artifact.columns)
     val epsilon = 4 * Math.ulp(1f)
-    val scoreStart = if (artifact.encoding == DetectorEncoding.YOLOX_GRID) 4 else 0
-    val scoreEnd = if (artifact.encoding == DetectorEncoding.YOLOX_GRID) artifact.columns else artifact.classCount
+    val scoreStart = if (artifact.encoding == DetectorEncoding.YOLOX_GRID) 4 else artifact.classOffset
+    val scoreEnd = artifact.classOffset + artifact.classCount
     var corrected = 0
     for (row in 0 until artifact.rows) for (column in scoreStart until scoreEnd) {
         val index = row * artifact.columns + column

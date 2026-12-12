@@ -43,6 +43,7 @@ object EvidenceNormalizer {
         val scale = when (batch.artifact.encoding) {
             DetectorEncoding.YOLOX_GRID -> ScoreScale.YOLOX_OBJECTNESS_TIMES_CLASS
             DetectorEncoding.NANODET_PLUS_DFL -> ScoreScale.NANODET_CLASS
+            DetectorEncoding.YOLOE_XYWH -> ScoreScale.YOLOE_CLASS
         }
         val seen = HashSet<String>()
         val records = buildList {

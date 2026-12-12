@@ -22,7 +22,7 @@ The production boundary is native Android/Kotlin with local core intelligence an
 - [Engineering backlog](docs/planning/engineering-backlog.md): dependencies and exit gates.
 - [ARC-001 execution plan](docs/planning/ARC-001-execution-plan.md): architecture-contract preparation and required decisions.
 
-Read `AGENTS.md` before contributing. The owner released these initial implementation tasks and then QLT-001 after integrating PR #13 as the development baseline. DET-001 now adds a native candidate adapter and real host model benchmarks; OCR-001 adds actual local ML Kit recognition through a bounded callable ROI adapter; remaining downstream intelligence is unreleased; no final models or project license are selected. The confidential architecture original and complete reproductions must never enter this repository.
+Read `AGENTS.md` before contributing. The owner released these initial implementation tasks and then QLT-001 after integrating PR #13 as the development baseline. DET-001 now adds a native candidate adapter and real host model benchmarks; OCR-001 adds actual local ML Kit recognition through a bounded callable ROI adapter; remaining downstream intelligence is unreleased. Beside source is licensed under [AGPL-3.0-only](LICENSE). The confidential architecture original and complete reproductions must never enter this repository.
 
 The [handset perception feasibility increment](docs/handset-perception.md) integrates CameraX, luma quality, two provisional Android detector configurations, temporal tracking and explicit ROI OCR as development candidates. Physical handset acceptance and final model/runtime selection remain pending.
 

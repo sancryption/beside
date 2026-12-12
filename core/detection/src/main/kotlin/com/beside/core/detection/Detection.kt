@@ -4,9 +4,12 @@ import com.beside.core.safety.CaptureToken
 import java.util.PriorityQueue
 import kotlin.math.ceil
 import kotlin.math.exp
+import kotlin.math.roundToInt
 
 /** Implementation-local experiments, not the unfrozen canonical DetectionBatch schema. */
-enum class DetectorEncoding { YOLOX_GRID, NANODET_PLUS_DFL }
+enum class DetectorEncoding { YOLOX_GRID, NANODET_PLUS_DFL, YOLOE_XYWH }
+
+internal const val MAX_DETECTOR_CLASSES = 128
 
 data class DetectorArtifact(
     val modelId: String,
@@ -21,14 +24,23 @@ data class DetectorArtifact(
         require(weightsSha256.matches(Regex("[a-f0-9]{64}")))
         require(runtimeId.isNotBlank() && runtimeId.length <= 128)
         require(inputSide in 32..640 && inputSide % 32 == 0)
-        require(classCount in 1..80)
+        require(classCount in 1..if (encoding == DetectorEncoding.YOLOE_XYWH) MAX_DETECTOR_CLASSES else 80)
     }
     val strides: List<Int> get() = when (encoding) {
-        DetectorEncoding.YOLOX_GRID -> listOf(8, 16, 32)
+        DetectorEncoding.YOLOX_GRID, DetectorEncoding.YOLOE_XYWH -> listOf(8, 16, 32)
         DetectorEncoding.NANODET_PLUS_DFL -> listOf(8, 16, 32, 64)
     }
     val rows: Int get() = strides.sumOf { ceil(inputSide.toDouble() / it).toInt().let { side -> side * side } }
-    val columns: Int get() = classCount + if (encoding == DetectorEncoding.YOLOX_GRID) 5 else 32
+    val columns: Int get() = classCount + when (encoding) {
+        DetectorEncoding.YOLOX_GRID -> 5
+        DetectorEncoding.NANODET_PLUS_DFL -> 32
+        DetectorEncoding.YOLOE_XYWH -> 4
+    }
+    val classOffset: Int get() = when (encoding) {
+        DetectorEncoding.YOLOX_GRID -> 5
+        DetectorEncoding.NANODET_PLUS_DFL -> 0
+        DetectorEncoding.YOLOE_XYWH -> 4
+    }
 }
 
 /** Required explicit benchmark configuration. Scores and thresholds are not calibrated confidence. */
@@ -45,25 +57,38 @@ data class DetectionPolicy(val scoreThreshold: Float, val nmsIou: Float, val pre
 data class DetectionImageMapping(
     val sourceWidth: Int, val sourceHeight: Int, val inputSide: Int, val topLeftLetterbox: Boolean,
     val cropLeft: Int = 0, val cropTop: Int = 0, val cropWidth: Int = sourceWidth,
-    val cropHeight: Int = sourceHeight, val rotationDegrees: Int = 0,
+    val cropHeight: Int = sourceHeight, val rotationDegrees: Int = 0, val centeredLetterbox: Boolean = false,
 ) {
     init {
         require(sourceWidth in 1..32768 && sourceHeight in 1..32768 && inputSide in 32..640)
         require(cropWidth in 1..sourceWidth && cropHeight in 1..sourceHeight &&
             cropLeft in 0..sourceWidth - cropWidth && cropTop in 0..sourceHeight - cropHeight)
         require(rotationDegrees in listOf(0, 90, 180, 270))
+        require(!centeredLetterbox || !topLeftLetterbox)
     }
     val uprightWidth get() = if (rotationDegrees % 180 == 0) cropWidth else cropHeight
     val uprightHeight get() = if (rotationDegrees % 180 == 0) cropHeight else cropWidth
     private val sharedScale get() = minOf(inputSide.toDouble() / uprightWidth, inputSide.toDouble() / uprightHeight)
-    val scaleX get() = if (topLeftLetterbox) sharedScale else inputSide.toDouble() / uprightWidth
-    val scaleY get() = if (topLeftLetterbox) sharedScale else inputSide.toDouble() / uprightHeight
+    val centeredWidth get() = (uprightWidth * sharedScale).roundToInt().coerceAtLeast(1)
+    val centeredHeight get() = (uprightHeight * sharedScale).roundToInt().coerceAtLeast(1)
+    val padLeft get() = if (centeredLetterbox) (inputSide - centeredWidth) / 2 else 0
+    val padTop get() = if (centeredLetterbox) (inputSide - centeredHeight) / 2 else 0
+    val scaleX get() = when {
+        topLeftLetterbox -> sharedScale
+        centeredLetterbox -> centeredWidth.toDouble() / uprightWidth
+        else -> inputSide.toDouble() / uprightWidth
+    }
+    val scaleY get() = when {
+        topLeftLetterbox -> sharedScale
+        centeredLetterbox -> centeredHeight.toDouble() / uprightHeight
+        else -> inputSide.toDouble() / uprightHeight
+    }
 
     fun sourceBox(left: Double, top: Double, right: Double, bottom: Double): ImageBox? {
-        val l = (left / scaleX / uprightWidth).coerceIn(0.0, 1.0)
-        val t = (top / scaleY / uprightHeight).coerceIn(0.0, 1.0)
-        val r = (right / scaleX / uprightWidth).coerceIn(0.0, 1.0)
-        val b = (bottom / scaleY / uprightHeight).coerceIn(0.0, 1.0)
+        val l = ((left - padLeft) / scaleX / uprightWidth).coerceIn(0.0, 1.0)
+        val t = ((top - padTop) / scaleY / uprightHeight).coerceIn(0.0, 1.0)
+        val r = ((right - padLeft) / scaleX / uprightWidth).coerceIn(0.0, 1.0)
+        val b = ((bottom - padTop) / scaleY / uprightHeight).coerceIn(0.0, 1.0)
         if (!(l < r && t < b)) return null
         val upright = when (rotationDegrees) {
             90 -> ImageBox(t, 1 - r, b, 1 - l)
@@ -141,7 +166,8 @@ class CandidateDetectorAdapter(
     }
 
     private fun validMapping(mapping: DetectionImageMapping) = mapping.inputSide == artifact.inputSide &&
-        mapping.topLeftLetterbox == (artifact.encoding == DetectorEncoding.YOLOX_GRID)
+        mapping.topLeftLetterbox == (artifact.encoding == DetectorEncoding.YOLOX_GRID) &&
+        mapping.centeredLetterbox == (artifact.encoding == DetectorEncoding.YOLOE_XYWH)
 
     fun detect(input: FloatArray, observation: DetectionObservation, mapping: DetectionImageMapping,
                runtime: SynchronousDetectorRuntime): DetectionResult {
@@ -169,11 +195,18 @@ class CandidateDetectorAdapter(
             for (y in 0 until side) for (x in 0 until side) {
                 rejection(observation)?.let { return DetectionResult.Rejected(it) }
                 val base = row * artifact.columns
-                val classOffset = if (artifact.encoding == DetectorEncoding.YOLOX_GRID) 5 else 0
+                val classOffset = artifact.classOffset
                 val objectness = if (classOffset == 5) output[base + 4] else 1f
                 if (objectness !in 0f..1f || (0 until artifact.classCount).any { output[base + classOffset + it] !in 0f..1f })
                     return DetectionResult.Rejected(DetectionFailure.INVALID_OUTPUT)
-                val box = if (classOffset == 5) {
+                val box = if (artifact.encoding == DetectorEncoding.YOLOE_XYWH) {
+                    val cx = output[base].toDouble()
+                    val cy = output[base + 1].toDouble()
+                    val w = output[base + 2].toDouble()
+                    val h = output[base + 3].toDouble()
+                    if (w <= 0.0 || h <= 0.0) return DetectionResult.Rejected(DetectionFailure.INVALID_OUTPUT)
+                    mapping.sourceBox(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2)
+                } else if (classOffset == 5) {
                     val cx = (output[base].toDouble() + x) * stride
                     val cy = (output[base + 1].toDouble() + y) * stride
                     val w = exp(output[base + 2].toDouble()) * stride
@@ -197,7 +230,11 @@ class CandidateDetectorAdapter(
                     mapping.sourceBox(x * stride - distance[0], y * stride - distance[1],
                         x * stride + distance[2], y * stride + distance[3])
                 }
-                if (box != null) for (cls in 0 until artifact.classCount) {
+                val classes = 0 until artifact.classCount
+                val bestClass = if (artifact.encoding == DetectorEncoding.YOLOE_XYWH)
+                    classes.maxBy { output[base + classOffset + it] } else null
+                if (box != null) for (cls in classes) {
+                    if (bestClass != null && cls != bestClass) continue
                     val score = objectness * output[base + classOffset + cls]
                     if (score >= policy.scoreThreshold) {
                         eligible++

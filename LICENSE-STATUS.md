@@ -1,3 +1,9 @@
-# Project license pending owner approval
+# Beside license and distribution status
 
-No project license has been selected or granted by this repository. Do not assume an open-source license or add an SPDX project identifier without owner approval. Keep the repository private. Third-party artifacts retain their own terms; see `data/licenses/` and `NOTICE.md`. This status document is not a substitute project license.
+Beside source authored for this project is available under [AGPL-3.0-only](LICENSE). Third-party components retain their upstream licenses and terms. Confidential architecture material is held separately and is outside this grant. See [third-party notices](NOTICE.md).
+
+Ultralytics offers the YOLOE-26n checkpoint and its exports under AGPL-3.0 at no license fee. This build uses the existing ONNX Runtime Android CPU provider. The model is adapted by fusing Beside's ordered prompts, exporting at 320 pixels and removing the segmentation branch. The export script and vocabulary are part of the corresponding source.
+
+Before public APK distribution, provide complete corresponding source for the exact APK, including its build and export inputs and scripts, at no charge. Preserve third-party license and copyright notices. Bundled Google ML Kit Latin OCR remains subject to Google's separate SDK/model terms, including restrictions on source extraction. Its combination with AGPL-covered app code and redistribution of the complete APK need review. The exact wake and ASR model assets, their separate terms, and voice runtime redistribution notices also need review. The current APK is for local owner testing.
+
+To reproduce the detector locally, run `python scripts/export_yoloe.py <directory>/yoloe-26n-seg.pt <assets>/perception-models/yoloe-26n-320.onnx` with Ultralytics 8.4.235, Torch 2.15.0+cpu, ONNX 1.23.2, ONNX Slim 0.1.99 and Ultralytics CLIP installed. Stage `mobileclip2_b.ts` next to the checkpoint. Input hashes and sources are in [NOTICE.md](NOTICE.md). Build with `-PbesidePerceptionAssets=<assets> -PbesideAudioKit=<staged-kit> -PbesideHandsFree=true :apps:android:assembleDebug`. The existing `scripts/stage_aud_models.py` stages the voice kit.

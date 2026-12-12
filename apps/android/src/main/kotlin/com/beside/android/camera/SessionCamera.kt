@@ -75,7 +75,8 @@ class SessionCamera(
     private val pending = AtomicReference<Publication?>()
     private val publicationScheduled = AtomicBoolean()
     private val lifecycleHandler = Handler(Looper.getMainLooper())
-    internal var selectedModel: DetectorModel = DetectorModel.YOLOX
+    internal var selectedModel: DetectorModel = if (com.beside.android.BuildConfig.USE_YOLOE)
+        DetectorModel.YOLOE else DetectorModel.YOLOX
     @Volatile internal var diagnosticsActive = false
     @Volatile internal var perception: HandsetPerception? = null
         private set
