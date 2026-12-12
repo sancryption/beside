@@ -11,6 +11,7 @@ import android.media.audiofx.AcousticEchoCanceler
 import android.os.SystemClock
 import android.util.Log
 import androidx.core.content.ContextCompat
+import com.beside.android.LiveRecognitionTrace
 import com.beside.core.safety.RecognitionTurn
 import com.beside.core.safety.VoiceTicket
 import com.k2fsa.sherpa.onnx.KeywordSpotter
@@ -49,6 +50,9 @@ private class SherpaVoice(private val context: Context) : VoiceEngine {
     private var recognizer: OnlineRecognizer? = null
     private var keywordSpotter: KeywordSpotter? = null
     private var detector: Vad? = null
+    private val hotwords by lazy {
+        context.assets.open("$ASR/tokens.txt").bufferedReader().use { RecognitionHotwords(it.readLines()) }
+    }
 
     override fun prepare(finished: (Boolean) -> Unit) {
         output.prepare()
@@ -186,7 +190,8 @@ private class SherpaVoice(private val context: Context) : VoiceEngine {
     private fun recognize(turn: RecognitionTurn, events: RecognitionEvents): List<String> {
         val asr = decoder()
         val vad = vad()
-        val stream = asr.createStream()
+        val contextWords = if (turn.objectVocabulary.isEmpty()) "" else hotwords.encode(turn.objectVocabulary)
+        val stream = asr.createStream(contextWords)
         var partial = ""
         var complete = false
         var speechSeen = false
@@ -220,7 +225,9 @@ private class SherpaVoice(private val context: Context) : VoiceEngine {
             stream.inputFinished()
             decode()
             if (!alive(turn, turn.deadlineNs)) return emptyList()
-            return listOfNotNull(asr.getResult(stream).text.trim().takeIf { it.length in 1..128 })
+            val result = asr.getResult(stream).text.trim().takeIf { it.length in 1..128 }
+            LiveRecognitionTrace.write { "asr turn=${turn.id} endpoint=$complete contextWords=${if (contextWords.isEmpty()) 0 else contextWords.count { it == '/' } + 1}" }
+            return listOfNotNull(result)
         } finally {
             vad.reset()
             stream.release()

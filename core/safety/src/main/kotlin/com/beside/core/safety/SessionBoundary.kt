@@ -104,7 +104,10 @@ class SessionBoundary internal constructor(
     private var visual: VisualRequest? = null
     private var completedVisualRead: String? = null
     private var visualFrame: VisualFrame? = null
+    private var visualFailure: VisualCaptureFailure? = null
+    private var expiredVisualTicket: VoiceTicket? = null
     private var conversationalFocus: String? = null
+    private var mentionedSceneLabels: Set<String> = emptySet()
     private var visualVocabulary: Pair<CaptureToken, Set<String>>? = null
 
     @Synchronized fun noteVisualVocabulary(token: CaptureToken, labels: Collection<String>) {
@@ -132,13 +135,17 @@ class SessionBoundary internal constructor(
         repeatedAnswer = null
         visualFrame = null
         conversationalFocus = null
+        mentionedSceneLabels = emptySet()
     }
 
     @Synchronized fun beginRecognition(token: CaptureToken, model: String): RecognitionTurn? {
         if (!voiceAllowed(token) || recognition != null || output != null || visual != null ||
             model.isBlank() || model.length > 96) return null
         val now = nowNs()
-        return RecognitionTurn(token, ++voiceSequence, now, now + 12_000_000_000L, model)
+        expiredVisualTicket = null
+        val labels = visualVocabulary?.takeIf { it.first == token }?.second.orEmpty()
+        val aliases = visualObjectAliases.filterValues { it in labels }.keys
+        return RecognitionTurn(token, ++voiceSequence, now, now + 12_000_000_000L, model, (labels + aliases).sorted())
             .also { recognition = it }
     }
 
@@ -191,20 +198,21 @@ class SessionBoundary internal constructor(
                 }
             }
             SpokenCommand.UNKNOWN -> return if (visualAssistance) {
-                receiveVisualSpeech(turn.token, interpretVisualSpeech(candidate.alternatives))
+                receiveVisualSpeech(turn.token, candidate.alternatives)
             } else issueVoice(turn.token, VoiceFeedback.ASK_AGAIN)
         }
         return feedback?.let { issueVoice(turn.token, it) }
     }
 
-    private fun issueVoice(token: CaptureToken, feedback: VoiceFeedback, answer: VisualAnswer? = null): VoiceTicket? {
+    private fun issueVoice(token: CaptureToken, feedback: VoiceFeedback, answer: VisualAnswer? = null,
+        request: VisualRequest? = null): VoiceTicket? {
         if (!voiceAllowed(token) || output != null) return null
         val issued = nowNs()
         val startBy = minOf(issued + 7_000_000_000L, answer?.expiresNs ?: Long.MAX_VALUE)
         if (issued >= startBy) return null
         delivery = VoiceDelivery.AUTHORIZED
         return VoiceTicket(token, ++voiceSequence, feedback, startBy,
-            issued + 20_000_000_000L, answer).also { output = it }
+            issued + 20_000_000_000L, answer, request).also { output = it }
     }
 
     private fun answerSpeech(token: CaptureToken, speech: String) =
@@ -226,7 +234,25 @@ class SessionBoundary internal constructor(
         return answer.records.all { world.assessments[it]?.applicability == Applicability.CURRENT }
     }
 
-    private fun receiveVisualSpeech(token: CaptureToken, intent: VisualRequestIntent?): VoiceTicket? {
+    private fun receiveVisualSpeech(token: CaptureToken, alternatives: List<String>): VoiceTicket? {
+        val vocabulary = visualVocabulary?.takeIf { it.first == token }?.second
+        val uncertain = mutableSetOf<String>()
+        val interpretations = interpretVisualSpeech(alternatives) { name ->
+            if (vocabulary == null) visualObjectAliases[name] ?: name
+            else {
+                val matches = visualLabelMatches(name, vocabulary)
+                if (matches.size > 1) uncertain.addAll(matches)
+                matches.singleOrNull() ?: name
+            }
+        } ?: return issueVoice(token, VoiceFeedback.ASK_AGAIN)
+        val intent = interpretations.singleOrNull()
+        if (interpretations.size > 1 && interpretations.all {
+                it.kind in setOf(VisualIntent.FIND, VisualIntent.VISIBILITY) && it.subject != "it"
+            }) uncertain.addAll(interpretations.mapNotNull { it.subject })
+        if (uncertain.isNotEmpty()) {
+            val options = uncertain.sorted().take(3).joinToString(" or ")
+            return answerSpeech(token, "Which object did you mean, $options? Ask me to find it by name.")
+        }
         return when (intent?.kind) {
             null -> issueVoice(token, VoiceFeedback.ASK_AGAIN)
             VisualIntent.REPEAT -> repeatSpeech(token)
@@ -240,27 +266,36 @@ class SessionBoundary internal constructor(
             VisualIntent.SCENE, VisualIntent.READ, VisualIntent.FIND, VisualIntent.VISIBILITY,
             VisualIntent.COUNT, VisualIntent.RELATION -> {
                 if (!admits(token)) return issueVoice(token, VoiceFeedback.CAMERA_REQUIRED)
-                var subject = if (intent.subject == "it") conversationalFocus ?: return answerSpeech(token,
+                val subject = if (intent.subject == "it") conversationalFocus ?: return answerSpeech(token,
                     "Which object do you mean? Say its name.") else intent.subject
                 val reference = if (intent.reference == "it") conversationalFocus ?: return answerSpeech(token,
                     "Which other object do you mean? Say its name.") else intent.reference
-                val vocabulary = visualVocabulary?.takeIf { it.first == token }?.second
-                if (subject != null && vocabulary != null && intent.kind in setOf(VisualIntent.FIND, VisualIntent.VISIBILITY)) {
-                    if (subject !in vocabulary && !(subject == "notebook" && "book" in vocabulary)) {
-                        val plural = subject
-                        subject = vocabulary.firstOrNull { "${it}s" == plural || "${it}es" == plural }
-                            ?: return answerSpeech(token, "The current detector does not have a label for ${intent.subject}.")
-                    }
+                if (vocabulary != null) {
+                    val unsupported = listOfNotNull(subject, reference).firstOrNull { it !in vocabulary }
+                    if (unsupported != null)
+                        return answerSpeech(token, "The current detector does not have a label for $unsupported.")
                 }
                 // Keep the requested label available for a retry after reframing, even when detection misses.
-                conversationalFocus = subject.takeIf { intent.kind in setOf(VisualIntent.FIND, VisualIntent.VISIBILITY) }
-                val opened = nowNs()
-                visual = VisualRequest(token, "voice-${++voiceSequence}", opened,
-                    opened + if (intent.kind == VisualIntent.READ) 5_000_000_000L else 2_500_000_000L,
-                    intent.copy(subject = subject, reference = reference))
+                if (intent.kind in setOf(VisualIntent.FIND, VisualIntent.VISIBILITY)) conversationalFocus = subject
+                openVisualRequest(token, intent.copy(subject = subject, reference = reference),
+                    if (intent.otherObjects) mentionedSceneLabels else emptySet())
                 null
             }
         }
+    }
+
+    private fun openVisualRequest(token: CaptureToken, intent: VisualRequestIntent, mentioned: Set<String>,
+        retry: Boolean = false, exhausted: Boolean = false): VisualRequest {
+        val opened = nowNs()
+        val duration = when {
+            exhausted -> 0L
+            intent.kind == VisualIntent.READ -> 5_000_000_000L
+            else -> 2_500_000_000L
+        }
+        visualFailure = if (retry) VisualCaptureFailure.EXPIRED else null
+        completedVisualRead = null
+        return VisualRequest(token, "voice-${++voiceSequence}", opened, opened + duration, intent, mentioned, retry)
+            .also { visual = it }
     }
 
     private fun taskSpeech(token: CaptureToken, code: String? = null): VoiceTicket? {
@@ -296,6 +331,11 @@ class SessionBoundary internal constructor(
     @Synchronized fun pendingVisualRequest(token: CaptureToken): VisualRequest? =
         visual?.takeIf { it.token == token && voiceAllowed(token) && admits(token) }
 
+    @Synchronized fun noteVisualFailure(request: VisualRequest, failure: VisualCaptureFailure) {
+        if (pendingVisualRequest(request.token) === request && nowNs() < request.deadlineNs &&
+            (visualFailure?.ordinal ?: -1) < failure.ordinal) visualFailure = failure
+    }
+
     @Synchronized fun needsVisualDetection(token: CaptureToken): Boolean {
         val request = pendingVisualRequest(token) ?: return false
         val now = nowNs()
@@ -315,6 +355,8 @@ class SessionBoundary internal constructor(
         val snapshot = if (now < request.deadlineNs && hasObservation) world?.snapshot() else null
         val answer = snapshot?.let { answerVisual(request, it, visualFrame, now) }
         if (answer == null && now < request.deadlineNs) return null
+        val failure = if (!request.needsText && hasObservation && now >= (visualFrame?.deadlineNs ?: Long.MAX_VALUE))
+            VisualCaptureFailure.EXPIRED else visualFailure
         if (trace != null) {
             val frame = visualFrame?.takeIf { !request.needsText && hasObservation }
             val records = snapshot?.evidenceRecords?.values.orEmpty()
@@ -327,12 +369,36 @@ class SessionBoundary internal constructor(
                 }
             trace("request=${request.id} observation=${frame?.capture?.observationId} " +
                 "frameAgeMs=${frame?.let { (now - it.capture.receivedElapsedNs) / 1_000_000 }} " +
-                "detectorEvidence=[$records] answerRecords=${answer?.records?.size} timedOut=${answer == null}")
+                "detectorEvidence=[$records] answerRecords=${answer?.records?.size} failure=$failure timedOut=${answer == null}")
         }
-        visual = null
-        completedVisualRead = null
-        return if (answer != null) issueVoice(request.token, VoiceFeedback.VISUAL_ANSWER, answer)
-        else issueVoice(request.token, if (request.needsText) VoiceFeedback.NO_TEXT_EVIDENCE else VoiceFeedback.NO_VISUAL_EVIDENCE)
+        val feedback = when (failure) {
+            VisualCaptureFailure.EXPIRED -> VoiceFeedback.VISUAL_EVIDENCE_EXPIRED
+            VisualCaptureFailure.EVIDENCE_REJECTED -> VoiceFeedback.VISUAL_EVIDENCE_REJECTED
+            VisualCaptureFailure.DETECTOR_UNAVAILABLE -> VoiceFeedback.VISUAL_DETECTOR_UNAVAILABLE
+            else -> if (request.needsText) VoiceFeedback.NO_TEXT_EVIDENCE else VoiceFeedback.NO_VISUAL_EVIDENCE
+        }
+        val ticket = if (answer == null) issueVoice(request.token, feedback)
+            else issueVoice(request.token, VoiceFeedback.VISUAL_ANSWER, answer,
+                request.takeIf { answer.records.isNotEmpty() })
+        if (ticket != null) {
+            visual = null
+            completedVisualRead = null
+            visualFailure = null
+        }
+        return ticket
+    }
+
+    /** Reacquire once when a grounded response loses admission before playback. */
+    @Synchronized fun refreshVisualAnswer(ticket: VoiceTicket): VisualRequest? {
+        val request = ticket.visualRequest ?: return null
+        val beforePlayback = output === ticket && delivery in setOf(
+            VoiceDelivery.AUTHORIZED, VoiceDelivery.ACCEPTED, VoiceDelivery.START_COMMITTED)
+        if ((expiredVisualTicket !== ticket && !beforePlayback) || !voiceAllowed(ticket.token) ||
+            !admits(ticket.token) || ticket.answer?.let(::applicableAnswer) != false) return null
+        expiredVisualTicket = null
+        finishVoice(VoiceDelivery.CANCELLED_BEFORE_START)
+        return openVisualRequest(request.token, request.intent, request.mentioned, retry = true,
+            exhausted = request.retried)
     }
 
     @Synchronized fun acceptVoice(ticket: VoiceTicket) =
@@ -350,6 +416,11 @@ class SessionBoundary internal constructor(
         when (result) {
             VoiceDelivery.STARTED -> {
                 if (delivery != VoiceDelivery.START_COMMITTED) return false
+                if (ticket.hasVisualEvidence && ticket.answer?.let(::applicableAnswer) != true) {
+                    expiredVisualTicket = ticket
+                    finishVoice(VoiceDelivery.CANCELLED_BEFORE_START)
+                    return false
+                }
                 delivery = result
             }
             VoiceDelivery.COMPLETED -> {
@@ -357,6 +428,7 @@ class SessionBoundary internal constructor(
                 repeated = ticket.message
                 repeatedAnswer = ticket.answer
                 ticket.answer?.focus?.let { conversationalFocus = it }
+                ticket.answer?.mentioned?.let { mentionedSceneLabels = it }
                 finishVoice(result)
             }
             VoiceDelivery.UNKNOWN -> finishVoice(result)
@@ -366,7 +438,9 @@ class SessionBoundary internal constructor(
     }
 
     @Synchronized fun interruptVoice() {
+        expiredVisualTicket = null
         visual = null
+        visualFailure = null
         completedVisualRead = null
         if (output == null) return
         finishVoice(when (delivery) {
@@ -384,6 +458,7 @@ class SessionBoundary internal constructor(
     private fun advanceVoice(ticket: VoiceTicket, from: VoiceDelivery, to: VoiceDelivery): Boolean {
         if (output !== ticket || delivery != from || !voiceAllowed(ticket.token)) return false
         if (nowNs() >= ticket.startByNs || ticket.answer?.let { !applicableAnswer(it) } == true) {
+            if (ticket.hasVisualEvidence) expiredVisualTicket = ticket
             finishVoice(VoiceDelivery.CANCELLED_BEFORE_START)
             return false
         }
