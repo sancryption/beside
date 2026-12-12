@@ -246,9 +246,10 @@ class SessionBoundary internal constructor(
             }
         } ?: return issueVoice(token, VoiceFeedback.ASK_AGAIN)
         val intent = interpretations.singleOrNull()
-        if (interpretations.size > 1 && interpretations.all {
+        val alternativeSubjects = interpretations.mapNotNull { it.subject }.toSet()
+        if (alternativeSubjects.size > 1 && interpretations.all {
                 it.kind in setOf(VisualIntent.FIND, VisualIntent.VISIBILITY) && it.subject != "it"
-            }) uncertain.addAll(interpretations.mapNotNull { it.subject })
+            }) uncertain.addAll(alternativeSubjects)
         if (uncertain.isNotEmpty()) {
             val options = uncertain.sorted().take(3).joinToString(" or ")
             return answerSpeech(token, "Which object did you mean, $options? Ask me to find it by name.")

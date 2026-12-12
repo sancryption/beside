@@ -147,7 +147,7 @@ class VisualSpeechIntegrationTest {
             assertTrue(it.speech.contains("charger or headphones"))
         })
         boundary.noteVisualVocabulary(token, setOf("headphones", "heed fens"))
-        assertTrue(requireNotNull(say("Find my head fauns")).speech.contains("Which object did you mean?"))
+        assertTrue(requireNotNull(say("Find my head fauns")).speech.contains("headphones or heed fens"))
         assertFalse(boundary.needsVisualDetection(token))
     }
 
