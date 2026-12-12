@@ -8,12 +8,14 @@ import com.beside.android.LiveRecognitionTrace
 import com.beside.core.detection.*
 import com.beside.core.evidence.EvidenceCapture
 import com.beside.core.evidence.EvidenceNormalizer
+import com.beside.core.evidence.EvidenceRejection
 import com.beside.core.evidence.NormalizedEvidence
 import com.beside.core.evidence.QualitySnapshot
 import com.beside.core.ocr.*
 import com.beside.core.quality.CaptureQualityDecision
 import com.beside.core.safety.CaptureToken
 import com.beside.core.safety.SessionBoundary
+import com.beside.core.safety.VisualCaptureFailure
 import com.beside.core.spatial.SpatialProcessor
 import com.beside.core.spatial.SpatialResult
 import com.beside.core.tracking.*
@@ -151,7 +153,9 @@ internal class HandsetPerception(
         val candidate = model
         val observation = sample.capture
         val received = observation.receivedElapsedNs
-        val detect = continuousDetection() || boundary.needsVisualDetection(token)
+        val visual = boundary.pendingVisualRequest(token)
+        val visualDetection = visual?.takeIf { received >= it.openedNs && boundary.needsVisualDetection(token) }
+        val detect = continuousDetection() || visualDetection != null
         if (!detect && demand.get() == null) return null
         val qualityEligible = sample.assessment.decision == CaptureQualityDecision.UNKNOWN
         val capture = EvidenceCapture(token, observation.observationId, observation.captureTimestampNs, clockDomain,
@@ -170,8 +174,16 @@ internal class HandsetPerception(
         val detectorEligible = (resolveTaskLabel || (detect && request?.voiceRequestId == null)) &&
             candidate != null && qualityEligible &&
             modelStatus in setOf(ModelStatus.WAITING, ModelStatus.LOADING, ModelStatus.READY)
+        if (visualDetection != null) {
+            val problem = when {
+                candidate == null || modelStatus in setOf(ModelStatus.MISSING, ModelStatus.HASH_MISMATCH,
+                    ModelStatus.INCOMPATIBLE) -> VisualCaptureFailure.DETECTOR_UNAVAILABLE
+                !qualityEligible -> VisualCaptureFailure.QUALITY
+                else -> null
+            }
+            if (problem != null) boundary.noteVisualFailure(visualDetection, problem)
+        }
         LiveRecognitionTrace.write {
-            val visual = boundary.pendingVisualRequest(token)
             "frame request=${visual?.id} observation=${sample.observationId} " +
                 "size=${observation.width}x${observation.height} rotation=${observation.rotationDegrees} " +
                 "quality=${sample.assessment.decision}/${sample.assessment.findings} " +
@@ -182,9 +194,10 @@ internal class HandsetPerception(
             if (sample.assessment.decision == CaptureQualityDecision.REJECTION_CANDIDATE) qualitySkipped++
             return null
         }
-        if (received - lastOfferNs < DETECTION_INTERVAL_NS || !admits(token)) return null
+        // A voice request owns a bounded acquisition window. Let its first eligible frame use the slot.
+        if ((visualDetection == null && received - lastOfferNs < DETECTION_INTERVAL_NS) || !admits(token)) return null
         if (!slot.compareAndSet(false, true)) { busySkipped++; return null }
-        if (detectorEligible && modelStatus == ModelStatus.WAITING && request == null) {
+        if (detectorEligible && modelStatus == ModelStatus.WAITING && request == null && visualDetection == null) {
             worker.execute { try { prepareRuntime() } finally { finishWork() } }
             return null
         }
@@ -275,6 +288,7 @@ internal class HandsetPerception(
         if (frame.captureTimestampNs <= lastCaptureNs) { reject("Out-of-order capture"); return }
         lastCaptureNs = frame.captureTimestampNs
         var detections: DetectionResult.Candidates? = null
+        val search = boundary.pendingVisualRequest(token)?.takeIf { it.openedNs <= observation.receivedElapsedNs }
         if (detect && candidate != null) ensureRuntime()?.let { engine ->
             val fullMapping = DetectionImageMapping(frame.width, frame.height, candidate.artifact.inputSide,
                 candidate.letterbox, frame.crop.left, frame.crop.top, frame.crop.width, frame.crop.height,
@@ -283,7 +297,6 @@ internal class HandsetPerception(
             fun fresh() = admits(token) && now() < observation.deadlineNs
             val policy = if (candidate == DetectorModel.YOLOE) yoloeDetectionPolicy else detectionPolicy
             val adapter = CandidateDetectorAdapter(candidate.artifact, policy, now, ::admits)
-            val search = boundary.pendingVisualRequest(token)?.takeIf { it.openedNs <= observation.receivedElapsedNs }
             val targetClass = search?.searchLabel?.let(candidate.classNames::indexOf) ?: -1
             var preprocessNs = 0L
             var inferenceNs = 0L
@@ -314,7 +327,7 @@ internal class HandsetPerception(
             val elapsed = now() - started
             if (candidate == DetectorModel.YOLOE && result is DetectionResult.Candidates &&
                 (targetClass >= 0 || search?.describesScene == true) &&
-                !result.answersSearch() && fresh() && cropDeadline - now() > 2 * elapsed + 100_000_000L) {
+                !result.answersSearch() && fresh() && cropDeadline - now() > 2 * elapsed + 250_000_000L) {
                 val insetX = fullMapping.cropWidth * 7 / 40
                 val insetY = fullMapping.cropHeight * 7 / 40
                 if (insetX > 0 && insetY > 0) {
@@ -351,9 +364,14 @@ internal class HandsetPerception(
                             EvidenceNormalizer.tracking(capture, result, tracking, quality)) else emptyList()) +
                         (if (spatialResult is SpatialResult.Candidates) listOf(
                             EvidenceNormalizer.image(capture, result, spatialResult, quality)) else emptyList())
-                    val rejectedBatch = normalized.filterIsInstance<NormalizedEvidence.Rejected>().firstOrNull()
-                    val admission = admitEvidence(rejectedBatch ?: NormalizedEvidence.Batch(capture,
-                        normalized.filterIsInstance<NormalizedEvidence.Batch>().flatMap { it.records }))
+                    val combined = NormalizedEvidence.Batch(capture,
+                        normalized.filterIsInstance<NormalizedEvidence.Batch>().flatMap { it.records })
+                    val batchAdmission = admitEvidence(if (detectorRecords is NormalizedEvidence.Batch) combined
+                        else detectorRecords)
+                    // Optional tracking or relation records must not take valid frame-local detections with them.
+                    val admission = if (detectorRecords is NormalizedEvidence.Batch &&
+                        combined.records.size > detectorRecords.records.size && fresh() &&
+                        batchAdmission.rejection != null) admitEvidence(detectorRecords) else batchAdmission
                     LiveRecognitionTrace.write {
                         val labels = result.detections.joinToString { "${candidate.classNames[it.classIndex]}:${it.scoreRaw}" }
                         val tracks = (tracking as? TrackingResult.Candidates)?.tracks.orEmpty()
@@ -361,11 +379,14 @@ internal class HandsetPerception(
                         "decoded request=${search?.id} observation=${observation.observationId} labels=[$labels] " +
                             "preNmsDiscarded=${result.preNmsDiscarded} capped=${result.resultLimitDiscarded} " +
                             "tracks=[$tracks] trackingRejection=${(tracking as? TrackingResult.Rejected)?.reason} " +
-                            "admitted=${admission.inserted}/${admission.rejection} " +
+                            "admitted=${admission.inserted}/${admission.rejection} bundle=${batchAdmission.rejection} " +
                             "inferenceMs=${LiveRecognitionTrace.ms(inferenceNs)} crop=$triedCrop"
                     }
-                    if (admission.rejection == null || (rejectedBatch == null && result.detections.isEmpty()))
+                    if (admission.rejection == null)
                         boundary.noteVisualFrame(capture, frame.rotationDegrees, observation.deadlineNs)
+                    else if (search != null) boundary.noteVisualFailure(search,
+                        if (admission.rejection == EvidenceRejection.EXPIRED) VisualCaptureFailure.EXPIRED
+                        else VisualCaptureFailure.EVIDENCE_REJECTED)
                     detections = result
                     if (tracking is TrackingResult.Candidates) previousMapping = mapping
                     published = PerceptionUpdate(result, tracking, spatialResult, preprocessNs, inferenceNs,
@@ -373,8 +394,17 @@ internal class HandsetPerception(
                         afterTrack - frame.receivedElapsedNs, cold, triedCrop)
                     completed++
                     failure = (tracking as? TrackingResult.Rejected)?.reason?.name
-                } else reject("Perception deadline or cancellation")
-            } else reject((result as DetectionResult.Rejected).reason.name)
+                } else {
+                    if (search != null && admits(token)) boundary.noteVisualFailure(search, VisualCaptureFailure.EXPIRED)
+                    reject("Perception deadline or cancellation")
+                }
+            } else {
+                val reason = (result as DetectionResult.Rejected).reason
+                if (search != null && reason != DetectionFailure.CANCELLED)
+                    boundary.noteVisualFailure(search, if (reason == DetectionFailure.EXPIRED)
+                        VisualCaptureFailure.EXPIRED else VisualCaptureFailure.EVIDENCE_REJECTED)
+                reject(reason.name)
+            }
         }
         if (request != null && admits(token) && demand.compareAndSet(request, null)) {
             submitOcr(request, frame, pixels, detections, capture, quality)

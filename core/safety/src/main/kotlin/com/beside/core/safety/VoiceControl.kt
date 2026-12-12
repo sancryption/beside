@@ -13,6 +13,9 @@ enum class VoiceFeedback(val speech: String) {
     GOAL_PENDING("I got your request. I cannot guide you yet."),
     VISUAL_HELP("Ask what the camera sees, ask me to read text or locate an object, or ask about packing or sorting."),
     NO_VISUAL_EVIDENCE("I don't have usable camera evidence. Reframe the subject and try again."),
+    VISUAL_DETECTOR_UNAVAILABLE("The object detector is unavailable."),
+    VISUAL_EVIDENCE_REJECTED("I couldn't use the camera result. Ask again for a fresh view."),
+    VISUAL_EVIDENCE_EXPIRED("The camera result expired before I could answer. Ask again for a fresh view."),
     NO_TEXT_EVIDENCE("I couldn't read text in time. Center the text in the camera and try again."),
     VISUAL_ANSWER(""),
 }
@@ -46,6 +49,7 @@ class RecognitionTurn internal constructor(
     val openedNs: Long,
     val deadlineNs: Long,
     val model: String,
+    val objectVocabulary: List<String>,
 )
 
 data class TranscriptCandidate(
@@ -65,6 +69,8 @@ class VoiceTicket internal constructor(
     val startByNs: Long,
     val finishByNs: Long,
     internal val answer: VisualAnswer? = null,
+    internal val visualRequest: VisualRequest? = null,
 ) {
     val speech: String get() = answer?.speech ?: message.speech
+    val hasVisualEvidence: Boolean get() = visualRequest != null
 }

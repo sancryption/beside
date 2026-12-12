@@ -46,6 +46,7 @@ Beside/
 │       │   │   │               │   ├── OfflineSpeechOutput.kt
 │       │   │   │               │   ├── Package.kt
 │       │   │   │               │   ├── README.md
+│       │   │   │               │   ├── RecognitionHotwords.kt
 │       │   │   │               │   └── VoiceController.kt
 │       │   │   │               ├── camera/
 │       │   │   │               │   ├── HandsetPerception.kt
