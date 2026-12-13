@@ -135,6 +135,26 @@ class VisualSpeechIntegrationTest {
         assertTrue(requireNotNull(boundary.pollVisualRequest(search)).speech.contains("couldn't identify"))
     }
 
+    @Test fun genericFanSearchUsesSubtypesAndReportsTheClassSupportedByEvidence() {
+        boundary.noteVisualVocabulary(token, listOf("fan", "ceiling fan", "table fan", "lamp"))
+        assertNull(say("Find the electric fan"))
+        val search = pending()
+        assertEquals("fan", search.searchLabel)
+        assertTrue(search.matchesSearchLabel("ceiling fan"))
+        assertFalse(search.matchesSearchLabel("lamp"))
+        scene("ceiling-fan", firstLabel = "ceiling fan")
+        val output = requireNotNull(boundary.pollVisualRequest(search))
+        assertTrue(output.speech.contains("possible ceiling fan"))
+        play(output)
+
+        now++
+        assertNull(say("Do you see my table fan?"))
+        val specific = pending()
+        assertFalse(specific.matchesSearchLabel("ceiling fan"))
+        scene("still-ceiling-fan", firstLabel = "ceiling fan")
+        assertTrue(requireNotNull(boundary.pollVisualRequest(specific)).speech.contains("couldn't identify"))
+    }
+
     @Test fun phoneticRecoveryUsesTheAvailableVocabularyAndClarifiesCollisions() {
         boundary.noteVisualVocabulary(token, setOf("headphones", "charger", "bottle"))
         assertNull(say("Could you find my head fauns?"))

@@ -108,10 +108,14 @@ class SessionBoundary internal constructor(
     private var expiredVisualTicket: VoiceTicket? = null
     private var conversationalFocus: String? = null
     private var mentionedSceneLabels: Set<String> = emptySet()
-    private var visualVocabulary: Pair<CaptureToken, Set<String>>? = null
+    private data class VisualVocabulary(val token: CaptureToken, val labels: Set<String>, val preferred: Set<String>)
+    private var visualVocabulary: VisualVocabulary? = null
 
-    @Synchronized fun noteVisualVocabulary(token: CaptureToken, labels: Collection<String>) {
-        if (admits(token)) visualVocabulary = token to labels.toSet()
+    @Synchronized fun noteVisualVocabulary(token: CaptureToken, labels: Collection<String>,
+        preferred: Collection<String> = emptyList()) {
+        if (!admits(token)) return
+        val supported = labels.toSet()
+        visualVocabulary = VisualVocabulary(token, supported, preferred.intersect(supported))
     }
 
     @Synchronized fun consentToVoice(token: CaptureToken, handsFree: Boolean = false): Boolean {
@@ -143,9 +147,13 @@ class SessionBoundary internal constructor(
             model.isBlank() || model.length > 96) return null
         val now = nowNs()
         expiredVisualTicket = null
-        val labels = visualVocabulary?.takeIf { it.first == token }?.second.orEmpty()
-        val aliases = visualObjectAliases.filterValues { it in labels }.keys
-        return RecognitionTurn(token, ++voiceSequence, now, now + 12_000_000_000L, model, (labels + aliases).sorted())
+        val vocabulary = visualVocabulary?.takeIf { it.token == token }
+        val labels = vocabulary?.labels.orEmpty()
+        val aliases = visualObjectAliases.filterValues { it in labels }
+        val preferred = vocabulary?.preferred.orEmpty()
+        val priorityHints = preferred + aliases.filterValues { it in preferred }.keys
+        val hints = priorityHints.sorted() + ((labels + aliases.keys) - priorityHints).sorted()
+        return RecognitionTurn(token, ++voiceSequence, now, now + 12_000_000_000L, model, hints)
             .also { recognition = it }
     }
 
@@ -235,7 +243,7 @@ class SessionBoundary internal constructor(
     }
 
     private fun receiveVisualSpeech(token: CaptureToken, alternatives: List<String>): VoiceTicket? {
-        val vocabulary = visualVocabulary?.takeIf { it.first == token }?.second
+        val vocabulary = visualVocabulary?.takeIf { it.token == token }?.labels
         val uncertain = mutableSetOf<String>()
         val interpretations = interpretVisualSpeech(alternatives) { name ->
             if (vocabulary == null) visualObjectAliases[name] ?: name

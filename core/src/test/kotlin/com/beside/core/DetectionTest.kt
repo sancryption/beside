@@ -72,6 +72,27 @@ class DetectionTest {
         assertTrue(r.detections.all { it.tensorRow == 5 })
     }
 
+    @Test fun expandedYoloeKeepsHighClassIdsAndDropsNearTiesWithoutChangingRawScores() {
+        val a = artifact(DetectorEncoding.YOLOE_XYWH, classes = 352)
+        val data = output(a)
+        for (row in 0 until a.rows) {
+            val base = row * a.columns
+            data[base] = if (row == 0) 8f else 24f
+            data[base + 1] = 8f
+            data[base + 2] = 8f
+            data[base + 3] = 8f
+        }
+        data[4 + 351] = .60f
+        data[4 + 76] = .59f
+        data[a.columns + 4 + 351] = .50f
+        data[a.columns + 4 + 76] = .39f
+        val image = DetectionImageMapping(32, 32, 32, false, centeredLetterbox = true)
+        val result = candidates(adapter(a, DetectionPolicy(.08f, .7f, 200, 16, .04f)).decode(data, observation, image))
+        assertEquals(listOf(1), result.detections.map { it.tensorRow })
+        assertEquals(351, result.detections.single().classIndex)
+        assertEquals(.50f, result.detections.single().scoreRaw, 0f)
+    }
+
     @Test fun capsAndTiesAreExplicitAndDeterministic() {
         val a = artifact(); val data = output(a)
         putYolo(data, a); data[5 * a.columns + 6] = 0.8f

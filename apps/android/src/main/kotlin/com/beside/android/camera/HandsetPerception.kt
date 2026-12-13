@@ -27,6 +27,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.math.ceil
 import kotlin.math.floor
+import kotlin.math.roundToInt
 
 internal data class PerceptionUpdate(
     val detections: DetectionResult.Candidates,
@@ -106,7 +107,9 @@ internal class HandsetPerception(
     fun start() {
         owner.set(this)
         if (model == null) return
-        boundary.noteVisualVocabulary(token, model.classNames)
+        val preferred = if (model == DetectorModel.YOLOE_EXPANDED)
+            DetectorModel.YOLOE.classNames + listOf("fan", "ceiling fan", "standing fan", "table fan") else emptyList()
+        boundary.noteVisualVocabulary(token, model.classNames, preferred)
         // Only warm when no earlier native job is still draining. A later frame can load instead.
         if (!slot.compareAndSet(false, true)) return
         worker.execute { try { prepareRuntime() } finally { finishWork() } }
@@ -261,7 +264,7 @@ internal class HandsetPerception(
 
     private fun prepareRuntime() {
         val engine = ensureRuntime() ?: return
-        if (model != DetectorModel.YOLOE || !firstInference || !admits(token) ||
+        if (model?.centeredLetterbox != true || !firstInference || !admits(token) ||
             boundary.pendingVisualRequest(token) != null) return
         val side = model.artifact.inputSide
         val blank = FloatArray(3 * side * side) { 114f / 255f }
@@ -295,9 +298,16 @@ internal class HandsetPerception(
                 frame.rotationDegrees, candidate.centeredLetterbox)
             val started = now()
             fun fresh() = admits(token) && now() < observation.deadlineNs
-            val policy = if (candidate == DetectorModel.YOLOE) yoloeDetectionPolicy else detectionPolicy
+            val policy = when (candidate) {
+                DetectorModel.YOLOE_EXPANDED -> expandedDetectionPolicy
+                DetectorModel.YOLOE -> yoloeDetectionPolicy
+                else -> detectionPolicy
+            }
             val adapter = CandidateDetectorAdapter(candidate.artifact, policy, now, ::admits)
             val targetClass = search?.searchLabel?.let(candidate.classNames::indexOf) ?: -1
+            val targetClasses = if (targetClass < 0) emptySet() else candidate.classNames.indices.filterTo(mutableSetOf()) {
+                search?.matchesSearchLabel(candidate.classNames[it]) == true
+            }
             var preprocessNs = 0L
             var inferenceNs = 0L
             val cold = firstInference
@@ -322,26 +332,30 @@ internal class HandsetPerception(
             var result = detectRegion(pixels, fullMapping, "full")
             var triedCrop = false
             fun DetectionResult.answersSearch() = this is DetectionResult.Candidates &&
-                this.detections.any { it.scoreRaw >= .30f && (search?.describesScene == true || it.classIndex == targetClass) }
+                this.detections.any { it.scoreRaw >= .30f && (search?.describesScene == true || it.classIndex in targetClasses) }
             val cropDeadline = minOf(observation.deadlineNs, search?.deadlineNs ?: 0)
             val elapsed = now() - started
-            if (candidate == DetectorModel.YOLOE && result is DetectionResult.Candidates &&
-                (targetClass >= 0 || search?.describesScene == true) &&
+            if (candidate.centeredLetterbox && result is DetectionResult.Candidates &&
+                (targetClasses.isNotEmpty() || search?.describesScene == true) &&
                 !result.answersSearch() && fresh() && cropDeadline - now() > 2 * elapsed + 250_000_000L) {
-                val insetX = fullMapping.cropWidth * 7 / 40
-                val insetY = fullMapping.cropHeight * 7 / 40
-                if (insetX > 0 && insetY > 0) {
-                    val center = fullMapping.copy(cropLeft = fullMapping.cropLeft + insetX,
-                        cropTop = fullMapping.cropTop + insetY, cropWidth = fullMapping.cropWidth - 2 * insetX,
-                        cropHeight = fullMapping.cropHeight - 2 * insetY)
-                    val cropped = IntArray(center.cropWidth * center.cropHeight)
+                val hint = if (candidate == DetectorModel.YOLOE_EXPANDED) result.detections.firstOrNull {
+                    it.classIndex in targetClasses &&
+                        (it.box.right - it.box.left) * (it.box.bottom - it.box.top) <
+                        .10 * fullMapping.cropWidth / frame.width * fullMapping.cropHeight / frame.height
+                } else null
+                val region = if (candidate == DetectorModel.YOLOE_EXPANDED && hint == null) null
+                    else searchCrop(fullMapping, hint?.box)
+                if (region != null && boundary.pendingVisualRequest(token) === search) {
+                    val offsetX = region.cropLeft - fullMapping.cropLeft
+                    val offsetY = region.cropTop - fullMapping.cropTop
+                    val cropped = IntArray(region.cropWidth * region.cropHeight)
                     triedCrop = true
                     val retry = try {
-                        for (y in 0 until center.cropHeight) {
-                            val offset = (insetY + y) * fullMapping.cropWidth + insetX
-                            pixels.copyInto(cropped, y * center.cropWidth, offset, offset + center.cropWidth)
+                        for (y in 0 until region.cropHeight) {
+                            val offset = (offsetY + y) * fullMapping.cropWidth + offsetX
+                            pixels.copyInto(cropped, y * region.cropWidth, offset, offset + region.cropWidth)
                         }
-                        detectRegion(cropped, center, "center")
+                        detectRegion(cropped, region, if (hint == null) "center" else "target")
                     } finally { cropped.fill(0) }
                     if (retry.answersSearch() && boundary.pendingVisualRequest(token) === search && now() < cropDeadline)
                         result = retry
@@ -531,6 +545,7 @@ internal class HandsetPerception(
 
     companion object {
         internal val yoloeDetectionPolicy = DetectionPolicy(.08f, .7f, 200, 16)
+        internal val expandedDetectionPolicy = DetectionPolicy(.08f, .7f, 200, 16, minimumClassGap = .04f)
         private const val DETECTION_INTERVAL_NS = 400_000_000L
         private const val DETECTION_DEADLINE_NS = 1_500_000_000L
         private const val OCR_DEADLINE_NS = 4_000_000_000L
@@ -541,4 +556,22 @@ internal class HandsetPerception(
         private val ocrAdapter by lazy { MlKitRoiOcr({ token -> owner.get()?.admits(token) == true },
             reuseAcrossGenerations = true) }
     }
+}
+
+internal fun searchCrop(mapping: DetectionImageMapping, hint: ImageBox?): DetectionImageMapping? {
+    val insetX = mapping.cropWidth * 7 / 40
+    val insetY = mapping.cropHeight * 7 / 40
+    if (hint == null && (insetX == 0 || insetY == 0)) return null
+    val width = if (hint == null) mapping.cropWidth - 2 * insetX else (mapping.cropWidth * .40).roundToInt()
+    val height = if (hint == null) mapping.cropHeight - 2 * insetY else (mapping.cropHeight * .40).roundToInt()
+    if (width == 0 || height == 0 || (width == mapping.cropWidth && height == mapping.cropHeight)) return null
+    // Decoded boxes are already in unrotated source coordinates.
+    val left = if (hint == null) insetX else
+        (((hint.left + hint.right) / 2 * mapping.sourceWidth - mapping.cropLeft) - width / 2.0)
+            .roundToInt().coerceIn(0, mapping.cropWidth - width)
+    val top = if (hint == null) insetY else
+        (((hint.top + hint.bottom) / 2 * mapping.sourceHeight - mapping.cropTop) - height / 2.0)
+            .roundToInt().coerceIn(0, mapping.cropHeight - height)
+    return mapping.copy(cropLeft = mapping.cropLeft + left, cropTop = mapping.cropTop + top,
+        cropWidth = width, cropHeight = height)
 }

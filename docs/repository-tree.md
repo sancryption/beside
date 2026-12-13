@@ -109,6 +109,8 @@ Beside/
 │       │           └── com/
 │       │               └── beside/
 │       │                   └── android/
+│       │                       ├── camera/
+│       │                       │   └── SearchCropTest.kt
 │       │                       ├── OnnxScoreBoundaryTest.kt
 │       │                       └── README.md
 │       ├── build.gradle.kts
@@ -418,6 +420,7 @@ Beside/
 │   ├── ui-refinement.md
 │   ├── ver-001.md
 │   ├── wm-001.md
+│   ├── yoloe-expanded.md
 │   └── yoloe-finalization.md
 ├── evaluation/
 │   ├── ablations/
@@ -427,7 +430,9 @@ Beside/
 │   ├── fixtures/
 │   │   ├── detection-export-v0.1.tsv
 │   │   ├── quality-v0.1.md
-│   │   └── README.md
+│   │   ├── README.md
+│   │   ├── yoloe-exemplars-v1.json
+│   │   └── yoloe-heldout-v1.json
 │   ├── metrics/
 │   │   └── README.md
 │   ├── replay/

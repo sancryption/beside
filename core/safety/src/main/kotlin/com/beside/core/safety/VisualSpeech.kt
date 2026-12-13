@@ -27,7 +27,12 @@ internal val visualObjectAliases = mapOf("fridge" to "refrigerator", "computer m
     "phone" to "cell phone", "power adaptor" to "power adapter", "tea towel" to "dish towel",
     "barstool" to "bar stool", "eye glasses" to "glasses",
     "headphone" to "headphones", "head phones" to "headphones", "earphones" to "earbuds",
-    "charging cable" to "cable", "spectacles" to "glasses", "torch" to "flashlight")
+    "charging cable" to "cable", "spectacles" to "glasses", "torch" to "flashlight",
+    "electric fan" to "fan", "pedestal fan" to "standing fan", "desk fan" to "table fan")
+
+private val fanVariants = setOf("fan", "ceiling fan", "standing fan", "table fan")
+private fun visualClassMatches(subject: String?, label: String): Boolean =
+    subject == label || (subject == "fan" && label in fanVariants)
 
 private val soundReplacements = listOf("ph" to "f", "ght" to "t", "ck" to "k", "wr" to "r")
 private val soundVowels = Regex("[aeiouy]+")
@@ -144,6 +149,7 @@ class VisualRequest internal constructor(
     val describesScene: Boolean get() = intent.kind == VisualIntent.SCENE
     val intentName: String get() = intent.kind.name
     val searchLabel: String? get() = intent.subject.takeIf { intent.kind in setOf(VisualIntent.FIND, VisualIntent.VISIBILITY) }
+    fun matchesSearchLabel(label: String): Boolean = visualClassMatches(searchLabel, label)
 }
 
 internal data class VisualFrame(val capture: EvidenceCapture, val rotation: Int, val deadlineNs: Long)
@@ -201,7 +207,7 @@ internal fun answerVisual(request: VisualRequest, world: WorldSnapshot, frame: V
         return answer("In the latest camera view, possible matches include ${names.joinToString(", ") { it.name }}.",
             names.flatMap { it.supports }, seen.singleOrNull()?.name, request.mentioned + names.map { it.name })
     }
-    fun matches(name: String?) = seen.filter { it.name == name }.ifEmpty {
+    fun matches(name: String?) = seen.filter { visualClassMatches(name, it.name) }.ifEmpty {
         if (name == "notebook") seen.filter { it.name == "book" } else emptyList()
     }
     if (kind == VisualIntent.COUNT) {

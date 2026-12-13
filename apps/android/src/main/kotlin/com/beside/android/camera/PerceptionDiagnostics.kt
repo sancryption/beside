@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
+import com.beside.android.BuildConfig
 import com.beside.core.detection.ImageBox
 import com.beside.core.evidence.EvidenceId
 import com.beside.core.evidence.EvidenceValue
@@ -172,7 +173,10 @@ internal fun PerceptionDiagnostics(camera: SessionCamera, live: Boolean, state: 
                     Text("Model and resources", style = MaterialTheme.typography.titleSmall)
                     Text("${pipeline?.model?.id ?: selected.id} · ONNX Runtime CPU · ${pipeline?.modelStatus ?: "idle"}")
                     if (pipeline == null) {
-                        for (model in DetectorModel.entries) TextButton(onClick = {
+                        val models = DetectorModel.entries.filter {
+                            it != DetectorModel.YOLOE_EXPANDED || BuildConfig.USE_EXPANDED_YOLOE
+                        }
+                        for (model in models) TextButton(onClick = {
                             camera.selectedModel = model
                             selected = model
                         }) { Text(if (selected == model) "${model.id} selected" else "Use ${model.id}") }
