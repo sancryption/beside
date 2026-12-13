@@ -90,15 +90,17 @@ class HandsetPerceptionTest {
 
     @Test fun yoloeRunsOnHandsetAndFindsAnExpandedLabel() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("yoloeHandset") == "true")
-        val model = DetectorModel.YOLOE
+        val model = bundledDetector().takeIf { it.centeredLetterbox } ?: DetectorModel.YOLOE
         val bitmap = checkNotNull(BitmapFactory.decodeFile(File(compose.activity.filesDir, "yoloe-fixture.jpg").path))
         val width = bitmap.width
         val height = bitmap.height
         val pixels = IntArray(width * height)
         try { bitmap.getPixels(pixels, 0, width, 0, 0, width, height) } finally { bitmap.recycle() }
         val token = CaptureToken("yoloe-handset-fixture", 1, 1)
-        val adapter = CandidateDetectorAdapter(model.artifact, HandsetPerception.yoloeDetectionPolicy, now) { it == token }
-        val mapping = DetectionImageMapping(width, height, 320, false, centeredLetterbox = true)
+        val policy = if (model == DetectorModel.YOLOE_EXPANDED) HandsetPerception.expandedDetectionPolicy
+            else HandsetPerception.yoloeDetectionPolicy
+        val adapter = CandidateDetectorAdapter(model.artifact, policy, now) { it == token }
+        val mapping = DetectionImageMapping(width, height, model.artifact.inputSide, false, centeredLetterbox = true)
         val context = compose.activity.applicationContext
         val startLoad = now()
         try {

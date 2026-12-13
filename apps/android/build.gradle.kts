@@ -17,11 +17,12 @@ val stageLegalAssets by tasks.registering(Sync::class) {
 tasks.named("preBuild") { dependsOn(stageLegalAssets) }
 val handsFreeBuild = providers.gradleProperty("besideHandsFree").orNull == "true"
 val yoloe = perceptionAssets?.resolve("perception-models/yoloe-26n-320.onnx")?.isFile == true
+val expandedYoloe = perceptionAssets?.resolve("perception-models/yoloe-26n-320-expanded.onnx")?.isFile == true
 require(!handsFreeBuild || (audioKit != null && perceptionAssets != null)) {
     "Hands-free builds require besideAudioKit and besidePerceptionAssets; platform voice is not a hands-free substitute."
 }
 if (perceptionAssets != null) {
-    require(yoloe || perceptionAssets.resolve("perception-models/yolox-nano.onnx").isFile) {
+    require(expandedYoloe || yoloe || perceptionAssets.resolve("perception-models/yolox-nano.onnx").isFile) {
         "Stage a pinned YOLOE or YOLOX model under perception-models before enabling besidePerceptionAssets."
     }
 }
@@ -64,6 +65,7 @@ android {
     defaultConfig {
         buildConfigField("boolean", "STRICT_OFFLINE_VOICE", (audioKit != null).toString())
         buildConfigField("boolean", "USE_YOLOE", yoloe.toString())
+        buildConfigField("boolean", "USE_EXPANDED_YOLOE", expandedYoloe.toString())
     }
     lint { abortOnError = true }
     sourceSets.named("main") {

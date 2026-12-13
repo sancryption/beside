@@ -9,7 +9,7 @@ import kotlin.math.roundToInt
 /** Implementation-local experiments, not the unfrozen canonical DetectionBatch schema. */
 enum class DetectorEncoding { YOLOX_GRID, NANODET_PLUS_DFL, YOLOE_XYWH }
 
-internal const val MAX_DETECTOR_CLASSES = 128
+internal const val MAX_DETECTOR_CLASSES = 384
 
 data class DetectorArtifact(
     val modelId: String,
@@ -44,12 +44,17 @@ data class DetectorArtifact(
 }
 
 /** Required explicit benchmark configuration. Scores and thresholds are not calibrated confidence. */
-data class DetectionPolicy(val scoreThreshold: Float, val nmsIou: Float, val preNmsLimit: Int, val resultLimit: Int) {
-    val version: String get() = "det-experiment-0.1.0"
+data class DetectionPolicy(
+    val scoreThreshold: Float, val nmsIou: Float, val preNmsLimit: Int, val resultLimit: Int,
+    val minimumClassGap: Float = 0f,
+) {
+    val version: String get() = if (minimumClassGap == 0f) "det-experiment-0.1.0"
+        else "det-experiment-0.2.0-gap-$minimumClassGap"
     init {
         require(scoreThreshold.isFinite() && scoreThreshold > 0f && scoreThreshold <= 1f)
         require(nmsIou.isFinite() && nmsIou in 0f..1f)
         require(preNmsLimit in 1..1000 && resultLimit in 1..preNmsLimit)
+        require(minimumClassGap.isFinite() && minimumClassGap in 0f..1f)
     }
 }
 
@@ -197,9 +202,24 @@ class CandidateDetectorAdapter(
                 val base = row * artifact.columns
                 val classOffset = artifact.classOffset
                 val objectness = if (classOffset == 5) output[base + 4] else 1f
-                if (objectness !in 0f..1f || (0 until artifact.classCount).any { output[base + classOffset + it] !in 0f..1f })
-                    return DetectionResult.Rejected(DetectionFailure.INVALID_OUTPUT)
-                val box = if (artifact.encoding == DetectorEncoding.YOLOE_XYWH) {
+                if (objectness !in 0f..1f) return DetectionResult.Rejected(DetectionFailure.INVALID_OUTPUT)
+                val classes = 0 until artifact.classCount
+                val yoloe = artifact.encoding == DetectorEncoding.YOLOE_XYWH
+                var bestClass = -1
+                var bestScore = -1f
+                var nextScore = -1f
+                for (cls in classes) {
+                    val score = output[base + classOffset + cls]
+                    if (score !in 0f..1f) return DetectionResult.Rejected(DetectionFailure.INVALID_OUTPUT)
+                    if (yoloe) {
+                        if (score > bestScore) {
+                            nextScore = bestScore
+                            bestScore = score
+                            bestClass = cls
+                        } else if (score > nextScore) nextScore = score
+                    }
+                }
+                val box = if (yoloe) {
                     val cx = output[base].toDouble()
                     val cy = output[base + 1].toDouble()
                     val w = output[base + 2].toDouble()
@@ -230,11 +250,9 @@ class CandidateDetectorAdapter(
                     mapping.sourceBox(x * stride - distance[0], y * stride - distance[1],
                         x * stride + distance[2], y * stride + distance[3])
                 }
-                val classes = 0 until artifact.classCount
-                val bestClass = if (artifact.encoding == DetectorEncoding.YOLOE_XYWH)
-                    classes.maxBy { output[base + classOffset + it] } else null
-                if (box != null) for (cls in classes) {
-                    if (bestClass != null && cls != bestClass) continue
+                val clearClass = nextScore < 0f || bestScore - nextScore >= policy.minimumClassGap
+                val candidates = if (yoloe) bestClass..bestClass else classes
+                if (box != null && clearClass) for (cls in candidates) {
                     val score = objectness * output[base + classOffset + cls]
                     if (score >= policy.scoreThreshold) {
                         eligible++

@@ -6,6 +6,7 @@ import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtLoggingLevel
 import ai.onnxruntime.OrtSession
 import ai.onnxruntime.TensorInfo
+import com.beside.android.BuildConfig
 import com.beside.core.detection.DetectorArtifact
 import com.beside.core.detection.DetectorEncoding
 import com.beside.core.detection.SynchronousDetectorRuntime
@@ -32,15 +33,23 @@ internal enum class DetectorModel(
     NANODET("nanodet-plus-m-320", 4793615, "4f12723cce3d48e47ca92cb925ba74d97a965c069208edca660bbb9f7ce2c610",
         "data", DetectorEncoding.NANODET_PLUS_DFL, 320),
     YOLOE("yoloe-26n-320", 9814042, "1373b53fb056a9cdddd2bd436b4bd735224f5c025ad0a561652b45294e2c7a65",
-        "images", DetectorEncoding.YOLOE_XYWH, 320, detectorClassNames + yoloeExtraNames);
+        "images", DetectorEncoding.YOLOE_XYWH, 320, detectorClassNames + yoloeExtraNames),
+    YOLOE_EXPANDED("yoloe-26n-320-expanded", 10042477, "91bf88bc88d76efba879a05c3c0fade56859faeb27403ee69b7cff81babcc825",
+        "images", DetectorEncoding.YOLOE_XYWH, 320, detectorClassNames + yoloeExtraNames + yoloeExpandedNames);
 
     val artifact = DetectorArtifact(id, hash, "onnxruntime-android:1.22.0/cpu/1-thread", encoding, side, classNames.size)
     val letterbox get() = this == YOLOX
-    val centeredLetterbox get() = this == YOLOE
+    val centeredLetterbox get() = artifact.encoding == DetectorEncoding.YOLOE_XYWH
     val fileName get() = "$id.onnx"
 }
 
 internal enum class ModelStatus { DISABLED, WAITING, LOADING, READY, MISSING, HASH_MISMATCH, INCOMPATIBLE }
+internal fun bundledDetector(): DetectorModel = when {
+    BuildConfig.USE_EXPANDED_YOLOE -> DetectorModel.YOLOE_EXPANDED
+    BuildConfig.USE_YOLOE -> DetectorModel.YOLOE
+    else -> DetectorModel.YOLOX
+}
+
 internal class ModelUnavailable(val status: ModelStatus) : IllegalStateException(status.name)
 
 /** One worker owns the session and input buffer until synchronous inference returns. */
